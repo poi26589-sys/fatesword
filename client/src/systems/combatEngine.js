@@ -300,6 +300,13 @@ export function useSkill(state, skillId, targetId, forced) {
       Number(actionDefinition.cooldown) || 0;
   }
 
+  // Run-wide stats for the ending card (turns taken, fusions cast).
+  const runStats = next.player.runStats ?? { turns: 0, fusions: 0 };
+  next.player.runStats = {
+    turns: (Number(runStats.turns) || 0) + 1,
+    fusions: (Number(runStats.fusions) || 0) + (isFusion ? 1 : 0),
+  };
+
   if (actionSkill.anomaly === ANOMALIES.divine.id) {
     resolveDivineAnomaly(next);
   }

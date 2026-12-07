@@ -22,7 +22,7 @@ export default function SwordShrine({ onComplete }: ShrineProps) {
   const [success, setSuccess] = useState(false);
   return (
     <section
-      className="shrine-shell shrine-panel shrine-trial-card"
+      className="shrine-shell shrine-panel shrine-trial-card sword-trial"
       aria-label="劍士試煉：數學迷宮"
     >
       <div className="shrine-content">
@@ -60,11 +60,12 @@ export default function SwordShrine({ onComplete }: ShrineProps) {
           </div>
         )}
         {phase === "playing" && riddle && (
-          <>
-            <div className="shrine-dialogue">
-              <strong>迷宮守衛：</strong>「{riddle.question}」
+          <div className="sword-maze">
+            <div className="sword-signboard" role="heading" aria-level={3}>
+              <span className="sword-sign-label">迷宮守衛的考題 · 三扇門選一扇</span>
+              <p className="sword-question">「{riddle.question}」</p>
             </div>
-            <div className="shrine-choice-grid">
+            <div className="shrine-choice-grid sword-doors">
               {riddle.options.map((option, i) => (
                 <button
                   className="shrine-choice"
@@ -76,11 +77,12 @@ export default function SwordShrine({ onComplete }: ShrineProps) {
                   }}
                 >
                   <span className="choice-index">選項 0{i + 1}</span>
-                  {option.text}
+                  <span className="sword-door-answer">{option.text}</span>
                 </button>
               ))}
             </div>
-          </>
+            <p className="sword-hint">只有一扇門是守衛心中的答案：猜中＝劍士技能永久傷害加倍，猜錯＝傷害減半。</p>
+          </div>
         )}
         {phase === "result" && (
           <div className={`shrine-result ${success ? "success" : "failure"}`}>

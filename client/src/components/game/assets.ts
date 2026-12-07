@@ -99,3 +99,41 @@ export const SKILL_ICONS: Record<string, { src: string; size: string; position: 
     ])
   ),
 };
+
+/**
+ * 3×3 monster sheet (left→right, top→bottom): 0 迷路哥布林, 1 史萊姆, 2 骷髏兵,
+ * 3 暗影魔狼, 4 空手道公雞, 5 幽靈怨靈, 6 石像鬼, 7 城門重裝騎士, 8 魔王城最後守衛.
+ */
+export const MONSTER_SHEET = image("monsters-sheet.webp");
+const MONSTER_TILE_BY_ID: Record<string, number> = {
+  goblin: 0,
+  slime: 1,
+  skeleton: 2,
+  bat: 3,
+  wraith: 5,
+  cultist: 4,
+  "imp-a": 6,
+  "imp-b": 6,
+  elite: 7,
+  kingguard: 8,
+  kingnapper: 8,
+};
+const MONSTER_TILE_BY_TYPE: Record<string, number> = {
+  slime: 1,
+  beast: 3,
+  undead: 2,
+  demon: 6,
+  human: 4,
+};
+/** Which tile of the monster sheet an enemy uses (by id, then by type). */
+export function monsterTile(enemy: { id?: string; type?: string }): number {
+  const id = String(enemy?.id ?? "");
+  if (id in MONSTER_TILE_BY_ID) return MONSTER_TILE_BY_ID[id];
+  return MONSTER_TILE_BY_TYPE[String(enemy?.type ?? "")] ?? 0;
+}
+/** background-size / background-position for a 3×3 tile. */
+export function monsterSprite(tile: number) {
+  const col = ((tile % 3) + 3) % 3;
+  const row = Math.max(0, Math.min(2, Math.floor(tile / 3)));
+  return { size: "300% 300%", position: `${col * 50}% ${row * 50}%` };
+}

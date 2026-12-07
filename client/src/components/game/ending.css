@@ -77,7 +77,7 @@
   background: #e8463a;
   color: #fff;
   border-block: 3px solid #1a1a1a;
-  font: 900 12px / 1.2 "Cinzel", serif;
+  font: 900 max(12px, var(--fs-min)) / 1.2 "Cinzel", serif;
   letter-spacing: 2px;
   transform: rotate(32deg);
 }
@@ -93,7 +93,7 @@
 }
 .ending-sub {
   margin: 0;
-  font-size: clamp(11px, 1.8dvh, 14px);
+  font-size: max(clamp(11px, 1.8dvh, 14px), var(--fs-min));
   font-weight: 700;
   color: #5a3448;
 }
@@ -133,7 +133,7 @@
   min-width: 0;
 }
 .ending-stats small {
-  font-size: 10.5px;
+  font-size: max(10.5px, var(--fs-min));
   font-weight: 900;
   letter-spacing: 1px;
   color: #8a5a72;
@@ -144,7 +144,7 @@
 }
 .ending-evil {
   font-style: normal;
-  font-size: 12px;
+  font-size: max(12px, var(--fs-min));
   color: #6a2aa0;
 }
 .ending-gold,
@@ -152,7 +152,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 12.5px;
+  font-size: max(12.5px, var(--fs-min));
   font-weight: 800;
 }
 .ending-loadout ul {
@@ -172,7 +172,7 @@
   border: 2px solid #1a1a1a;
   border-radius: 4px;
   background: #fff;
-  font-size: 12px;
+  font-size: max(12px, var(--fs-min));
 }
 .ending-loadout li.q-strong {
   background: #fff1b8;
@@ -184,7 +184,7 @@
   font-weight: 900;
 }
 .ending-loadout li span {
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   font-weight: 800;
   color: #6b4a5c;
 }
@@ -193,7 +193,7 @@
 }
 .ending-fusions {
   margin: 2px 0 0;
-  font-size: 12.5px;
+  font-size: max(12.5px, var(--fs-min));
   font-weight: 900;
   color: #7a2fb8;
 }
@@ -272,5 +272,44 @@
   .ending-final {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  }
+}
+
+/* 通關戰績列＋複製提示 */
+.ending-run-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 0;
+  font-size: calc(14px * var(--fs-up));
+  font-weight: 700;
+  color: #5a3d16;
+}
+.ending-run-stats b {
+  font-size: calc(17px * var(--fs-up));
+  color: #2a1600;
+}
+.ending-actions .ending-copy {
+  margin-right: auto;
+}
+.ending-copied {
+  align-self: center;
+  padding: 4px 10px;
+  border: 2px solid #1a1a1a;
+  border-radius: 999px;
+  background: #ffd84a;
+  color: #2a1600;
+  font-size: calc(14px * var(--fs-up));
+  font-weight: 900;
+  box-shadow: 2px 2px 0 #1a1a1a;
+  animation: copiedPop 0.25s ease-out;
+}
+.ending-copied.fail {
+  background: #ffb4b4;
+}
+@keyframes copiedPop {
+  from {
+    transform: scale(0.7);
+    opacity: 0;
   }
 }

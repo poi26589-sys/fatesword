@@ -71,6 +71,9 @@ const CLASS_NAMES: Record<string, string> = {
   assassin: "刺客",
 };
 const CLASS_ORDER = ["swordsman", "mage", "priest", "assassin"];
+/** Quality → skill power multiplier shown on each history card. */
+const HISTORY_POWER: Record<string, number> = { weak: 0.7, normal: 1, strong: 1.5 };
+
 const CHEAT_NAMES: Record<string, string> = {
   swordsman: "物理拍桌",
   mage: "念力微調",
@@ -789,8 +792,11 @@ export default function ShrineFlow({
               </div>
               {!bonus && (
                 <div className="shrine-dice-history-zone">
-                  <div className="altar-counter">
-                    已擲 <b>{rolls.length}</b> / 10 次 <span>第 11 次將強制退出</span>
+                  <div className={`altar-counter ${rolls.length >= 8 ? "is-danger" : ""}`}>
+                    <span className="altar-counter-main">
+                      已擲 <b>{rolls.length}</b> / 10 次
+                    </span>
+                    <span className="altar-counter-warn">⚠ 第 11 次將強制退出（爆骰懲罰）</span>
                   </div>
                   <div className="roll-history" aria-label="十次祭壇歷史">
                     {rolls.map((r, i) => (
@@ -801,9 +807,16 @@ export default function ShrineFlow({
                       >
                         <span>第 {i + 1} 次</span>
                         <b>{r.total}</b>
-                        <small>{r.dice[0]} + {r.dice[1]}</small>
-                        <small>{QUALITY[r.quality].name}</small>
+                        <small>
+                          {r.dice[0]}+{r.dice[1]} · <em className={`history-q ${r.quality}`}>{QUALITY[r.quality].name} ×{HISTORY_POWER[r.quality] ?? 1}</em>
+                        </small>
                         <AnomalyBadge dice={r.dice} compact />
+                      </div>
+                    ))}
+                    {Array.from({ length: Math.max(0, 10 - rolls.length) }, (_, k) => (
+                      <div key={`empty-${k}`} className="history-die is-empty" aria-hidden="true">
+                        <span>第 {rolls.length + k + 1} 次</span>
+                        <b>?</b>
                       </div>
                     ))}
                   </div>
@@ -820,13 +833,13 @@ export default function ShrineFlow({
             </div>
             {!bonus && <div className="shrine-cheat-zone">{renderCheatPanel("strip")}</div>}
             <div className="shrine-stage-actions shrine-dice-actions">
-              <button className="primary-button" onClick={roll} disabled={rolling}>
+              <button className="primary-button dice-main-button" onClick={roll} disabled={rolling}>
                 <Dice5 size={18} />
                 {bonus ? "擲出黑化贈禮" : rolls.length === 10 ? "再擲一次（會被踢出）" : "擲出雙骰子"}
               </button>
               {!bonus && (
                 <button
-                  className="secondary-button"
+                  className="secondary-button dice-main-button"
                   disabled={!rolls.length || rolling}
                   onClick={() => {
                     const drawn = drawSettlementCandidates(rolls.length);

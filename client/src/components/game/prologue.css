@@ -53,7 +53,7 @@
   background: #ffce42;
   color: #1a1a1a;
   font-family: "Cinzel", serif;
-  font-size: clamp(10px, 1.5dvh, 12px);
+  font-size: max(clamp(10px, 1.5dvh, 12px), var(--fs-min));
   font-weight: 700;
   letter-spacing: 1px;
   box-shadow: 2px 2px 0 #1a1a1a;
@@ -256,15 +256,15 @@
   animation: fxFlash 700ms 200ms reverse both;
 }
 .comic-contract-title {
-  font: 900 15px "Noto Serif TC", serif;
+  font: 900 calc(15px * var(--fs-up)) "Noto Serif TC", serif;
   fill: #3a1d10;
 }
 .comic-contract-sign {
-  font: 700 12px "Noto Sans TC", sans-serif;
+  font: 700 max(12px, var(--fs-min)) "Noto Sans TC", sans-serif;
   fill: #3a1d10;
 }
 .comic-contract-seal {
-  font: 900 17px "Noto Serif TC", serif;
+  font: 900 calc(17px * var(--fs-up)) "Noto Serif TC", serif;
   fill: #d62839;
 }
 
@@ -430,7 +430,7 @@
   border: 2.5px solid #1a1a1a;
   background: #ffe48a;
   box-shadow: 3px 3px 0 #1a1a1a;
-  font-size: clamp(10px, 1.85dvh, 15px);
+  font-size: max(clamp(10px, 1.85dvh, 15px), var(--fs-min));
   font-weight: 800;
   line-height: 1.4;
 }
@@ -477,13 +477,13 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: clamp(10px, 1.6dvh, 13px);
+  font-size: max(clamp(10px, 1.6dvh, 13px), var(--fs-min));
   font-weight: 900;
   color: #7c2ad8;
 }
 .comic-bubble p {
   margin: 1px 0 0;
-  font-size: clamp(11px, 2dvh, 17px);
+  font-size: max(clamp(11px, 2dvh, 17px), var(--fs-min));
   font-weight: 800;
   line-height: 1.4;
 }
@@ -491,7 +491,7 @@
   display: block;
   margin-top: 2px;
   color: #6b5a78;
-  font-size: clamp(9px, 1.55dvh, 13px);
+  font-size: max(clamp(9px, 1.55dvh, 13px), var(--fs-min));
   line-height: 1.3;
   opacity: 0;
   transition: opacity 240ms ease;
@@ -512,7 +512,7 @@
 .prologue-hint {
   flex: 1;
   color: #fff7e6aa;
-  font-size: 12px;
+  font-size: max(12px, var(--fs-min));
   text-align: right;
 }
 .prologue-footer .primary-button.is-ready {
@@ -597,7 +597,7 @@
   border-radius: 10px;
   background: #fffdf4;
   color: #1a1a1a;
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   font-weight: 700;
   line-height: 1.35;
   text-align: left;
@@ -621,7 +621,7 @@
   display: block;
   margin-bottom: 1px;
   color: #7c2ad8;
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   font-weight: 900;
 }
 @keyframes quipPop {
@@ -640,12 +640,12 @@
   .class-quip {
     top: 4px;
     left: 22px;
-    font-size: 10px;
+    font-size: max(10px, var(--fs-min));
     line-height: 1.25;
     padding: 3px 6px;
   }
   .class-quip b {
-    font-size: 9px;
+    font-size: max(9px, var(--fs-min));
   }
 }
 
@@ -677,7 +677,7 @@
 }
 .road-event-line {
   margin: 0;
-  font-size: 14px;
+  font-size: calc(14px * var(--fs-up));
   font-weight: 700;
   line-height: 1.5;
 }
@@ -702,11 +702,11 @@
   opacity: 0.55;
 }
 .road-event .event-choice b {
-  font-size: 14px;
+  font-size: calc(14px * var(--fs-up));
   font-weight: 800;
 }
 .road-event .event-choice span {
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   line-height: 1.4;
 }
 .event-choice-key {
@@ -721,7 +721,7 @@
   border-radius: 50%;
   background: #ffce42;
   color: #1a1a1a !important;
-  font-size: 12px !important;
+  font-size: max(12px, var(--fs-min)) !important;
   font-weight: 900;
 }
 .road-event-roll {
@@ -734,13 +734,13 @@
   border: 2px solid #1a1a1a;
   background: #fff7e6;
   color: #1a1a1a;
-  font-size: 13px;
+  font-size: max(13px, var(--fs-min));
   font-weight: 700;
   line-height: 1.5;
 }
 @media (max-height: 600px) {
   .road-event-line {
-    font-size: 12px;
+    font-size: max(12px, var(--fs-min));
   }
   .road-event-icon {
     width: 40px;
@@ -750,7 +750,7 @@
     padding: 10px 10px 8px;
   }
   .road-event .event-choice b {
-    font-size: 12px;
+    font-size: max(12px, var(--fs-min));
   }
 }
 @media (max-width: 560px) {

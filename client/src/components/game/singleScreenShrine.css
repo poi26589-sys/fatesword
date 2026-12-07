@@ -33,15 +33,15 @@
   min-width: 0;
 }
 .single-screen .shrine-stage-kicker {
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   color: #ffce42;
   letter-spacing: 1px;
 }
 .single-screen .shrine-stage-heading strong {
-  font-size: 14px;
+  font-size: calc(14px * var(--fs-up));
 }
 .single-screen .shrine-stage-step {
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   color: #dbc6e8;
   white-space: nowrap;
 }
@@ -68,11 +68,11 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 3px 10px;
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   line-height: 1.3;
 }
 .single-screen .shrine-stage-copy strong {
-  font-size: 12px;
+  font-size: max(12px, var(--fs-min));
   color: #ffe4ac;
 }
 .single-screen .shrine-stage-copy span {
@@ -117,10 +117,10 @@
 }
 .single-screen .shrine-dice-result-zone .result-total {
   margin: 0;
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
 }
 .single-screen .shrine-dice-result-zone .result-total b {
-  font-size: 21px;
+  font-size: calc(21px * var(--fs-up));
 }
 .single-screen .shrine-dice-result-zone .dice-anomaly {
   margin: 0;
@@ -141,13 +141,13 @@
   padding: 0;
   margin: 0;
   text-align: left;
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
 }
 .single-screen .shrine-stage .altar-counter b {
-  font-size: 16px;
+  font-size: calc(16px * var(--fs-up));
 }
 .single-screen .shrine-stage .altar-counter span {
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
 }
 .single-screen .shrine-stage .roll-history {
   display: grid;
@@ -173,14 +173,14 @@
 }
 .single-screen .shrine-stage .history-die > span,
 .single-screen .shrine-stage .history-die small {
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   white-space: nowrap;
 }
 .single-screen .shrine-stage .history-die b {
-  font-size: 17px;
+  font-size: calc(17px * var(--fs-up));
 }
 .single-screen .shrine-stage .history-die .anomaly-badge {
-  font-size: 7px;
+  font-size: max(7px, var(--fs-min));
   padding: 1px;
   min-height: 0;
 }
@@ -191,7 +191,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   flex-shrink: 0;
 }
 .single-screen .shrine-stage .shrine-stage-actions {
@@ -206,7 +206,7 @@
 .single-screen .shrine-stage .secondary-button {
   min-height: 27px;
   padding: 4px 9px;
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   line-height: 1.2;
 }
 .single-screen .shrine-cheat-zone {
@@ -227,13 +227,13 @@
   gap: 6px;
 }
 .single-screen .shrine-stage .shrine-cheat-heading strong {
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
 }
 .single-screen .shrine-stage .shrine-cheat-heading small {
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
 }
 .single-screen .shrine-stage .shrine-cheat-risk {
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   margin: 0;
   max-width: 40%;
   line-height: 1.25;
@@ -241,7 +241,7 @@
 .single-screen .shrine-stage .shrine-cheat-target,
 .single-screen .shrine-stage .shrine-cheat-disabled,
 .single-screen .shrine-stage .shrine-cheat-message {
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   line-height: 1.25;
   margin: 0;
 }
@@ -255,7 +255,7 @@
 .single-screen .shrine-stage .shrine-cheat-button {
   min-height: 24px;
   padding: 3px 7px;
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   line-height: 1.2;
 }
 .single-screen .shrine-settlement-layout {
@@ -310,7 +310,7 @@
   gap: 4px;
 }
 .single-screen .shrine-stage .settlement-card b {
-  font-size: 19px;
+  font-size: calc(19px * var(--fs-up));
 }
 .single-screen .shrine-stage .settlement-card .die {
   width: 32px;
@@ -325,7 +325,7 @@
 .single-screen .shrine-skill-tabs button {
   min-height: 25px;
   padding: 3px 10px;
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   color: #fff0de;
   background: #543166;
   border: 2px solid #1a1a1a;
@@ -339,13 +339,13 @@
   justify-content: space-between;
   align-items: center;
   gap: 7px;
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   flex: 0 0 auto;
 }
 .single-screen .shrine-skill-pagebar button {
   padding: 2px 8px;
   min-height: 24px;
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   background: #684080;
 }
 .single-screen .shrine-stage .shrine-learn-grid,
@@ -374,14 +374,14 @@
   gap: 2px;
 }
 .single-screen .shrine-stage .dock-card h3 {
-  font-size: 12px;
+  font-size: max(12px, var(--fs-min));
   min-height: 16px;
 }
 .single-screen .shrine-stage .skill-estimate strong {
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
 }
 .single-screen .shrine-stage .skill-estimate small {
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
 }
 .single-screen .shrine-stage .double-badge {
   position: absolute;
@@ -389,7 +389,7 @@
   top: -2px;
   right: 3px;
   padding: 1px 4px;
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
 }
 .single-screen .shrine-closed {
   align-items: center;
@@ -397,10 +397,10 @@
   text-align: center;
 }
 .single-screen .shrine-closed h3 {
-  font-size: 16px;
+  font-size: calc(16px * var(--fs-up));
 }
 .single-screen .shrine-closed p {
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   margin: 3px;
 }
 /* Every trial consumes only the stage's remaining height, not its old fullscreen budget. */
@@ -435,15 +435,15 @@
   height: 25px;
 }
 .single-screen .shrine-stage .shrine-eyebrow {
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   margin: 0;
 }
 .single-screen .shrine-stage .shrine-title {
-  font-size: 20px;
+  font-size: calc(20px * var(--fs-up));
   line-height: 1.15;
 }
 .single-screen .shrine-stage .shrine-subtitle {
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   line-height: 1.3;
   margin: 2px 0 0;
 }
@@ -462,11 +462,11 @@
   min-height: 0;
 }
 .single-screen .shrine-stage .shrine-start-card h3 {
-  font-size: 14px;
+  font-size: calc(14px * var(--fs-up));
   margin: 0;
 }
 .single-screen .shrine-stage .shrine-start-card p {
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   line-height: 1.3;
   margin: 3px 0;
 }
@@ -490,7 +490,7 @@
   min-height: 28px;
   height: 28px;
   padding: 3px 10px;
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   line-height: 1.2;
   flex-shrink: 0;
 }
@@ -504,7 +504,7 @@
   margin: 0;
   min-height: 18px;
   flex: 0 0 auto;
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   gap: 7px;
 }
 .single-screen .shrine-stage .shrine-meta-row svg {
@@ -529,7 +529,7 @@
 .single-screen .shrine-stage .shrine-arena-hint,
 .single-screen .shrine-stage .shrine-control-hint {
   flex: 0 0 auto;
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   line-height: 1.2;
   margin: 0;
 }
@@ -563,7 +563,7 @@
   margin: 0;
   min-height: 0;
   padding: 5px 8px;
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   line-height: 1.3;
 }
 .single-screen .shrine-stage .shrine-choice-grid {
@@ -575,11 +575,11 @@
 .single-screen .shrine-stage .shrine-choice {
   min-height: 30px;
   padding: 4px 7px;
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   line-height: 1.25;
 }
 .single-screen .shrine-stage .choice-index {
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   margin-bottom: 2px;
 }
 .single-screen .shrine-stage .shrine-result,
@@ -594,11 +594,11 @@
   gap: 4px;
 }
 .single-screen .shrine-stage .shrine-result h3 {
-  font-size: 16px;
+  font-size: calc(16px * var(--fs-up));
   margin: 0;
 }
 .single-screen .shrine-stage .shrine-result p {
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   line-height: 1.3;
   margin: 3px 0;
 }
@@ -637,19 +637,19 @@
 }
 @media (max-height: 620px) {
   .single-screen .shrine-stage .shrine-stage-copy {
-    font-size: 10px;
+    font-size: max(10px, var(--fs-min));
   }
   .single-screen .shrine-stage .shrine-stage-copy strong {
-    font-size: 10px;
+    font-size: max(10px, var(--fs-min));
   }
   .single-screen .shrine-stage .shrine-stage-copy span {
-    font-size: 9px;
+    font-size: max(9px, var(--fs-min));
   }
   .single-screen .shrine-stage .shrine-start-card p {
-    font-size: 10px;
+    font-size: max(10px, var(--fs-min));
   }
   .single-screen .shrine-stage .shrine-title {
-    font-size: 17px;
+    font-size: calc(17px * var(--fs-up));
   }
 }
 @media (max-width: 620px) {
@@ -657,16 +657,16 @@
     display: none;
   }
   .single-screen .shrine-stage-step {
-    font-size: 8px;
+    font-size: max(8px, var(--fs-min));
   }
   .single-screen .shrine-stage-heading strong {
-    font-size: 11px;
+    font-size: max(11px, var(--fs-min));
   }
   .single-screen .shrine-stage .shrine-title {
-    font-size: 14px;
+    font-size: calc(14px * var(--fs-up));
   }
   .single-screen .shrine-stage .shrine-start-card p {
-    font-size: 9px;
+    font-size: max(9px, var(--fs-min));
   }
   .single-screen .shrine-stage .shrine-stage-columns {
     gap: 4px;
@@ -684,7 +684,7 @@
     display: none;
   }
   .single-screen .shrine-stage .shrine-choice {
-    font-size: 9px;
+    font-size: max(9px, var(--fs-min));
     padding: 3px;
   }
   .single-screen .shrine-stage .shrine-learn-grid,
@@ -697,7 +697,7 @@
 .single-screen .shrine-stage .shrine-inline-note {
   min-height: 0;
   flex: 0 0 auto;
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   line-height: 1.2;
   margin: 0;
 }
@@ -706,7 +706,7 @@
   height: 18px;
   min-height: 0;
   gap: 5px;
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
 }
 .single-screen .shrine-stage .shrine-progress-row .shrine-progress-track {
   flex: 1;
@@ -717,7 +717,7 @@
   height: 44px;
   right: 6px;
   bottom: 5px;
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
 }
 .single-screen .shrine-stage .shrine-assassin-player {
   width: 22px;
@@ -737,7 +737,7 @@
   object-fit: contain;
 }
 .single-screen .shrine-stage .shrine-goddess span {
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   padding: 0 2px;
 }
 .single-screen .shrine-stage .shrine-skeleton {
@@ -794,7 +794,7 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    font-size: 8px;
+    font-size: max(8px, var(--fs-min));
   }
   .single-screen .shrine-stage .shrine-assassin-arena .shrine-npc { width: 16px; height: 16px; }
 }
@@ -823,7 +823,7 @@
   transition: box-shadow 200ms ease, translate 200ms ease;
 }
 .single-screen .shrine-stage .shrine-settlement-results .settlement-card > span:first-child {
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   font-weight: 900;
 }
 .single-screen .shrine-stage .shrine-settlement-results .settlement-card .die,
@@ -840,7 +840,7 @@
   line-height: 1;
 }
 .single-screen .shrine-stage .shrine-settlement-results .settlement-card .quality-label {
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
 }
 .single-screen .shrine-stage .settlement-card.is-cheat-target {
   outline: 3px dashed #ff5a6e;
@@ -892,12 +892,12 @@
 }
 .single-screen .cheat-console-head strong {
   color: #ffce42;
-  font-size: 13px;
+  font-size: max(13px, var(--fs-min));
   font-weight: 900;
   letter-spacing: 1px;
 }
 .single-screen .cheat-console-head span {
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   color: #d9c3ea;
 }
 .single-screen .shrine-cheat-console .cheat-target-picker {
@@ -905,7 +905,7 @@
   justify-content: flex-start;
 }
 .single-screen .shrine-cheat-console .cheat-target-picker > span {
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   font-weight: 900;
   color: #ff8a98;
 }
@@ -927,7 +927,7 @@
   gap: 6px;
 }
 .single-screen .cheat-option-title b {
-  font-size: 12px;
+  font-size: max(12px, var(--fs-min));
   font-weight: 900;
   color: #fff3d6;
 }
@@ -936,7 +936,7 @@
   padding: 1px 6px;
   border: 2px solid #1a1a1a;
   border-radius: 3px;
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   font-weight: 900;
 }
 .single-screen .cheat-cost.free {
@@ -949,7 +949,7 @@
 }
 .single-screen .cheat-option-desc {
   margin: 0;
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   line-height: 1.35;
   color: #e4d2f2;
   display: -webkit-box;
@@ -983,7 +983,7 @@
   align-items: center;
   gap: 4px;
   margin-right: auto;
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   font-weight: 800;
   color: #ffc2c9;
 }
@@ -1038,11 +1038,11 @@
   justify-content: flex-start;
 }
 .single-screen .shrine-cheat-console.is-strip .cheat-option-title b {
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
 }
 .single-screen .shrine-cheat-console.is-strip .shrine-cheat-message {
   flex: 1 0 100%;
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
 }
 
 @media (max-height: 620px) {
@@ -1097,7 +1097,7 @@
   aspect-ratio: 200 / 250;
 }
 .single-screen .shrine-stage .shrine-goddess .goddess-taunt {
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   max-width: 200px;
 }
 
@@ -1113,52 +1113,52 @@
   border-radius: 4px;
   background: #ffd84a;
   color: #2a1600;
-  font-size: 10.5px;
+  font-size: max(10.5px, var(--fs-min));
   font-style: normal;
   font-weight: 900;
   line-height: 1.3;
   white-space: nowrap;
 }
 .single-screen .shrine-stage .priest-trial .skeleton-nag {
-  font-size: 10.5px;
-  max-width: 160px;
+  font-size: calc(14px * var(--fs-up));
+  max-width: 240px;
 }
 
 /* --- 作弊操作台：大字高對比版 + 黑市灌鉛魔骰槽 -------------------------- */
 .single-screen .shrine-cheat-console .cheat-console-head strong,
 .single-screen .shrine-cheat-console .cheat-option-title b {
-  font-size: 16px;
+  font-size: calc(16px * var(--fs-up));
   color: #fff6dc;
 }
 .single-screen .shrine-cheat-console .cheat-console-head strong { color: #ffd34d; }
 .single-screen .shrine-cheat-console .cheat-console-head span,
 .single-screen .shrine-cheat-console .cheat-target-picker > span,
 .single-screen .shrine-cheat-console .shrine-cheat-target {
-  font-size: 14px;
+  font-size: calc(14px * var(--fs-up));
   color: #f2e4ff;
 }
-.single-screen .shrine-cheat-console .cheat-cost { font-size: 13px; }
+.single-screen .shrine-cheat-console .cheat-cost { font-size: max(13px, var(--fs-min)); }
 .single-screen .shrine-cheat-console .cheat-option-desc {
-  font-size: 14px;
+  font-size: calc(14px * var(--fs-up));
   line-height: 1.4;
   color: #fbf2ff;
 }
 .single-screen .shrine-cheat-console .shrine-cheat-disabled,
 .single-screen .shrine-cheat-console .shrine-cheat-message {
-  font-size: 14px;
+  font-size: calc(14px * var(--fs-up));
   line-height: 1.35;
   color: #ffe0e5;
 }
 .single-screen .shrine-cheat-console .cheat-hp-preview {
   margin-left: 6px;
-  font-size: 14px;
+  font-size: calc(14px * var(--fs-up));
   color: #ffd0d6;
 }
 .single-screen .shrine-cheat-console .cheat-hp-preview b { color: #ff7d8e; }
 .single-screen .shrine-stage .shrine-cheat-console .shrine-cheat-button,
 .single-screen .shrine-stage .shrine-cheat-console .shrine-cheat-option {
   padding: 10px 16px;
-  font-size: 16px;
+  font-size: calc(16px * var(--fs-up));
   font-weight: 900;
   line-height: 1.2;
 }
@@ -1189,16 +1189,297 @@
   border: 2px dashed #6d5d7a;
   text-shadow: none;
   box-shadow: none;
-  font-size: 14px;
+  font-size: calc(14px * var(--fs-up));
   filter: none;
   opacity: 1;
 }
-.single-screen .shrine-cheat-console.is-strip .cheat-option-title b { font-size: 14px; }
-.single-screen .shrine-cheat-console.is-strip .shrine-cheat-message { font-size: 13px; }
-.single-screen .shrine-stage .shrine-cheat-console.is-strip .shrine-cheat-button:not(.locked) { padding: 8px 16px; font-size: 16px; }
+.single-screen .shrine-cheat-console.is-strip .cheat-option-title b { font-size: calc(14px * var(--fs-up)); }
+.single-screen .shrine-cheat-console.is-strip .shrine-cheat-message { font-size: max(13px, var(--fs-min)); }
+.single-screen .shrine-stage .shrine-cheat-console.is-strip .shrine-cheat-button:not(.locked) { padding: 8px 16px; font-size: calc(16px * var(--fs-up)); }
 @media (max-height: 700px) {
   .single-screen .shrine-stage .shrine-cheat-console .shrine-cheat-button,
   .single-screen .shrine-stage .shrine-cheat-console .shrine-cheat-option { padding: 7px 12px; }
   .single-screen .shrine-settlement-cheat .cheat-option-desc { -webkit-line-clamp: 1; }
 }
 .single-screen .shrine-cheat-console.is-strip .cheat-option-class .cheat-option-title { display: none; }
+
+/* ===== Readable trials: every trial's text and buttons at laptop/phone size ===== */
+.single-screen .shrine-stage .shrine-content { padding: 10px 14px; gap: 8px; }
+.single-screen .shrine-stage .shrine-eyebrow { font-size: max(13px, var(--fs-min)); letter-spacing: 1px; }
+.single-screen .shrine-stage .shrine-title { font-size: clamp(20px, 3.2dvh, 26px); }
+.single-screen .shrine-stage .shrine-subtitle { font-size: calc(15px * var(--fs-up)); color: #f3e6ff; }
+.single-screen .shrine-stage .shrine-dialogue { font-size: calc(16px * var(--fs-up)); line-height: 1.45; padding: 8px 12px; }
+.single-screen .shrine-stage .shrine-choice {
+  min-height: 48px;
+  padding: 8px 12px;
+  font-size: calc(16px * var(--fs-up));
+  font-weight: 800;
+  line-height: 1.3;
+}
+.single-screen .shrine-stage .choice-index { font-size: max(13px, var(--fs-min)); margin-bottom: 4px; }
+.single-screen .shrine-stage .shrine-button { font-size: calc(16px * var(--fs-up)); padding: 10px 18px; }
+.single-screen .shrine-stage .shrine-start-card p,
+.single-screen .shrine-stage .shrine-result p,
+.single-screen .shrine-stage .shrine-closed p,
+.single-screen .shrine-stage .shrine-mage-tip,
+.single-screen .shrine-stage .shrine-inline-note { font-size: calc(16px * var(--fs-up)); line-height: 1.45; }
+.single-screen .shrine-stage .shrine-result h3 { font-size: calc(20px * var(--fs-up)); }
+@media (max-height: 700px) {
+  .single-screen .shrine-stage .shrine-choice { min-height: 40px; padding: 6px 10px; }
+  .single-screen .shrine-stage .shrine-start-card p,
+  .single-screen .shrine-stage .shrine-result p { font-size: calc(15px * var(--fs-up)); }
+}
+
+/* ===== Swordsman 數學題迷宮: big signboard + three doors filling the stage ===== */
+.single-screen .shrine-stage .sword-maze {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.6dvh, 14px);
+}
+.sword-signboard {
+  flex: 0 0 auto;
+  padding: clamp(8px, 1.6dvh, 14px) clamp(12px, 2vw, 22px);
+  border: 4px solid #ffcc4d;
+  border-radius: 6px;
+  background: #120a18;
+  box-shadow: 0 0 0 3px #1a1a1a, 5px 5px 0 3px #1a1a1a, inset 0 0 24px #ffcc4d33;
+  text-align: center;
+}
+.sword-sign-label {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: #ffcc4d;
+  color: #1a1a1a;
+  font-size: calc(16px * var(--fs-up));
+  font-weight: 900;
+}
+.sword-question {
+  margin: 0;
+  color: #fff6dc;
+  font-size: clamp(20px, 3.3dvh, 32px);
+  font-weight: 900;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 2px 2px 0 #000;
+}
+.single-screen .shrine-stage .sword-doors {
+  flex: 1 1 auto;
+  min-height: min(140px, 19dvh);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 1.6vw, 16px);
+}
+.single-screen .shrine-stage .sword-doors .shrine-choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  height: 100%;
+  padding: 12px;
+  border: 4px solid #1a1a1a;
+  border-radius: 48% 48% 8px 8px / 26% 26% 8px 8px;
+  background:
+    linear-gradient(180deg, #ffffff14, transparent 40%),
+    repeating-linear-gradient(90deg, #6b3b1f 0 18px, #5a3019 18px 20px);
+  box-shadow: inset 0 0 0 3px #c98a12, 4px 4px 0 #1a1a1a;
+  color: #fff6dc;
+  text-align: center;
+}
+.single-screen .shrine-stage .sword-doors .shrine-choice:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 3px #ffe08a, 0 0 18px #ffcc4d99, 4px 4px 0 #1a1a1a;
+  transform: translateY(-2px);
+}
+.single-screen .shrine-stage .sword-doors .choice-index {
+  padding: 2px 10px;
+  border-radius: 4px;
+  background: #ffcc4d;
+  color: #1a1a1a;
+  font-size: calc(16px * var(--fs-up));
+  font-weight: 900;
+}
+.sword-door-answer {
+  margin-top: 8px;
+  font-size: clamp(22px, 3.8dvh, 30px);
+  font-weight: 900;
+  line-height: 1.25;
+  text-shadow: 2px 2px 0 #000;
+  overflow-wrap: anywhere;
+}
+.single-screen .shrine-stage .sword-hint {
+  flex: 0 0 auto;
+  margin: 0;
+  color: #ffe9a8;
+  font-size: calc(16px * var(--fs-up));
+  font-weight: 700;
+  text-align: center;
+}
+.single-screen .shrine-stage .sword-trial .shrine-result .shrine-dialogue { font-size: calc(17px * var(--fs-up)); }
+@media (max-width: 640px) {
+  .single-screen .shrine-stage .sword-doors { grid-template-columns: minmax(0, 1fr); }
+  .single-screen .shrine-stage .sword-doors .shrine-choice { min-height: 64px; border-radius: 8px; }
+}
+/* While the riddle is up, the flavour subtitle makes room for the doors. */
+.single-screen .shrine-stage .sword-trial:has(.sword-maze) .shrine-subtitle { display: none; }
+.single-screen .shrine-stage .sword-signboard { padding: 8px 16px 10px; }
+.single-screen .shrine-stage .sword-sign-label { margin-bottom: 4px; }
+
+/* ===== Readable trials: HUD chips, key hints and small labels (mage / priest / assassin) ===== */
+.single-screen .shrine-stage .shrine-meta-item,
+.single-screen .shrine-stage .shrine-meta-item strong,
+.single-screen .shrine-stage .shrine-time {
+  font-size: calc(16px * var(--fs-up));
+  font-weight: 800;
+}
+.single-screen .shrine-stage .shrine-pity-hint { font-size: calc(15px * var(--fs-up)); line-height: 1.4; }
+.single-screen .shrine-stage .shrine-mage-hud span {
+  font-size: calc(15px * var(--fs-up));
+  font-weight: 800;
+  color: #fff6dc;
+  text-shadow: 1px 1px 0 #000;
+}
+.single-screen .shrine-stage .skeleton-nag { font-size: calc(15px * var(--fs-up)); font-weight: 800; }
+.single-screen .shrine-stage .shrine-trial-card button small { font-size: calc(16px * var(--fs-up)); font-weight: 900; }
+.single-screen .shrine-stage .party-keys,
+.single-screen .shrine-stage .party-keys span,
+.single-screen .shrine-stage .party-keys i { font-size: calc(15px * var(--fs-up)); }
+.single-screen .shrine-stage .party-keys kbd {
+  min-width: 1.9em;
+  padding: 2px 7px;
+  font-size: calc(15px * var(--fs-up));
+  font-weight: 900;
+}
+.single-screen .shrine-stage .party-flyer-button .flyer-count { font-size: calc(15px * var(--fs-up)); }
+.single-screen .shrine-stage .party-tip { font-size: calc(14px * var(--fs-up)); color: #f3e6ff; }
+
+
+/* ===== Dice stage, right half: counter board, 10 history slots, rule banner, big buttons ===== */
+.single-screen .shrine-stage .shrine-dice-history-zone { gap: 6px; }
+.single-screen .shrine-stage .altar-counter {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 12px;
+  border: 3px solid #1a1a1a;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #2b1838, #3c2350);
+  box-shadow: 3px 3px 0 #1a1a1a;
+  color: #f3e6ff;
+}
+.single-screen .shrine-stage .altar-counter-main {
+  font-size: calc(16px * var(--fs-up));
+  font-weight: 900;
+}
+.single-screen .shrine-stage .altar-counter-main b {
+  margin: 0 2px;
+  color: #ffd34d;
+  font-size: calc(24px * var(--fs-up));
+  vertical-align: -2px;
+}
+.single-screen .shrine-stage .altar-counter .altar-counter-warn {
+  font-size: calc(14px * var(--fs-up));
+  font-weight: 800;
+  color: #ffb3bd;
+}
+.single-screen .shrine-stage .altar-counter.is-danger {
+  border-color: #e8283f;
+  animation: bloodAura 1s ease-in-out infinite alternate;
+}
+.single-screen .shrine-stage .roll-history {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 0;
+  align-items: stretch;
+}
+.single-screen .shrine-stage .history-die {
+  position: relative;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px;
+  border-width: 3px;
+  border-radius: 6px;
+}
+.single-screen .shrine-stage .history-die > span {
+  font-size: max(13px, var(--fs-min));
+  font-weight: 800;
+}
+.single-screen .shrine-stage .history-die b {
+  font-size: clamp(22px, 3.6dvh, 30px);
+  line-height: 1;
+}
+.single-screen .shrine-stage .history-die small {
+  font-size: max(13px, var(--fs-min));
+  font-weight: 700;
+}
+.single-screen .shrine-stage .history-die .history-q { font-style: normal; font-weight: 900; }
+.single-screen .shrine-stage .history-die .history-power { font-size: max(12px, var(--fs-min)); opacity: 0.85; }
+.single-screen .shrine-stage .history-die .anomaly-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  font-size: max(10px, var(--fs-min));
+  padding: 1px 4px;
+}
+.single-screen .shrine-stage .history-die.is-empty {
+  border: 2px dashed #6d5d7a;
+  background: #1d142466;
+  box-shadow: none;
+  color: #8f80a0;
+}
+.single-screen .shrine-stage .history-die.is-empty b { color: #6d5d7a; }
+.single-screen .shrine-stage .shrine-roll-rule {
+  flex: 0 0 auto;
+  justify-content: center;
+  padding: 5px 12px;
+  border: 2px solid #ffcc4d;
+  border-radius: 6px;
+  background: #ffcc4d1f;
+  color: #ffe9a8;
+  font-size: calc(16px * var(--fs-up));
+  font-weight: 800;
+}
+.single-screen .shrine-stage .shrine-dice-actions { gap: 14px; }
+.single-screen .shrine-stage .shrine-dice-actions .dice-main-button {
+  min-height: 48px;
+  min-width: 200px;
+  padding: 12px 24px;
+  font-size: calc(18px * var(--fs-up));
+  font-weight: 900;
+  gap: 8px;
+}
+@media (max-height: 700px) {
+  .single-screen .shrine-stage .history-die small.history-power { display: none; }
+  .single-screen .shrine-stage .shrine-dice-actions .dice-main-button { min-height: 44px; padding: 8px 22px; }
+}
+@media (max-width: 620px) {
+  .single-screen .shrine-stage .altar-counter { flex-wrap: wrap; }
+  .single-screen .shrine-stage .shrine-dice-actions .dice-main-button { min-width: 0; flex: 1; }
+}
+
+
+/* Tighter fit for the 5×2 history slots (counter span beats the old 9px rule). */
+.single-screen .shrine-stage .altar-counter span.altar-counter-main { font-size: calc(16px * var(--fs-up)); }
+.single-screen .shrine-stage .altar-counter span.altar-counter-warn { font-size: calc(14px * var(--fs-up)); }
+.single-screen .shrine-stage .altar-counter { padding: 2px 12px; }
+.single-screen .shrine-stage .shrine-roll-rule { padding: 3px 12px; }
+.single-screen .shrine-stage .history-die { gap: 0; padding: 2px; }
+.single-screen .shrine-stage .history-die > span { font-size: max(12px, var(--fs-min)); line-height: 1.2; }
+.single-screen .shrine-stage .history-die b { font-size: clamp(20px, 3.4dvh, 30px); }
+.single-screen .shrine-stage .history-die small { font-size: max(13px, var(--fs-min)); line-height: 1.25; }
+/* Anomaly rolls: the badge takes the 「第 N 次」 line instead of covering it. */
+.single-screen .shrine-stage .history-die:has(.anomaly-badge) > span:first-child { display: none; }
+.single-screen .shrine-stage .history-die .anomaly-badge {
+  position: static;
+  order: -1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: max(11px, var(--fs-min));
+}

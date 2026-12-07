@@ -31,6 +31,8 @@ export interface PlayerState {
   attackBonus: number;
   statuses: Record<string, unknown>;
   fusionCooldowns: Record<string, number>;
+  /** Whole-run counters: player actions taken and fusions cast. */
+  runStats?: { turns: number; fusions: number };
   [extra: string]: unknown;
 }
 

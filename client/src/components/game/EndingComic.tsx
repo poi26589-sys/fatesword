@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ChevronRight, Coins, Heart, RotateCcw, X } from "lucide-react";
 import { ENDING_ACTS, ENDING_CORONATION, ENDING_TITLE } from "../../data/story.js";
 import { CLASSES, SKILLS } from "../../data/skills.js";
+import { runSummary, shareText } from "../../data/shareStats.js";
 import { playSfx } from "../../systems/soundEngine.js";
 import { ASSETS } from "./assets";
 import { QUALITY, portraitFor } from "./GameUI";
@@ -32,6 +33,32 @@ export function EndingCard({
 }) {
   const cls = CLASSES.find((c: any) => c.id === player?.classId);
   const className = cls?.name ?? player?.name ?? "冒險者";
+  const summary = runSummary(player);
+  const [copied, setCopied] = useState<"" | "ok" | "fail">("");
+  async function copyStats() {
+    const url =
+      typeof window !== "undefined"
+        ? window.location.origin + import.meta.env.BASE_URL
+        : "";
+    const text = shareText({ className, evil: !!player?.evil, player, url });
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied("ok");
+    } catch {
+      // Older browsers / insecure origins: fall back to a hidden textarea.
+      const area = document.createElement("textarea");
+      area.value = text;
+      area.style.position = "fixed";
+      area.style.opacity = "0";
+      document.body.appendChild(area);
+      area.select();
+      const ok = document.execCommand("copy");
+      area.remove();
+      setCopied(ok ? "ok" : "fail");
+    }
+    playSfx("click");
+    setTimeout(() => setCopied(""), 2600);
+  }
   return (
     <article className="ending-card" data-testid="ending-card">
       <span className="ending-ribbon">THE END?</span>
@@ -79,7 +106,25 @@ export function EndingCard({
           </p>
         </section>
       </div>
+      <p className="ending-run-stats" data-testid="ending-run-stats">
+        <span>⏱ 總回合 <b>{summary.turns}</b></span>
+        <span>⭐ 最終等級 <b>Lv.{summary.level}</b></span>
+        <span>✨ 融合技 <b>{summary.fusions}</b> 次</span>
+      </p>
       <div className="ending-actions">
+        <button
+          type="button"
+          className="secondary-button ending-copy"
+          onClick={copyStats}
+          data-testid="copy-stats"
+        >
+          📋 複製通關戰績
+        </button>
+        {copied && (
+          <span className={`ending-copied ${copied}`} role="status">
+            {copied === "ok" ? "已複製！快貼給朋友炫耀 🎉" : "複製失敗，請手動截圖分享"}
+          </span>
+        )}
         <button type="button" className="secondary-button" onClick={onClose}>
           <X size={15} /> 留在魔王城
         </button>

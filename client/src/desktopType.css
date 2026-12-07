@@ -1,0 +1,200 @@
+/*
+ * 桌機寬螢幕字級加大（≥1024px）。
+ * 全域的 --fs-min / --fs-up 已讓所有小字至少 14px；這裡把玩家最常看的區塊
+ * （頂部狀態列、路線節點、主舞台、冒險紀錄、技能卡）再拉高一級。
+ * 這個檔案在 Home.tsx 最後載入，才能蓋過各區塊原本的字級。
+ */
+@media (min-width: 1024px) {
+  /* ── 頂部狀態列 ── */
+  .single-screen .topbar .status-name h3 {
+    font-size: 19px;
+    font-weight: 900;
+  }
+  .single-screen .topbar .health-area b {
+    font-size: 20px;
+    font-weight: 900;
+  }
+  .single-screen .topbar .player-status small {
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .single-screen .topbar .player-status b,
+  .single-screen .topbar .player-status strong {
+    font-size: 18px;
+    font-weight: 900;
+  }
+  .single-screen .topbar nav .nav-button,
+  .single-screen .topbar nav .nav-button span {
+    font-size: 16px;
+    font-weight: 800;
+  }
+
+  /* ── 路線節點 ── */
+  .single-screen .map-node > span {
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  /* ── 主舞台 ── */
+  .single-screen .arena-title h2 {
+    font-size: 22px;
+  }
+  .single-screen .arena-title .eyebrow,
+  .single-screen .arena-title p {
+    font-size: 15px;
+  }
+  .single-screen .arena-title .turn-badge {
+    font-size: 16px;
+    font-weight: 800;
+  }
+  .single-screen .enemy-card h3 {
+    font-size: 19px;
+    font-weight: 900;
+  }
+  .single-screen .enemy-card .enemy-hp {
+    font-size: 17px;
+    font-weight: 900;
+  }
+  .single-screen .enemy-card .enemy-intent {
+    font-size: 15px;
+  }
+  .single-screen .enemy-taunt {
+    font-size: 16px;
+    line-height: 1.35;
+  }
+  .single-screen .battle-ticker,
+  .single-screen .combat-hint {
+    font-size: 16px;
+  }
+  .single-screen .combat-hint button,
+  .single-screen .arena-outcome button {
+    font-size: 17px;
+    font-weight: 800;
+  }
+  .single-screen .arena-outcome {
+    font-size: 18px;
+  }
+  .single-screen .arena-outcome strong,
+  .single-screen .arena-outcome h3 {
+    font-size: 22px;
+  }
+
+  /* ── 右側冒險紀錄 ── */
+  .single-screen .journal-panel {
+    flex: 0 0 clamp(320px, 24vw, 360px);
+  }
+  .single-screen .journal-title h3 {
+    font-size: 17px;
+  }
+  .single-screen .journal-log p {
+    font-size: 15px;
+    line-height: 1.45;
+  }
+  .single-screen .journal-note p {
+    font-size: 14px;
+  }
+
+  /* ── 底部技能卡 ── */
+  .single-screen .loadout-heading h2,
+  .single-screen .loadout-heading {
+    font-size: 15px;
+  }
+  .single-screen .dock-card .dock-card-hero h3 {
+    font-size: 20px;
+    font-weight: 900;
+  }
+  .single-screen .dock-card .skill-estimate strong {
+    font-size: 16px;
+    font-weight: 900;
+  }
+  .single-screen .dock-card .skill-estimate small {
+    font-size: 14px;
+  }
+  .single-screen .dock-card .dock-card-combo,
+  .single-screen .dock-card .dock-card-combo span,
+  .single-screen .dock-card .dock-card-meta,
+  .single-screen .dock-card .dock-card-meta span {
+    font-size: 14px;
+    font-weight: 700;
+    color: #f3dfb0;
+  }
+}
+
+/* 放大後的空間微調：怪物圖略縮、跑馬燈留足行高、配方維持一行（完整內容在滑鼠提示）。 */
+@media (min-width: 1024px) {
+  .single-screen .enemy-card .enemy-portrait {
+    --art: clamp(90px, 19dvh, 210px);
+  }
+  .single-screen .battle-ticker {
+    min-height: 28px;
+    line-height: 1.5;
+  }
+  .single-screen .dock-card .dock-card-combo span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* 黑市：字放大後收緊圖示與間距，維持不捲動。 */
+@media (min-width: 1024px) {
+  .single-screen .merchant-shop {
+    gap: 8px;
+  }
+  .single-screen .merchant-item {
+    gap: 3px;
+    padding: 8px 9px 8px;
+  }
+  .single-screen .merchant-item-icon {
+    width: clamp(36px, 6dvh, 50px);
+    font-size: clamp(20px, 3.6dvh, 28px);
+  }
+  .single-screen .merchant-item p {
+    line-height: 1.35;
+  }
+}
+@media (min-width: 1024px) {
+  .single-screen .merchant-head .goblin-art {
+    width: clamp(64px, 10dvh, 80px);
+    height: auto;
+  }
+}
+@media (min-width: 1024px) {
+  .single-screen .map-panel {
+    flex-basis: calc(var(--route-height) + 6px);
+  }
+}
+
+/* 矮螢幕（≤760px 高）：怪物圖再縮一點，技能卡省略次要的「目標類型」小字。 */
+@media (min-width: 1024px) and (max-height: 760px) {
+  .single-screen .enemy-card .enemy-portrait {
+    --art: clamp(80px, 15dvh, 140px);
+  }
+  .single-screen .dock-card .skill-estimate small {
+    display: none;
+  }
+}
+
+/* 戰敗畫面：吐槽台詞＋兩顆重開按鈕 */
+.single-screen .arena-outcome.lost .defeat-copy {
+  flex: 1;
+  min-width: 0;
+}
+.single-screen .arena-outcome.lost .defeat-roast {
+  margin: 4px 0 0;
+  color: #ffd9e6;
+  font-size: calc(15px * var(--fs-up));
+  line-height: 1.4;
+}
+.single-screen .arena-outcome.lost .defeat-roast b {
+  color: #ffce42;
+}
+.single-screen .arena-outcome.lost .arena-outcome-actions button {
+  min-height: 44px;
+  font-weight: 900;
+}
+/* 勝負已分時「下次攻擊」沒有意義，收起來讓出結算橫幅的空間。 */
+.single-screen .arena-panel:has(.arena-outcome) .enemy-card .enemy-intent {
+  display: none;
+}

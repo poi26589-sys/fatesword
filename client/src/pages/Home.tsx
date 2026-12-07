@@ -53,6 +53,8 @@ import {
   portraitFor,
 } from "../components/game/GameUI";
 import ShrineFlow from "../components/game/ShrineFlow";
+import { MONSTER_SHEET, monsterSprite, monsterTile } from "../components/game/assets";
+import { enemyTaunt } from "../data/enemyTaunts.js";
 import { SkillArt } from "../components/game/SkillArt";
 import SkillVfx, { SupportAura } from "../components/game/SkillVfx";
 import { VFX_TIMING, planVfx, type VfxPlan } from "../systems/skillVfx.js";
@@ -124,11 +126,13 @@ import {
 } from "../systems/soundEngine.js";
 import { MangaMark, markFor } from "../components/game/ComicArt";
 import TypeText from "../components/game/TypeText";
+import { defeatRoast } from "../data/defeatRoasts.js";
 import "../singleScreen.css";
 import "../selection.css";
 import "../components/game/fx.css";
 import "../components/game/skillDock.css";
 import "../components/game/merchant.css";
+import "../desktopType.css";
 
 const EVENT_ICONS = { book: BookOpen, bag: Gift, mail: Mail, dice: Dice5 };
 const DEV_EVENT_LABELS: Record<string, string> = {
@@ -902,6 +906,22 @@ export default function Home() {
     setCompleted(false);
     setDev(false);
   }
+  /** Dev: jump straight into a battle node (e.g. 6 小惡魔, 7 精英, 8 魔王城). */
+  function devBattle(at: number) {
+    const base = playerRef.current ?? createPlayer(selected || "swordsman");
+    const c = createCombat(base, at);
+    setPlayer(c.player);
+    setCombat(c);
+    setMode("adventure");
+    setNode(at);
+    setCompleted(false);
+    setShrine(null);
+    setReward(false);
+    setShop(null);
+    setMerchantPrompt(false);
+    setEventOpen(false);
+    setDev(false);
+  }
   /** Dev: jump to 魔王城 with the boss already beaten and play the ending. */
   function devEnding() {
     const base = playerRef.current ?? createPlayer(selected || "swordsman");
@@ -937,6 +957,13 @@ export default function Home() {
     setEnding(false);
     clearSave();
     setSavedRun(null);
+  }
+  /** Defeat: start over with the same class (re-roll its two starter skills). */
+  function retrySameClass() {
+    const cls = player?.classId ?? selected;
+    reset();
+    setSelected(cls);
+    begin();
   }
   const isLocked = (s: any) =>
     player?.evil && SKILLS[s.id]?.tags?.some((t: string) => t.includes("神聖"));
@@ -1049,6 +1076,15 @@ export default function Home() {
             <BookOpen size={16} />
             <span>冒險指南</span>
           </button>
+          {mode === "selection" && !player && (
+            <button
+              className="nav-button replay-prologue"
+              onClick={() => setPrologue(true)}
+              data-testid="replay-prologue"
+            >
+              <span>🎬 重看序章</span>
+            </button>
+          )}
           <button
             className="icon-button"
             onClick={toggleMute}
@@ -1193,6 +1229,24 @@ export default function Home() {
           <label>結局</label>
           <div className="dev-buttons">
             <button onClick={devEnding}>👑 直接跳轉魔王城結局測試</button>
+            <button onClick={() => devBattle(6)}>😈 雙小惡魔戰</button>
+            <button onClick={() => devBattle(7)}>🛡 城門精英戰</button>
+            <button onClick={() => devBattle(8)}>⚔ 魔王城守衛戰</button>
+            <button
+              onClick={() => {
+                const base = playerRef.current ?? createPlayer(selected || "swordsman");
+                const c = createCombat(base, 3);
+                const dead = { ...c.player, hp: 0 };
+                setPlayer(dead);
+                setCombat({ ...c, player: dead, phase: "lost" });
+                setMode("adventure");
+                setNode(3);
+                setCompleted(false);
+                setDev(false);
+              }}
+            >
+              💀 模擬戰敗
+            </button>
           </div>
           <label>路邊搞笑事件（跳到「?」節點）</label>
           <div className="dev-buttons">
@@ -1297,15 +1351,6 @@ export default function Home() {
                     ? "LET FATE DECIDE"
                     : `總和 ${heroRoll.roll.total}`}
               </span>
-            </button>
-            <button
-              type="button"
-              className="hero-replay"
-              onClick={() => setPrologue(true)}
-              aria-label="重看開場漫畫"
-              title="重看開場漫畫"
-            >
-              <RotateCcw size={15} />
             </button>
           </section>
           <section className="class-section">
@@ -1500,13 +1545,17 @@ export default function Home() {
                 {combat ? (
                   <>
                     <div className="enemy-line">
-                      {combat.enemies.map((e: any) => (
+                      {combat.enemies.map((e: any, ei: number) => {
+                        const rank = e.id === "kingguard" || e.id === "kingnapper" ? "boss" : e.id === "elite" ? "elite" : "";
+                        const sprite = monsterSprite(monsterTile(e));
+                        const tauntSide = combat.enemies.length > 1 && ei === 0 ? "left" : "right";
+                        return (
                         <button
                           key={e.id}
                           onClick={() => setTarget(e.id)}
                           disabled={e.hp <= 0 || busy}
                           data-enemy-id={e.id}
-                          className={`enemy-card ${target === e.id ? "targeted" : ""} ${e.hp <= 0 ? "dead" : ""} ${hitIds.includes(e.id) ? "fx-hit" : ""} ${frosted.includes(e.id) ? "fx-frost" : ""}`}
+                          className={`enemy-card ${rank ? `is-${rank}` : ""} ${target === e.id ? "targeted" : ""} ${e.hp <= 0 ? "dead" : ""} ${hitIds.includes(e.id) ? "fx-hit" : ""} ${frosted.includes(e.id) ? "fx-frost" : ""}`}
                         >
                           <span className="enemy-type">
                             {e.type === "undead"
@@ -1515,16 +1564,30 @@ export default function Home() {
                                 ? "惡魔系"
                                 : "魔物"}
                           </span>
+                          {rank === "boss" && (
+                            <span className="enemy-rank-badge boss">👑 FINAL GUARD · 護主狂魔</span>
+                          )}
+                          {rank === "elite" && (
+                            <span className="enemy-rank-badge elite">🛡 ELITE · 城門重裝騎士</span>
+                          )}
+                          {e.hp > 0 && (
+                            <span className={`enemy-taunt side-${tauntSide}`} role="note" data-testid="enemy-taunt">
+                              {enemyTaunt(e)}
+                            </span>
+                          )}
                           <div className="enemy-portrait">
-                            {node === 8 ? (
-                              <Crown size={68} />
-                            ) : e.type === "undead" ? (
-                              <Skull size={62} />
-                            ) : node === 7 ? (
-                              <Shield size={66} />
-                            ) : (
-                              <Skull size={56} />
-                            )}
+                            <span
+                              className={`enemy-art ${e.id === "imp-b" ? "is-mirrored" : ""}`}
+                              data-monster-tile={monsterTile(e)}
+                              style={{
+                                backgroundImage: `url(${MONSTER_SHEET})`,
+                                backgroundSize: sprite.size,
+                                backgroundPosition: sprite.position,
+                                animationDelay: `${-ei * 0.9}s`,
+                              }}
+                              role="img"
+                              aria-label={e.name}
+                            />
                           </div>
                           <h3>{e.name}</h3>
                           <div className="enemy-health">
@@ -1567,7 +1630,8 @@ export default function Home() {
                             <Sword size={12} /> 下次攻擊 {e.attack}
                           </span>
                         </button>
-                      ))}
+                        );
+                      })}
                     </div>
                     {combat.phase === "won" ? (
                       <div className="arena-outcome">
@@ -1613,18 +1677,35 @@ export default function Home() {
                         )}
                       </div>
                     ) : combat.phase === "lost" || player.hp <= 0 ? (
-                      <div className="arena-outcome lost">
+                      <div className="arena-outcome lost" data-testid="defeat-panel">
                         <Skull size={27} />
-                        <div>
+                        <div className="defeat-copy">
                           <h3>你倒下了，但蜜月還在繼續。</h3>
-                          <p>命運沒有保底。換個職業，再擲一次吧。</p>
+                          {(() => {
+                            const roast = defeatRoast(node, combat.turn);
+                            return (
+                              <p className="defeat-roast">
+                                <b>{roast.speaker}：</b>「{roast.line}」
+                              </p>
+                            );
+                          })()}
                         </div>
-                        <button
-                          className="primary-button"
-                          onClick={() => setResetConfirm(true)}
-                        >
-                          重新冒險
-                        </button>
+                        <span className="arena-outcome-actions">
+                          <button
+                            className="primary-button"
+                            onClick={retrySameClass}
+                            data-testid="retry-same-class"
+                          >
+                            ⚔️ 同職業再戰一局
+                          </button>
+                          <button
+                            className="secondary-button"
+                            onClick={reset}
+                            data-testid="back-to-select"
+                          >
+                            🏠 返回選擇冒險者
+                          </button>
+                        </span>
                       </div>
                     ) : (
                       <div className="combat-hint">

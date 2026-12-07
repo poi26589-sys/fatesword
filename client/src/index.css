@@ -1,6 +1,21 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @custom-variant dark (&:is(.dark *));
+
+/* 全站字級：桌機（≥1024px）放大一級，所有小字最低 14px。 */
+:root {
+  --fs-min: 0px;
+  --fs-up: 1;
+}
+@media (min-width: 1024px) {
+  html {
+    font-size: 18px;
+  }
+  :root {
+    --fs-min: 14px;
+    --fs-up: 1.125;
+  }
+}
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -44,7 +59,7 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: "Noto Sans TC", sans-serif;
-  font-size: 14px;
+  font-size: calc(14px * var(--fs-up));
   -webkit-font-smoothing: antialiased;
 }
 button,
@@ -110,7 +125,7 @@ svg {
 }
 .brand > span:last-child {
   font-family: "Noto Serif TC", serif;
-  font-size: 19px;
+  font-size: calc(19px * var(--fs-up));
   font-weight: 700;
   letter-spacing: 2px;
   color: #eee0c7;
@@ -118,7 +133,7 @@ svg {
 .brand small {
   display: block;
   font-family: "Cinzel", serif;
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   letter-spacing: 1.45px;
   margin-top: 5px;
   color: #8e849a;
@@ -147,7 +162,7 @@ svg {
   gap: 24px;
 }
 .version-tag {
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   letter-spacing: 1.1px;
   color: #928599;
   border: 1px solid #37303e;
@@ -160,7 +175,7 @@ svg {
   gap: 8px;
   background: none;
   color: #afa5bd;
-  font-size: 12px;
+  font-size: max(12px, var(--fs-min));
   padding: 6px 0;
 }
 .nav-button:hover {
@@ -188,7 +203,7 @@ svg {
   align-items: center;
   gap: 7px;
   padding: 7px 10px;
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   color: #948b9f;
 }
 .test-button:hover,
@@ -233,13 +248,13 @@ svg {
   display: flex;
   align-items: center;
   gap: 11px;
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   color: #bba2d5;
   letter-spacing: 2px;
   margin-bottom: 20px;
 }
 .tiny-star {
-  font-size: 20px;
+  font-size: calc(20px * var(--fs-up));
   color: var(--gold);
 }
 .hero-kicker .line {
@@ -262,7 +277,7 @@ svg {
 }
 .hero h2 {
   font-family: "Noto Serif TC", serif;
-  font-size: 20px;
+  font-size: calc(20px * var(--fs-up));
   letter-spacing: 3px;
   color: #d3bc9a;
   margin-top: 13px;
@@ -270,12 +285,12 @@ svg {
 }
 .aside-title {
   color: #a39ab3;
-  font-size: 15px;
+  font-size: calc(15px * var(--fs-up));
   letter-spacing: 1px;
   margin: 0 3px;
 }
 .hero-description {
-  font-size: 12px;
+  font-size: max(12px, var(--fs-min));
   color: #b6a9c1;
   line-height: 1.95;
   letter-spacing: 1px;
@@ -286,7 +301,7 @@ svg {
   align-items: center;
   gap: 16px;
   margin-top: 19px;
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   color: #bdaacb;
   letter-spacing: 0.7px;
 }
@@ -367,7 +382,7 @@ svg {
   left: 40px;
   letter-spacing: 5px;
   font-family: "Cinzel", serif;
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   color: #c4b6d480;
 }
 .float-spark {
@@ -377,7 +392,7 @@ svg {
 .s1 {
   left: 47px;
   top: 85px;
-  font-size: 20px;
+  font-size: calc(20px * var(--fs-up));
 }
 .s2 {
   left: 263px;
@@ -387,7 +402,7 @@ svg {
 .s3 {
   left: 85px;
   top: 225px;
-  font-size: 12px;
+  font-size: max(12px, var(--fs-min));
 }
 .chapter-label {
   position: absolute;
@@ -395,7 +410,7 @@ svg {
   right: 27px;
   color: #d5c6e596;
   font-family: "Cinzel", serif;
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   letter-spacing: 2px;
 }
 .chapter-label span {
@@ -435,17 +450,17 @@ svg {
   gap: 12px;
 }
 .speaker {
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   color: #d6b4ee;
   letter-spacing: 1px;
 }
 .commission small {
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   color: #84738f;
 }
 .commission p {
   color: #b9adc7;
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   letter-spacing: 0.35px;
   line-height: 1.8;
   margin-top: 6px;
@@ -487,26 +502,26 @@ svg {
 }
 .eyebrow {
   font-family: "Cinzel", serif;
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   letter-spacing: 2.2px;
   color: #9e85b6;
   display: block;
 }
 .section-heading h2 {
   font-family: "Noto Serif TC", serif;
-  font-size: 23px;
+  font-size: calc(23px * var(--fs-up));
   letter-spacing: 2px;
   margin-top: 7px;
   font-weight: 600;
 }
 .heading-diamond {
   font-family: serif;
-  font-size: 19px;
+  font-size: calc(19px * var(--fs-up));
   color: var(--gold);
   margin-right: 6px;
 }
 .section-heading > p {
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   color: #aba0b6;
   line-height: 1.95;
   text-align: right;
@@ -572,7 +587,7 @@ svg {
   position: absolute;
   left: 14px;
   top: 11px;
-  font-size: 20px;
+  font-size: calc(20px * var(--fs-up));
   color: #eee1cb;
   z-index: 2;
   text-shadow: 0 1px 4px #000;
@@ -591,7 +606,7 @@ svg {
   left: 15px;
   bottom: 12px;
   z-index: 2;
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   letter-spacing: 0.8px;
   color: #cfb88a;
   border: 1px solid #b99b6045;
@@ -643,7 +658,7 @@ svg {
 }
 .class-title h3 {
   font-family: "Noto Serif TC", serif;
-  font-size: 24px;
+  font-size: calc(24px * var(--fs-up));
   font-weight: 600;
   letter-spacing: 3px;
 }
@@ -651,7 +666,7 @@ svg {
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: 14px;
+  font-size: calc(14px * var(--fs-up));
   color: #d0ad9a;
   font-family: "Cinzel", serif;
 }
@@ -659,19 +674,19 @@ svg {
   color: #b77d7c;
 }
 .hp-label small {
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   color: #958697;
 }
 .class-english {
   font-family: "Cinzel", serif;
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   color: #89798c;
   letter-spacing: 1.6px;
   display: block;
   margin-top: 4px;
 }
 .class-description {
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   color: #b3a5be;
   margin-top: 12px;
   letter-spacing: 0.5px;
@@ -687,14 +702,14 @@ svg {
   align-items: center;
   gap: 4px;
   color: #a99ab5;
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   padding: 4px 5px;
   background: #2e263736;
   border: 1px solid #3c3148;
   border-radius: 3px;
 }
 .class-quote {
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   color: #8c7c98;
   letter-spacing: 0.1px;
   margin-top: 13px;
@@ -705,7 +720,7 @@ svg {
   align-items: center;
   justify-content: center;
   gap: 12px;
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   letter-spacing: 1.3px;
   border-top: 1px solid #35293f;
   padding: 10px;
@@ -742,14 +757,14 @@ svg {
 }
 .embark-note p {
   font-family: "Noto Serif TC", serif;
-  font-size: 13px;
+  font-size: max(13px, var(--fs-min));
   letter-spacing: 0.8px;
   color: #c2afcf;
 }
 .embark-note small {
   display: block;
   font-family: "Noto Sans TC", sans-serif;
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   margin-top: 6px;
   color: #7e728b;
   letter-spacing: 0.35px;
@@ -769,7 +784,7 @@ svg {
   color: #24172e;
   padding: 12px 23px;
   border-radius: 4px;
-  font-size: 12px;
+  font-size: max(12px, var(--fs-min));
   font-weight: 600;
   letter-spacing: 1px;
   box-shadow: inset 0 1px 0 #ffffff30;
@@ -783,7 +798,7 @@ svg {
 .primary-button.embark {
   min-width: 216px;
   padding: 15px 27px;
-  font-size: 14px;
+  font-size: calc(14px * var(--fs-up));
   letter-spacing: 2px;
 }
 .secondary-button {
@@ -795,7 +810,7 @@ svg {
   border: 1px solid #574464;
   color: #c0a7d3;
   border-radius: 4px;
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   padding: 12px 16px;
   min-height: 42px;
 }
@@ -816,19 +831,19 @@ svg {
   justify-content: space-between;
   padding: 20px 0 25px;
   color: #786b87;
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   letter-spacing: 1px;
 }
 .selection-footer span:last-child {
   font-family: "Cinzel", serif;
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   letter-spacing: 2px;
 }
 .selection-footer i {
   font-style: normal;
   color: #9c839f;
   margin-left: 20px;
-  font-size: 14px;
+  font-size: calc(14px * var(--fs-up));
   letter-spacing: 8px;
 }
 /* Adventure table */
@@ -865,24 +880,24 @@ svg {
   min-width: 200px;
 }
 .status-name > small {
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   color: #9a87a7;
 }
 .status-name h3 {
-  font-size: 18px;
+  font-size: calc(18px * var(--fs-up));
   font-family: "Noto Serif TC", serif;
   letter-spacing: 1px;
   margin-top: 3px;
 }
 .status-name p {
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   color: #8f7e9d;
   margin-top: 5px;
 }
 .evil-tag {
   font-family: "Noto Sans TC", sans-serif;
   color: #d59de7;
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   background: #512b613d;
   border: 1px solid #6c427a;
   margin-left: 9px;
@@ -898,7 +913,7 @@ svg {
 .health-area > div:first-child {
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   margin-bottom: 8px;
 }
 .health-area span {
@@ -910,11 +925,11 @@ svg {
 .health-area b {
   font-family: "Cinzel", serif;
   color: #e9bbca;
-  font-size: 14px;
+  font-size: calc(14px * var(--fs-up));
 }
 .health-area small {
   color: #847187;
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
 }
 .health-track {
   height: 7px;
@@ -948,12 +963,12 @@ svg {
 .shield-stat strong,
 .gold-stat strong {
   font-family: "Cinzel", serif;
-  font-size: 18px;
+  font-size: calc(18px * var(--fs-up));
   font-weight: 500;
 }
 .shield-stat small,
 .gold-stat small {
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   color: #887895;
 }
 .map-panel {
@@ -967,7 +982,7 @@ svg {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   color: #ad96bf;
 }
 .map-heading > span {
@@ -976,7 +991,7 @@ svg {
   align-items: center;
 }
 .map-heading small {
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   color: #807089;
 }
 .node-map {
@@ -1002,7 +1017,7 @@ svg {
   z-index: 1;
   width: 10%;
   color: #76647f;
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   gap: 6px;
 }
 .node-circle {
@@ -1016,7 +1031,7 @@ svg {
   border-radius: 50%;
 }
 .map-node small {
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   color: #64556e;
 }
 .map-node.current {
@@ -1061,13 +1076,13 @@ svg {
 }
 .arena-title h2 {
   font-family: "Noto Serif TC", serif;
-  font-size: 24px;
+  font-size: calc(24px * var(--fs-up));
   margin-top: 6px;
   letter-spacing: 2px;
 }
 .arena-title > p {
   color: #a28bb4;
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   letter-spacing: 1px;
   margin-top: 6px;
 }
@@ -1080,7 +1095,7 @@ svg {
   border: 1px solid #614777;
   border-radius: 3px;
   padding: 5px 9px;
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
 }
 .arena-bg {
   position: absolute;
@@ -1129,7 +1144,7 @@ svg {
   opacity: 0.28;
 }
 .enemy-type {
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   color: #ae879e;
   letter-spacing: 1px;
 }
@@ -1142,7 +1157,7 @@ svg {
   filter: drop-shadow(0 3px 10px #b374b72a);
 }
 .enemy-card h3 {
-  font-size: 12px;
+  font-size: max(12px, var(--fs-min));
   font-family: "Noto Serif TC", serif;
   color: #e0c8d5;
 }
@@ -1160,7 +1175,7 @@ svg {
   transition: width 0.35s;
 }
 .enemy-hp {
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   color: #af869b;
   font-family: "Cinzel", serif;
 }
@@ -1172,7 +1187,7 @@ svg {
   margin-top: 5px;
 }
 .status-pills span {
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   color: #d8a0b6;
   background: #55283a70;
   padding: 2px 4px;
@@ -1184,7 +1199,7 @@ svg {
   justify-content: center;
   gap: 4px;
   color: #aa8ba9;
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   margin-top: 8px;
 }
 .combat-hint {
@@ -1199,7 +1214,7 @@ svg {
   border-top: 1px solid #493051;
 }
 .combat-hint > span {
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   color: #b89bcd;
   display: flex;
   align-items: center;
@@ -1217,7 +1232,7 @@ svg {
 .compact {
   padding: 6px 10px;
   min-height: 30px;
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
 }
 .rest-scene {
   position: relative;
@@ -1235,12 +1250,12 @@ svg {
   margin-bottom: 16px;
 }
 .rest-scene h3 {
-  font-size: 17px;
+  font-size: calc(17px * var(--fs-up));
   font-family: "Noto Serif TC", serif;
   letter-spacing: 1px;
 }
 .rest-scene p {
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   color: #a895b7;
   margin: 10px 0 23px;
   text-align: center;
@@ -1263,7 +1278,7 @@ svg {
   color: #baa2cb;
 }
 .journal-title h3 {
-  font-size: 12px;
+  font-size: max(12px, var(--fs-min));
   font-weight: 500;
   letter-spacing: 1px;
 }
@@ -1271,7 +1286,7 @@ svg {
   margin-left: auto;
   font-family: "Cinzel", serif;
   color: #7b668a;
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   letter-spacing: 1px;
 }
 .journal-log {
@@ -1284,7 +1299,7 @@ svg {
 }
 .journal-log p {
   color: #a491b1;
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   line-height: 1.9;
   padding: 5px 0;
   display: flex;
@@ -1307,14 +1322,14 @@ svg {
 }
 .journal-note p {
   font-family: "Noto Serif TC", serif;
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   line-height: 1.8;
   letter-spacing: 0.5px;
 }
 .journal-note small {
   display: block;
   font-family: "Noto Sans TC", sans-serif;
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   color: #695473;
   margin-top: 3px;
 }
@@ -1331,11 +1346,11 @@ svg {
 }
 .arena-outcome h3 {
   font-family: "Noto Serif TC", serif;
-  font-size: 14px;
+  font-size: calc(14px * var(--fs-up));
   letter-spacing: 0.5px;
 }
 .arena-outcome p {
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   color: #ae9574;
   margin-top: 5px;
   line-height: 1.8;
@@ -1345,7 +1360,7 @@ svg {
   flex-shrink: 0;
   padding: 9px 14px;
   min-height: 36px;
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
 }
 .arena-outcome.lost {
   background: #3c213370;
@@ -1366,12 +1381,12 @@ svg {
   align-items: center;
   gap: 9px;
   font-family: "Noto Serif TC", serif;
-  font-size: 18px;
+  font-size: calc(18px * var(--fs-up));
   letter-spacing: 1px;
 }
 .loadout-heading h2 span {
   font-family: "Cinzel", serif;
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   color: #7a638c;
   letter-spacing: 0.5px;
   margin-left: 4px;
@@ -1438,7 +1453,7 @@ svg {
   color: #e3c183;
 }
 .quality-label {
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   letter-spacing: 0.5px;
   padding: 2px 6px;
   border: 1px solid #695677;
@@ -1469,20 +1484,20 @@ svg {
   color: #928295;
   border: 1px solid #54445e;
   padding: 2px 5px;
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   border-radius: 3px;
   display: none;
 }
 .skill-card h3 {
   font-family: "Noto Serif TC", serif;
-  font-size: 16px;
+  font-size: calc(16px * var(--fs-up));
   letter-spacing: 1px;
   margin-top: 11px;
   color: #e2d5ec;
 }
 .skill-card p {
   color: #b0a1bc;
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   line-height: 1.8;
   margin-top: 8px;
   margin-bottom: 14px;
@@ -1494,7 +1509,7 @@ svg {
   border-top: 1px solid #634b7938;
   padding-top: 8px;
   margin-top: auto;
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   color: #9282a1;
 }
 .strong .skill-card-bottom {
@@ -1513,11 +1528,11 @@ svg {
   background: #241b2c55;
 }
 .empty-skill > span {
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   color: #886e99;
 }
 .empty-skill small {
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   color: #63506f;
 }
 .fusion-bar {
@@ -1537,11 +1552,11 @@ svg {
   gap: 10px;
   color: #dbba7c;
   margin-right: auto;
-  font-size: 12px;
+  font-size: max(12px, var(--fs-min));
 }
 .fusion-bar small {
   display: block;
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   color: #a78a70;
   margin-top: 4px;
 }
@@ -1553,7 +1568,7 @@ svg {
   border: 1px solid #a18254;
   color: #edce98;
   border-radius: 4px;
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   padding: 10px 13px;
 }
 .fusion-button:hover:not(:disabled) {
@@ -1566,17 +1581,17 @@ svg {
   justify-content: space-between;
   color: #6f567e;
   padding: 24px 0;
-  font-size: 12px;
+  font-size: max(12px, var(--fs-min));
   letter-spacing: 6px;
 }
 .game-footer small {
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   letter-spacing: 0.3px;
   color: #796785;
 }
 .game-footer span:last-child {
   font-family: "Cinzel", serif;
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   letter-spacing: 2px;
 }
 /* Dice and modal layers */
@@ -1647,7 +1662,7 @@ svg {
 }
 .result-total {
   margin-top: 23px;
-  font-size: 12px;
+  font-size: max(12px, var(--fs-min));
   color: #ad93bc;
   letter-spacing: 1px;
   min-height: 30px;
@@ -1664,10 +1679,10 @@ svg {
 }
 .result-total .quality-label {
   padding: 4px 10px;
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
 }
 .result-copy {
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   color: #a68bb9;
   margin-top: 8px;
   letter-spacing: 0.5px;
@@ -1722,7 +1737,7 @@ svg {
 }
 .modal-heading h2 {
   font-family: "Noto Serif TC", serif;
-  font-size: 24px;
+  font-size: calc(24px * var(--fs-up));
   color: #eddbf7;
   letter-spacing: 2px;
   margin-top: 8px;
@@ -1731,12 +1746,12 @@ svg {
   content: "◆";
   display: block;
   color: #a785bf;
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   margin-top: 14px;
   letter-spacing: 4px;
 }
 .modal-intro {
-  font-size: 12px;
+  font-size: max(12px, var(--fs-min));
   line-height: 1.9;
   text-align: center;
   color: #bda7d0;
@@ -1752,7 +1767,7 @@ svg {
   display: flex;
   gap: 17px;
   justify-content: center;
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   margin-top: 23px;
   border-top: 1px solid #59406b50;
   padding-top: 18px;
@@ -1765,7 +1780,7 @@ svg {
 }
 .story-line {
   font-family: "Noto Serif TC", serif;
-  font-size: 17px;
+  font-size: calc(17px * var(--fs-up));
   line-height: 2;
   color: #dcc5e9;
   margin: 24px 0 18px;
@@ -1775,7 +1790,7 @@ svg {
 .story-progress {
   text-align: center;
   font-family: "Cinzel", serif;
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   color: #8e719f;
   margin: 18px;
 }
@@ -1791,12 +1806,12 @@ svg {
 }
 .rules-grid h3 {
   font-family: "Noto Serif TC", serif;
-  font-size: 16px;
+  font-size: calc(16px * var(--fs-up));
   color: #ddc4ed;
   letter-spacing: 1px;
 }
 .rules-grid p {
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   line-height: 2;
   color: #ad97bf;
   margin-top: 9px;
@@ -1813,7 +1828,7 @@ svg {
   color: #bd97d4;
 }
 .notice p {
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   line-height: 1.9;
   color: #b99fc9;
 }
@@ -1822,24 +1837,24 @@ svg {
   padding: 10px 14px;
 }
 .notice.small p {
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
 }
 .altar-counter {
   display: flex;
   align-items: center;
   gap: 5px;
   color: #b6a0c6;
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   justify-content: center;
   margin: 20px 0 13px;
 }
 .altar-counter b {
   color: #e5c8fa;
   font-family: "Cinzel", serif;
-  font-size: 18px;
+  font-size: calc(18px * var(--fs-up));
 }
 .altar-counter span {
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   margin-left: 13px;
   color: #a884a3;
 }
@@ -1871,14 +1886,14 @@ svg {
   border-color: #a58a5a;
 }
 .history-die span {
-  font-size: 7px;
+  font-size: max(7px, var(--fs-min));
 }
 .history-die b {
   font-family: "Cinzel", serif;
-  font-size: 18px;
+  font-size: calc(18px * var(--fs-up));
 }
 .history-die small {
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
 }
 .settlement-grid {
   display: flex;
@@ -1909,11 +1924,11 @@ svg {
   gap: 13px;
 }
 .settlement-card > span:first-child {
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
 }
 .settlement-card > b {
   font-family: "Cinzel", serif;
-  font-size: 23px;
+  font-size: calc(23px * var(--fs-up));
 }
 .settlement-card:hover {
   transform: translateY(-5px);
@@ -1942,7 +1957,7 @@ svg {
   color: #24180a;
   background: #d6b575;
   border: 1px solid #f1d6a2;
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   letter-spacing: 0.5px;
   padding: 3px 8px;
   border-radius: 3px;
@@ -1964,11 +1979,11 @@ svg {
 }
 .shrine-closed h3 {
   font-family: "Noto Serif TC", serif;
-  font-size: 22px;
+  font-size: calc(22px * var(--fs-up));
   color: #e0aed2;
 }
 .shrine-closed p {
-  font-size: 12px;
+  font-size: max(12px, var(--fs-min));
   line-height: 1.9;
 }
 .event-options {
@@ -1991,11 +2006,11 @@ svg {
   color: #b8a2d9;
 }
 .event-choice b {
-  font-size: 12px;
+  font-size: max(12px, var(--fs-min));
   font-weight: 500;
 }
 .event-choice span {
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   color: #b9a1ca;
 }
 .event-choice.risky {
@@ -2024,22 +2039,22 @@ svg {
 }
 .recipe-list h3 {
   font-family: "Noto Serif TC", serif;
-  font-size: 16px;
+  font-size: calc(16px * var(--fs-up));
   color: #e2c793;
 }
 .recipe-list p {
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   color: #c2a8d5;
   margin: 7px 0;
 }
 .recipe-list small {
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   color: #977ca8;
   line-height: 1.7;
 }
 .recipe-number {
   font-family: "Cinzel", serif;
-  font-size: 24px;
+  font-size: calc(24px * var(--fs-up));
   color: #9677a9;
 }
 .recipe-list svg {
@@ -2064,11 +2079,11 @@ svg {
   align-items: center;
   justify-content: space-between;
   color: #c5a9e0;
-  font-size: 12px;
+  font-size: max(12px, var(--fs-min));
 }
 .developer-panel label {
   display: block;
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   color: #a18cb3;
   margin: 14px 0 7px;
 }
@@ -2083,7 +2098,7 @@ svg {
   border: 1px solid #5b416d;
   border-radius: 3px;
   color: #bca2ce;
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   padding: 6px 9px;
 }
 .dev-buttons button.active {
@@ -2096,7 +2111,7 @@ svg {
   margin-top: 9px;
 }
 .developer-panel > p {
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   line-height: 1.8;
   color: #90749e;
   margin-top: 13px;
@@ -2113,7 +2128,7 @@ svg {
   background: #3e2f26;
   color: #ddc089;
   border-radius: 4px;
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   padding: 7px 11px;
 }
 .forced-indicator button {
@@ -2136,7 +2151,7 @@ svg {
   background: #30203fee;
   color: #dec6f0;
   border-radius: 5px;
-  font-size: 12px;
+  font-size: max(12px, var(--fs-min));
   line-height: 1.8;
   padding: 13px 20px;
   box-shadow: 0 8px 35px #0006;
@@ -2271,19 +2286,19 @@ svg {
     padding-right: 12px;
   }
   .class-title h3 {
-    font-size: 22px;
+    font-size: calc(22px * var(--fs-up));
   }
   .hp-label {
-    font-size: 12px;
+    font-size: max(12px, var(--fs-min));
   }
   .class-quote {
-    font-size: 8px;
+    font-size: max(8px, var(--fs-min));
   }
   .starter-skills {
     gap: 5px;
   }
   .starter-skills span {
-    font-size: 8px;
+    font-size: max(8px, var(--fs-min));
   }
   .game-columns {
     grid-template-columns: 1fr 245px;
@@ -2310,16 +2325,16 @@ svg {
     gap: 8px;
   }
   .map-node {
-    font-size: 8px;
+    font-size: max(8px, var(--fs-min));
   }
   .skill-card {
     padding: 12px;
   }
   .skill-card h3 {
-    font-size: 14px;
+    font-size: calc(14px * var(--fs-up));
   }
   .skill-card p {
-    font-size: 9px;
+    font-size: max(9px, var(--fs-min));
   }
 }
 @media (max-width: 760px) {
@@ -2329,11 +2344,11 @@ svg {
     gap: 9px;
   }
   .brand > span:last-child {
-    font-size: 15px;
+    font-size: calc(15px * var(--fs-up));
     letter-spacing: 1px;
   }
   .brand small {
-    font-size: 6px;
+    font-size: max(6px, var(--fs-min));
     letter-spacing: 0.7px;
   }
   .brand-mark {
@@ -2375,18 +2390,18 @@ svg {
     max-width: 360px;
   }
   .hero h2 {
-    font-size: 16px;
+    font-size: calc(16px * var(--fs-up));
     letter-spacing: 1.3px;
   }
   .aside-title {
-    font-size: 12px;
+    font-size: max(12px, var(--fs-min));
   }
   .hero-kicker {
-    font-size: 9px;
+    font-size: max(9px, var(--fs-min));
     letter-spacing: 1px;
   }
   .hero-description {
-    font-size: 11px;
+    font-size: max(11px, var(--fs-min));
   }
   .hero-decoration {
     left: auto;
@@ -2418,7 +2433,7 @@ svg {
     display: none;
   }
   .hero-tags {
-    font-size: 9px;
+    font-size: max(9px, var(--fs-min));
     gap: 11px;
   }
   .commission {
@@ -2435,7 +2450,7 @@ svg {
     display: none;
   }
   .commission p {
-    font-size: 10px;
+    font-size: max(10px, var(--fs-min));
   }
   .commission-content > div {
     gap: 4px;
@@ -2448,13 +2463,13 @@ svg {
     margin-top: 26px;
   }
   .section-heading h2 {
-    font-size: 20px;
+    font-size: calc(20px * var(--fs-up));
   }
   .section-heading > p {
     display: none;
   }
   .eyebrow {
-    font-size: 8px;
+    font-size: max(8px, var(--fs-min));
     letter-spacing: 1.5px;
   }
   .class-grid {
@@ -2469,13 +2484,13 @@ svg {
     padding-right: 14px;
   }
   .class-title h3 {
-    font-size: 23px;
+    font-size: calc(23px * var(--fs-up));
   }
   .class-quote {
-    font-size: 9px;
+    font-size: max(9px, var(--fs-min));
   }
   .starter-skills span {
-    font-size: 9px;
+    font-size: max(9px, var(--fs-min));
   }
   .embark-bar {
     flex-direction: column;
@@ -2494,21 +2509,21 @@ svg {
     max-width: 330px;
   }
   .selection-footer span:last-child {
-    font-size: 7px;
+    font-size: max(7px, var(--fs-min));
     letter-spacing: 1px;
   }
   .selection-footer i {
     display: none;
   }
   .selection-footer {
-    font-size: 8px;
+    font-size: max(8px, var(--fs-min));
     gap: 10px;
   }
   .adventure-heading h1 {
-    font-size: 21px;
+    font-size: calc(21px * var(--fs-up));
   }
   .adventure-heading .nav-button {
-    font-size: 10px;
+    font-size: max(10px, var(--fs-min));
   }
   .player-status {
     flex-wrap: wrap;
@@ -2524,7 +2539,7 @@ svg {
     flex: 1;
   }
   .status-name h3 {
-    font-size: 17px;
+    font-size: calc(17px * var(--fs-up));
   }
   .health-area {
     order: 5;
@@ -2544,7 +2559,7 @@ svg {
   }
   .shield-stat strong,
   .gold-stat strong {
-    font-size: 16px;
+    font-size: calc(16px * var(--fs-up));
   }
   .map-panel {
     padding: 14px 12px;
@@ -2555,7 +2570,7 @@ svg {
     gap: 7px;
   }
   .map-node {
-    font-size: 9px;
+    font-size: max(9px, var(--fs-min));
   }
   .node-circle {
     width: 36px;
@@ -2593,7 +2608,7 @@ svg {
     padding: 21px 18px 6px;
   }
   .arena-title h2 {
-    font-size: 21px;
+    font-size: calc(21px * var(--fs-up));
   }
   .turn-badge {
     right: 18px;
@@ -2615,10 +2630,10 @@ svg {
     min-height: 177px;
   }
   .skill-card h3 {
-    font-size: 16px;
+    font-size: calc(16px * var(--fs-up));
   }
   .skill-card p {
-    font-size: 10px;
+    font-size: max(10px, var(--fs-min));
   }
   .skill-key {
     display: none;
@@ -2635,15 +2650,15 @@ svg {
   .fusion-button {
     flex: 1;
     justify-content: center;
-    font-size: 10px;
+    font-size: max(10px, var(--fs-min));
   }
   .game-footer {
     gap: 15px;
-    font-size: 10px;
+    font-size: max(10px, var(--fs-min));
     letter-spacing: 4px;
   }
   .game-footer small {
-    font-size: 8px;
+    font-size: max(8px, var(--fs-min));
     text-align: center;
   }
   .game-footer span:last-child {
@@ -2657,10 +2672,10 @@ svg {
     max-height: calc(100dvh - 30px);
   }
   .modal-heading h2 {
-    font-size: 21px;
+    font-size: calc(21px * var(--fs-up));
   }
   .modal-intro {
-    font-size: 11px;
+    font-size: max(11px, var(--fs-min));
   }
   .modal-heading {
     margin-bottom: 17px;
@@ -2669,10 +2684,10 @@ svg {
     gap: 20px;
   }
   .rules-grid h3 {
-    font-size: 14px;
+    font-size: calc(14px * var(--fs-up));
   }
   .rules-grid p {
-    font-size: 10px;
+    font-size: max(10px, var(--fs-min));
   }
   .learn-grid {
     grid-template-columns: 1fr 1fr;
@@ -2698,19 +2713,19 @@ svg {
     gap: 9px;
   }
   .settlement-card > b {
-    font-size: 19px;
+    font-size: calc(19px * var(--fs-up));
   }
   .event-choice {
     padding: 17px 10px;
   }
   .event-choice b {
-    font-size: 11px;
+    font-size: max(11px, var(--fs-min));
   }
   .event-choice span {
-    font-size: 8px;
+    font-size: max(8px, var(--fs-min));
   }
   .story-line {
-    font-size: 15px;
+    font-size: calc(15px * var(--fs-up));
   }
   .developer-panel {
     right: 13px;
@@ -2722,7 +2737,7 @@ svg {
     gap: 12px;
   }
   .recipe-list h3 {
-    font-size: 15px;
+    font-size: calc(15px * var(--fs-up));
   }
 }
 @media (max-width: 420px) {
@@ -2730,33 +2745,33 @@ svg {
     height: 209px;
   }
   .class-title h3 {
-    font-size: 20px;
+    font-size: calc(20px * var(--fs-up));
   }
   .hp-label {
-    font-size: 11px;
+    font-size: max(11px, var(--fs-min));
   }
   .class-info {
     padding-left: 11px;
     padding-right: 11px;
   }
   .class-quote {
-    font-size: 8px;
+    font-size: max(8px, var(--fs-min));
   }
   .starter-skills span {
-    font-size: 8px;
+    font-size: max(8px, var(--fs-min));
   }
   .hero h1 {
     font-size: 31px;
   }
   .hero h2 {
-    font-size: 14px;
+    font-size: calc(14px * var(--fs-up));
   }
   .hero-tags {
     gap: 8px;
-    font-size: 8px;
+    font-size: max(8px, var(--fs-min));
   }
   .topbar .brand small {
-    font-size: 5px;
+    font-size: max(5px, var(--fs-min));
   }
   .rules-grid {
     grid-template-columns: 1fr;
@@ -2773,10 +2788,10 @@ svg {
     padding: 5px;
   }
   .settlement-card .zero-face {
-    font-size: 22px;
+    font-size: calc(22px * var(--fs-up));
   }
   .settlement-card .quality-label {
-    font-size: 7px;
+    font-size: max(7px, var(--fs-min));
     padding: 2px 4px;
   }
   .player-status .shield-stat {
@@ -2784,10 +2799,10 @@ svg {
   }
   .evil-tag {
     margin-left: 5px;
-    font-size: 7px;
+    font-size: max(7px, var(--fs-min));
   }
   .skill-card-bottom {
-    font-size: 7px;
+    font-size: max(7px, var(--fs-min));
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -3121,21 +3136,21 @@ svg {
 .strong .skill-card-bottom {
   color: #e3cedd;
   border-top: 2px solid #1a1a1a;
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
 }
 .skill-suit {
-  font-size: 20px;
+  font-size: calc(20px * var(--fs-up));
   line-height: 1;
   text-shadow: 1px 1px 0 #1a1a1a;
 }
 .skill-roll {
   color: #c9b7db;
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   margin-top: 8px;
 }
 .mutated-from {
   color: #ccb9dd;
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   margin-top: 6px;
   line-height: 1.6;
 }
@@ -3148,7 +3163,7 @@ svg {
   max-width: 100%;
   padding: 4px 7px;
   margin-top: 10px;
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   line-height: 1.3;
   font-weight: 900;
   border: 2px solid #1a1a1a;
@@ -3167,7 +3182,7 @@ svg {
 }
 .anomaly-badge.compact {
   margin: 0;
-  font-size: 8px;
+  font-size: max(8px, var(--fs-min));
   padding: 3px 5px;
 }
 .skill-card p.anomaly-description {
@@ -3175,7 +3190,7 @@ svg {
   border-left: 3px solid #eb72e5;
   padding-left: 8px;
   margin-top: -4px;
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
 }
 .skill-card.anomaly-divine {
   outline: 2px solid #ffce42;
@@ -3200,7 +3215,7 @@ svg {
 }
 .quality-label {
   border: 2px solid #1a1a1a;
-  font-size: 9px;
+  font-size: max(9px, var(--fs-min));
   font-weight: 900;
 }
 .quality-label.weak {
@@ -3230,7 +3245,7 @@ svg {
 }
 .dice-anomaly p {
   max-width: 390px;
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   line-height: 1.8;
   color: #e5c8f1;
 }
@@ -3351,7 +3366,7 @@ svg {
 }
 .dev-buttons button,
 .dev-wide {
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   color: #ecd4ff;
   background: #50286b;
   padding: 8px;
@@ -3392,14 +3407,14 @@ svg {
   padding: 15px;
 }
 .cheat-panel h3 {
-  font-size: 14px;
+  font-size: calc(14px * var(--fs-up));
   color: #ffce42;
   margin-bottom: 8px;
 }
 .cheat-panel p,
 .cheat-note,
 .cheat-message {
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   line-height: 1.8;
   color: #ead7fa;
   margin: 8px 0;
@@ -3418,7 +3433,7 @@ svg {
   color: #25142f;
   padding: 10px 14px;
   border-radius: 3px;
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   font-weight: 900;
 }
 .cheat-used {
@@ -3513,14 +3528,14 @@ svg {
 }
 .comic-impact-kicker {
   font-weight: 900;
-  font-size: clamp(8px, 1.5vw, 12px);
+  font-size: max(clamp(8px, 1.5vw, 12px), var(--fs-min));
   color: #391b38;
   letter-spacing: 2px;
   margin-bottom: 12px;
 }
 .comic-impact-sparks {
   color: #66204a;
-  font-size: 20px;
+  font-size: calc(20px * var(--fs-up));
   margin-top: 12px;
 }
 .comic-impact.gold .comic-impact-burst {
@@ -3562,10 +3577,10 @@ svg {
     aspect-ratio: 1 / 1.2;
   }
   .class-quote {
-    font-size: 9px;
+    font-size: max(9px, var(--fs-min));
   }
   .class-title h3 {
-    font-size: 22px;
+    font-size: calc(22px * var(--fs-up));
   }
   .player-status > img {
     width: 48px;
@@ -3576,7 +3591,7 @@ svg {
   }
   .skill-card p,
   .skill-card p.anomaly-description {
-    font-size: 10px;
+    font-size: max(10px, var(--fs-min));
   }
   .game-modal {
     padding: 25px 18px;
@@ -3591,7 +3606,7 @@ svg {
 }
 @media (max-width: 420px) {
   .class-title h3 {
-    font-size: 20px;
+    font-size: calc(20px * var(--fs-up));
   }
   .comic-impact strong {
     font-size: 29px;
@@ -3621,12 +3636,12 @@ svg {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  font-size: 12px;
+  font-size: max(12px, var(--fs-min));
   font-weight: 900;
   color: #ffce42;
 }
 .shrine-cheat-heading span {
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   color: #f3d7ff;
 }
 .shrine-cheat-button,
@@ -3637,7 +3652,7 @@ svg {
   color: #25132f;
   border-radius: 3px;
   padding: 10px 14px;
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   font-weight: 900;
 }
 .shrine-cheat-button {
@@ -3652,7 +3667,7 @@ svg {
 .shrine-cheat-risk,
 .shrine-cheat-message,
 .shrine-cheat-disabled {
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   line-height: 1.8;
   margin-top: 9px;
   color: #ecd8fa;
@@ -3686,13 +3701,13 @@ svg {
 .shrine-cheat-heading small {
   display: block;
   color: #e3c7f4;
-  font-size: 10px;
+  font-size: max(10px, var(--fs-min));
   margin-top: 5px;
   font-weight: 500;
 }
 .shrine-cheat-target {
   color: #ffeea7;
-  font-size: 11px;
+  font-size: max(11px, var(--fs-min));
   line-height: 1.8;
   margin-top: 9px;
 }

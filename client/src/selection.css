@@ -72,7 +72,7 @@
 }
 .single-screen .hero-dice-caption {
   font-family: "Cinzel", serif;
-  font-size: clamp(10px, 1.6dvh, 13px);
+  font-size: max(clamp(10px, 1.6dvh, 13px), var(--fs-min));
   font-weight: 700;
   letter-spacing: 2px;
   text-shadow: 2px 2px 0 #1a1a1a;
@@ -98,25 +98,6 @@
     rotate: 360deg;
     scale: 1 0.9;
   }
-}
-.single-screen .hero-replay {
-  position: absolute;
-  top: 8px;
-  right: 10px;
-  z-index: 3;
-  display: inline-grid;
-  width: 30px;
-  height: 30px;
-  place-items: center;
-  border: 2px solid #1a1a1a;
-  border-radius: 50%;
-  background: #fff7e6;
-  color: #1a1a1a;
-  box-shadow: 2px 2px 0 #1a1a1a;
-  cursor: pointer;
-}
-.single-screen .hero-replay:hover {
-  background: #ffce42;
 }
 
 /* --- Cards: portraits first ----------------------------------------------- */
