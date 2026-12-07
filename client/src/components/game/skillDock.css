@@ -822,3 +822,11 @@
     0 0 10px 2px #ff6a1aaa,
     0 0 16px 4px #8a3cff88;
 }
+
+/* Fusion codex (融合圖鑑) rows: the painted 3x2 sheet icon on the right. */
+.recipe-list .skill-art.recipe-art {
+  flex: 0 0 auto;
+  width: clamp(52px, 9dvh, 76px);
+  height: auto;
+  margin-left: auto;
+}

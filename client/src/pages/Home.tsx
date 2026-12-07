@@ -53,6 +53,7 @@ import {
   portraitFor,
 } from "../components/game/GameUI";
 import ShrineFlow from "../components/game/ShrineFlow";
+import { SkillArt } from "../components/game/SkillArt";
 import SkillVfx, { SupportAura } from "../components/game/SkillVfx";
 import { VFX_TIMING, planVfx, type VfxPlan } from "../systems/skillVfx.js";
 import { PRIEST_TRIAL_SECONDS } from "../systems/shrineTargets.js";
@@ -205,6 +206,15 @@ const FUSION_PAIRS = [
   ["fireball", "judgment"],
   ["frost", "poison"],
   ["smite", "clones"],
+];
+/** Same order as the 3x2 sheet skills-fusion (row 1 left→right, then row 2). */
+const FUSION_ICON_ORDER = [
+  "flameblade",
+  "templecross",
+  "iaisatsujin",
+  "chaoscannon",
+  "poisonelementalarray",
+  "shadowrequiem",
 ];
 const FUSION_NAMES = [
   "烈焰魔劍",
@@ -2135,7 +2145,16 @@ export default function Home() {
                       ][i]}
                   </small>
                 </div>
-                <Sparkles size={20} />
+                <SkillArt
+                  id={
+                    (
+                      Object.values(FUSIONS).find(
+                        (f: any) => f.name === FUSION_NAMES[i]
+                      ) as any
+                    )?.id ?? FUSION_ICON_ORDER[i]
+                  }
+                  className="recipe-art"
+                />
               </article>
             ))}
           </div>
