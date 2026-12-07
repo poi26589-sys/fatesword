@@ -5,7 +5,7 @@
  *
  * - Portraits (swordsman / mage / cleric / assassin.png) → images/portraits/*.webp
  *   (cleric is the priest).
- * - Story art (intro-1-kidnap, intro-2-princess, goddess-smug,
+ * - Story art (intro-*, goddess-*, ending-*, e.g. intro-2a-fakecry,
  *   ending-human-couple) → images/story/*.webp, wherever you dropped them.
  * - Skill sheets in images/skills/ → images/skills/*.webp
  * Re-running is safe: a PNG is only processed when it is in public/.
@@ -19,11 +19,11 @@ const PUBLIC = path.join(ROOT, "client", "public", "images");
 const SOURCE = path.join(ROOT, "art-source");
 
 const PORTRAITS = { swordsman: "swordsman", mage: "mage", cleric: "priest", priest: "priest", assassin: "assassin" };
-const STORY = new Set(["intro-1-kidnap", "intro-2-princess", "goddess-smug", "ending-human-couple"]);
+const isStory = base => /^(intro|goddess|ending)-/.test(base);
 
 function targetFor(rel) {
   const base = path.basename(rel, ".png");
-  if (STORY.has(base)) return { out: `story/${base}.webp`, width: 1600, quality: 80 };
+  if (isStory(base)) return { out: `story/${base}.webp`, width: 1600, quality: 80 };
   if (rel.startsWith("skills/")) return { out: `skills/${base}.webp`, width: 1024, quality: 84 };
   if (PORTRAITS[base]) return { out: `portraits/${PORTRAITS[base]}.webp`, width: 900, quality: 82 };
   return { out: rel.replace(/\.png$/, ".webp"), width: 1600, quality: 80 };

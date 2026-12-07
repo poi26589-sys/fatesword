@@ -36,10 +36,11 @@ export function portraitFor(player: {
 export const ENDING_COUPLE = image("story/ending-human-couple.png");
 
 export const STORY_ART: Record<string, { src: string; position: string; alt: string }> = {
-  demon: { src: image("story/intro-1-kidnap.webp"), position: "34% 20%", alt: "猛男魔王破窗而入" },
-  carry: { src: image("story/intro-1-kidnap.webp"), position: "55% 30%", alt: "魔王公主抱起哭哭的美男子國王" },
-  princess: { src: image("story/intro-2-princess.webp"), position: "62% 18%", alt: "公主用蕾絲手帕擦假眼淚" },
-  scroll: { src: image("story/intro-2-princess.webp"), position: "40% 85%", alt: "公主把王位放棄契約書拍在桌上" },
+  // 破窗而入登場：月光、玻璃碎片、伸手的猛男魔王，右下角抱貓咪頸枕的國王
+  demon: { src: image("story/intro-1a-breakin.png"), position: "0% 0%", alt: "猛男魔王破窗而入，國王抱著貓咪頸枕在床邊等著" },
+  carry: { src: image("story/intro-1b-carry.webp"), position: "55% 30%", alt: "魔王公主抱起哭哭的美男子國王" },
+  princess: { src: image("story/intro-2a-fakecry.png"), position: "0% 0%", alt: "公主用蕾絲手帕擦假眼淚" },
+  scroll: { src: image("story/intro-2b-slam.webp"), position: "40% 85%", alt: "公主把王位放棄契約書拍在桌上" },
   goddess: { src: image("story/goddess-smug.webp"), position: "50% 25%", alt: "腹黑機率女神托腮擲骰偷笑" },
   // True ending (魔王城) — one 16:9 picture, each panel frames a different part.
   human: { src: ENDING_COUPLE, position: "22% 0%", alt: "變回人類的前魔王爽朗大笑" },
