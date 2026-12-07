@@ -1678,3 +1678,90 @@
     animation: none;
   }
 }
+
+/* ---- Assassin trial: keyboard controls ----------------------------------- */
+.party-keys {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  margin: 0;
+  padding: 3px 10px;
+  border: 2px solid #1a1a1a;
+  border-radius: 999px;
+  background: #1d1230;
+  box-shadow: 2px 2px 0 #1a1a1a;
+  color: #e9dcff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.party-keys span {
+  margin: 0 2px;
+}
+.party-keys i {
+  margin: 0 4px;
+  color: #8f76b3;
+  font-style: normal;
+}
+.party-keys kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border: 1.5px solid #1a1a1a;
+  border-radius: 4px;
+  background: linear-gradient(#fff7e6, #e3d3ff);
+  box-shadow: 0 2px 0 #1a1a1a;
+  color: #2b1838;
+  font: 900 11px / 1 "Cinzel", "Noto Sans TC", sans-serif;
+}
+.shrine-party-intro .party-keys {
+  margin: 0 0 10px;
+}
+/* Auto-focused room: a soft ring tells keyboard players it is listening. */
+.party-arena:focus {
+  outline: none;
+}
+.party-arena:focus-visible,
+.party-arena:focus {
+  box-shadow: 4px 4px 0 #1a1a1a, 0 0 0 2px #b48cff88;
+}
+.party-arena.is-seen:focus {
+  box-shadow: 4px 4px 0 #1a1a1a, inset 0 0 26px #ff3d6e88, 0 0 0 2px #ff3d6e88;
+}
+/* Pale-purple shadow afterimages. */
+.party-trail {
+  fill: #b48cff;
+  stroke: #e2d0ff;
+  stroke-width: 0.4;
+  filter: blur(0.5px);
+  pointer-events: none;
+}
+.player-sweat {
+  font-size: 4.6px;
+  animation: sweatDrip 0.6s ease-in-out infinite;
+}
+@keyframes sweatDrip {
+  0% { transform: translateY(-0.6px); }
+  50% { transform: translateY(0.8px); }
+  100% { transform: translateY(-0.6px); }
+}
+@media (max-height: 620px) {
+  .party-keys {
+    font-size: 10px;
+    padding: 2px 8px;
+  }
+  .party-keys kbd {
+    min-width: 15px;
+    height: 15px;
+    font-size: 9.5px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .player-sweat {
+    animation: none;
+  }
+}

@@ -5,8 +5,9 @@ export type MerchantItemId =
   | "blindBox"
   | "flyer"
   | "bananaPeel"
-  | "daifuku";
-export type StashKey = "sleepPill" | "loadedDie" | "flyerBonus" | "bananaPeel";
+  | "daifuku"
+  | "bloodDie";
+export type StashKey = "sleepPill" | "loadedDie" | "flyerBonus" | "bananaPeel" | "bloodDie";
 export interface MerchantItem {
   readonly id: MerchantItemId;
   readonly name: string;
@@ -14,6 +15,8 @@ export interface MerchantItem {
   readonly price: number;
   readonly kind: "stash" | "instant";
   readonly stashKey?: StashKey;
+  /** Can be bought again and again (stacks in the backpack). */
+  readonly repeatable?: boolean;
   readonly effect: string;
 }
 export const MERCHANT: Readonly<{ name: string; line: string; meetLine: string; byeLine: string }>;

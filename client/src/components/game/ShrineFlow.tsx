@@ -36,9 +36,9 @@ import {
   fusionHintsForCandidate,
 } from "../../systems/fusionHints.js";
 import { stackPreview } from "../../systems/skillStacking.js";
-import { loadedDieRoll } from "../../systems/blackMarket.js";
+import { itemCount, loadedDieRoll } from "../../systems/blackMarket.js";
 import { ASSETS } from "./assets";
-import { AnomalyBadge, DiceResult, Die, QUALITY, SkillCard } from "./GameUI";
+import { AnomalyBadge, DICE_ROLL_MS, DiceResult, Die, QUALITY, SkillCard } from "./GameUI";
 import { emitComicImpact } from "./ComicImpact";
 import { playSfx } from "../../systems/soundEngine.js";
 import "./singleScreenShrine.css";
@@ -146,6 +146,9 @@ export default function ShrineFlow({
   const [pending, setPending] = useState<any>(null);
   const [cheatUsed, setCheatUsed] = useState(false);
   const [cheatNotice, setCheatNotice] = useState("");
+  // 黑市灌鉛魔骰: its own once-per-visit slot, independent of the class cheat.
+  const [bloodUsed, setBloodUsed] = useState(false);
+  const bloodDice = itemCount(player?.items, "bloodDie");
   // Result rewritten by the blood sacrifice: glows gold on the settlement card.
   const [blessedIndex, setBlessedIndex] = useState<number | null>(null);
   const [mageDelta, setMageDelta] = useState<MageDelta | null>(null);
@@ -153,6 +156,8 @@ export default function ShrineFlow({
   // whole settlement screen so browsing tabs or rules never re-draws them.
   const [candidates, setCandidates] = useState<number[] | null>(null);
   const [cheatIndex, setCheatIndex] = useState<number | null>(null);
+  /** Bumped when a cheat rewrites the shown roll, so the dice tumble again. */
+  const [tumbleKey, setTumbleKey] = useState(0);
   const [loadedNext, setLoadedNext] = useState(false);
   const [skillTab, setSkillTab] = useState("");
   const [skillPage, setSkillPage] = useState(0);
@@ -257,7 +262,7 @@ export default function ShrineFlow({
         setRolls(v => [...v, r]);
         setCheatIndex(null);
       }
-    }, 850);
+    }, DICE_ROLL_MS);
   }
 
   function chooseSkill(id: string) {
@@ -381,25 +386,28 @@ export default function ShrineFlow({
     if (applied.modifiedIndex != null) {
       setCheatIndex(applied.modifiedIndex);
       setChosen(applied.rolls[applied.modifiedIndex]);
+      setTumbleKey(k => k + 1); // 作弊改運：dice tumble and slam down again
     }
   }
 
   function useBloodCheat() {
-    if (rolling || cheatUsed) return;
+    if (rolling || bloodUsed || bloodDice <= 0) return;
     const applied = applyShrineCheat(
-      { ...cheatInput(), mode: "blood" },
+      { ...cheatInput(), used: bloodUsed, mode: "blood" },
       Math.random
     );
     setCheatNotice(applied.message);
     if (applied.disabled || applied.modifiedIndex == null) return;
-    setCheatUsed(true);
+    setBloodUsed(true);
+    onUseItem?.("bloodDie");
     setRolls(applied.rolls);
     if (applied.hpCost) onDamage(applied.hpCost);
     setBlessedIndex(applied.modifiedIndex);
     setCheatIndex(applied.modifiedIndex);
     setChosen(applied.rolls[applied.modifiedIndex]);
+    setTumbleKey(k => k + 1);
     // Thump + golden chord + shake come with the impact word.
-    emitComicImpact("血祭改命!! 強效降臨!!");
+    emitComicImpact("灌鉛魔骰!! 強效降臨!!");
   }
 
   /**
@@ -413,11 +421,16 @@ export default function ShrineFlow({
       rolls,
       currentIndex: activeCheatIndex,
       hp: player?.hp,
-      used: cheatUsed,
+      used: bloodUsed,
     });
-    const bloodReason = rolling
-      ? "骰子正在翻滾，請等待結果落定。"
-      : blood.reason;
+    const bloodLocked = bloodDice <= 0 && !bloodUsed;
+    const bloodReason = bloodLocked
+      ? "背包沒有【黑市灌鉛魔骰】，請向黑市哥布林阿財購買。"
+      : bloodUsed
+        ? "本次祭壇已使用過灌鉛魔骰（1 / 1）。"
+        : rolling
+          ? "骰子正在翻滾，請等待結果落定。"
+          : blood.reason;
     const hp = Number(player?.hp) || 0;
     const name = evilPriest ? "偷換灌鉛黑骰" : CHEAT_NAMES[classId];
     const classCost = classId === "mage" ? "−10 HP" : "免費";
@@ -427,12 +440,12 @@ export default function ShrineFlow({
       : "尚未擲骰";
     return (
       <section
-        className={`shrine-cheat-console is-${layout} ${cheatUsed ? "is-spent" : ""}`}
+        className={`shrine-cheat-console is-${layout} ${cheatUsed && (bloodUsed || bloodLocked) ? "is-spent" : ""}`}
         aria-label="作弊操作台"
       >
         <header className="cheat-console-head">
           <strong>作弊操作台</strong>
-          <span>二選一 · 本次祭壇 {cheatUsed ? 1 : 0} / 1 次</span>
+          <span>職業改運 {cheatUsed ? 1 : 0} / 1 · 灌鉛魔骰 ×{bloodDice}</span>
         </header>
         {settling ? (
           <div
@@ -458,7 +471,7 @@ export default function ShrineFlow({
         )}
         <div className="cheat-option cheat-option-class">
           <div className="cheat-option-title">
-            <b>A · 職業作弊【{name}】</b>
+            <b>職業改運【{name}】</b>
             <span className={`cheat-cost ${classCost === "免費" ? "free" : "blood"}`}>
               {classCost}
             </span>
@@ -503,44 +516,51 @@ export default function ShrineFlow({
               disabled={Boolean(classReason)}
               title={classReason || CHEAT_RISKS[classId]}
             >
-              使用職業作弊
+              職業改運【{name}】（{classCost} · 本次 1 次）
             </button>
           </div>
           {classReason && !strip && (
             <small className="shrine-cheat-disabled" role="status">{classReason}</small>
           )}
         </div>
-        <div className={`cheat-option cheat-option-blood ${blood.ok && !rolling ? "is-armed" : ""}`}>
-          <div className="cheat-option-title">
-            <b>B · 禁忌改運【血祭灌鉛】</b>
-            <span className="cheat-cost blood">−{BLOOD_CHEAT.hpCost} HP</span>
-          </div>
-          {!strip && (
-            <p className="cheat-option-desc">
-              燃燒 {BLOOD_CHEAT.hpCost} HP，把{settling ? "選中的候選" : "最新一次"}結果強制改寫為 11 或 12 點（50% 機率 6+6 神明偏愛）。
-            </p>
-          )}
-          <div className="cheat-option-actions">
-            <span className="cheat-hp-preview" aria-label={`HP ${hp} 扣血後剩 ${hp - BLOOD_CHEAT.hpCost}`}>
-              <Heart size={12} fill="currentColor" /> {hp} HP → <b>{Math.max(0, hp - BLOOD_CHEAT.hpCost)} HP</b>
-            </span>
-            <button
-              type="button"
-              className="shrine-cheat-button blood"
-              onClick={useBloodCheat}
-              disabled={Boolean(bloodReason)}
-              title={bloodReason || "扣 10 HP 必出 11~12 點"}
-            >
-              <Flame size={13} /> 血祭灌鉛：扣 {BLOOD_CHEAT.hpCost} HP 必出 11~12 點
+        <div
+          className={`cheat-option cheat-option-blood ${bloodLocked ? "is-locked" : ""} ${blood.ok && !rolling && !bloodLocked && !bloodUsed ? "is-armed" : ""}`}
+          data-testid="blood-die-slot"
+        >
+          {bloodLocked ? (
+            <button type="button" className="shrine-cheat-button blood locked" disabled title={bloodReason}>
+              🔒 禁忌改運：需向黑市商人購買灌鉛骰
             </button>
-          </div>
-          {bloodReason && !strip && (
-            <small className="shrine-cheat-disabled" role="status">{bloodReason}</small>
+          ) : (
+            <>
+              {!strip && !bloodUsed && (
+                <p className="cheat-option-desc">
+                  獻祭 {BLOOD_CHEAT.hpCost} HP，把{settling ? "選中的候選" : "最新一次"}結果強制改寫為 11 或 12 點（強）。每次祭壇限用 1 顆。
+                  <span className="cheat-hp-preview" aria-label={`HP ${hp} 扣血後剩 ${hp - BLOOD_CHEAT.hpCost}`}>
+                    <Heart size={13} fill="currentColor" /> {hp} → <b>{Math.max(0, hp - BLOOD_CHEAT.hpCost)} HP</b>
+                  </span>
+                </p>
+              )}
+              <button
+                type="button"
+                className="shrine-cheat-button blood"
+                onClick={useBloodCheat}
+                disabled={Boolean(bloodReason)}
+                title={bloodReason || "扣 10 HP 必出 11~12 點"}
+              >
+                {bloodUsed
+                  ? `✅ 灌鉛魔骰已發動（本次祭壇 1 / 1 · 剩餘 ${bloodDice} 顆）`
+                  : `🎲 使用黑市灌鉛骰（剩餘 ${bloodDice} 顆 · 扣 ${BLOOD_CHEAT.hpCost} HP 必出 11~12 點）`}
+              </button>
+              {bloodReason && !strip && !bloodUsed && (
+                <small className="shrine-cheat-disabled" role="status">{bloodReason}</small>
+              )}
+            </>
           )}
         </div>
-        {(cheatNotice || (strip && (classReason || bloodReason))) && (
+        {(cheatNotice || (strip && (classReason || (!bloodLocked && bloodReason)))) && (
           <p className="shrine-cheat-message" aria-live="polite">
-            {cheatNotice || `A：${classReason || "可用"}　B：${bloodReason || "可用"}`}
+            {cheatNotice || `職業改運：${classReason || "可用"}${bloodLocked ? "" : `　灌鉛骰：${bloodReason || "可用"}`}`}
           </p>
         )}
       </section>
@@ -670,7 +690,7 @@ export default function ShrineFlow({
             </div>
             <div className="shrine-stage-columns">
               <div className="shrine-dice-result-zone">
-                <DiceResult roll={chosen} rolling={rolling} />
+                <DiceResult roll={chosen} rolling={rolling} altar tumbleKey={tumbleKey} />
               </div>
               <div className="shrine-stage-actions">
                 {chosen && !rolling ? (
@@ -765,7 +785,7 @@ export default function ShrineFlow({
             </div>
             <div className="shrine-stage-columns shrine-dice-workbench">
               <div className="shrine-dice-result-zone" aria-label="目前擲骰結果">
-                <DiceResult roll={chosen} rolling={rolling} />
+                <DiceResult roll={chosen} rolling={rolling} altar tumbleKey={tumbleKey} />
               </div>
               {!bonus && (
                 <div className="shrine-dice-history-zone">

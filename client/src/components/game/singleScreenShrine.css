@@ -1123,3 +1123,82 @@
   font-size: 10.5px;
   max-width: 160px;
 }
+
+/* --- 作弊操作台：大字高對比版 + 黑市灌鉛魔骰槽 -------------------------- */
+.single-screen .shrine-cheat-console .cheat-console-head strong,
+.single-screen .shrine-cheat-console .cheat-option-title b {
+  font-size: 16px;
+  color: #fff6dc;
+}
+.single-screen .shrine-cheat-console .cheat-console-head strong { color: #ffd34d; }
+.single-screen .shrine-cheat-console .cheat-console-head span,
+.single-screen .shrine-cheat-console .cheat-target-picker > span,
+.single-screen .shrine-cheat-console .shrine-cheat-target {
+  font-size: 14px;
+  color: #f2e4ff;
+}
+.single-screen .shrine-cheat-console .cheat-cost { font-size: 13px; }
+.single-screen .shrine-cheat-console .cheat-option-desc {
+  font-size: 14px;
+  line-height: 1.4;
+  color: #fbf2ff;
+}
+.single-screen .shrine-cheat-console .shrine-cheat-disabled,
+.single-screen .shrine-cheat-console .shrine-cheat-message {
+  font-size: 14px;
+  line-height: 1.35;
+  color: #ffe0e5;
+}
+.single-screen .shrine-cheat-console .cheat-hp-preview {
+  margin-left: 6px;
+  font-size: 14px;
+  color: #ffd0d6;
+}
+.single-screen .shrine-cheat-console .cheat-hp-preview b { color: #ff7d8e; }
+.single-screen .shrine-stage .shrine-cheat-console .shrine-cheat-button,
+.single-screen .shrine-stage .shrine-cheat-console .shrine-cheat-option {
+  padding: 10px 16px;
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+.single-screen .shrine-stage .shrine-cheat-console .shrine-cheat-button { flex: 1 1 auto; }
+.single-screen .shrine-stage .shrine-cheat-console .shrine-cheat-button.primary {
+  background: #ffd34d;
+  color: #1a1a1a;
+  border: 3px solid #1a1a1a;
+}
+/* Armed: dark-red / gold forbidden button. */
+.single-screen .shrine-stage .shrine-cheat-console .shrine-cheat-button.blood {
+  justify-content: center;
+  background: linear-gradient(135deg, #7a0a1e, #b3122d 55%, #c98a12);
+  color: #ffe9a8;
+  border: 3px solid #ffcc4d;
+  text-shadow: 1px 1px 0 #2b0008;
+  box-shadow: 3px 3px 0 #1a1a1a, 0 0 12px #ffb92e66;
+}
+/* Locked: nothing in the backpack. */
+.single-screen .cheat-option-blood.is-locked {
+  background: #1d1424;
+  border-style: dashed;
+}
+.single-screen .shrine-stage .shrine-cheat-console .shrine-cheat-button.blood.locked,
+.single-screen .shrine-stage .shrine-cheat-console .shrine-cheat-button.blood.locked:disabled {
+  background: #2a2230;
+  color: #b9adc4;
+  border: 2px dashed #6d5d7a;
+  text-shadow: none;
+  box-shadow: none;
+  font-size: 14px;
+  filter: none;
+  opacity: 1;
+}
+.single-screen .shrine-cheat-console.is-strip .cheat-option-title b { font-size: 14px; }
+.single-screen .shrine-cheat-console.is-strip .shrine-cheat-message { font-size: 13px; }
+.single-screen .shrine-stage .shrine-cheat-console.is-strip .shrine-cheat-button:not(.locked) { padding: 8px 16px; font-size: 16px; }
+@media (max-height: 700px) {
+  .single-screen .shrine-stage .shrine-cheat-console .shrine-cheat-button,
+  .single-screen .shrine-stage .shrine-cheat-console .shrine-cheat-option { padding: 7px 12px; }
+  .single-screen .shrine-settlement-cheat .cheat-option-desc { -webkit-line-clamp: 1; }
+}
+.single-screen .shrine-cheat-console.is-strip .cheat-option-class .cheat-option-title { display: none; }

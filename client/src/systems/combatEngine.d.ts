@@ -54,6 +54,7 @@ export function useSkill(
   forced?: 0 | 6 | 12 | null
 ): any;
 export function getAvailableFusions(player: PlayerState): FusionDefinition[];
+export function fusionPower(player: PlayerState, definition: { materials?: readonly unknown[] }): number;
 export function corruptPriest(
   player: PlayerState,
   rolls?: Array<DiceRollInput | 0 | 6 | 12 | null>

@@ -23,6 +23,10 @@ import {
   canThrowFlyer,
   conePath,
   createParty,
+  flyerSpotFor,
+  keyDirection,
+  moveBy,
+  moveCode,
   steerTo,
   stepParty,
   throwFlyer,
@@ -60,16 +64,28 @@ type Phase = "idle" | "playing" | "settled";
 export const FAIL_LINE = "你好社恐哦！！！下次重新來過！！！";
 export const FLYER_LABEL = "丟出傳單：買一送一出國旅行✈️";
 const HEARTBEAT_EVERY_S = 0.7;
-const MOVE_KEYS: Record<string, Point> = {
-  ArrowUp: { x: 0, y: -1 },
-  w: { x: 0, y: -1 },
-  ArrowDown: { x: 0, y: 1 },
-  s: { x: 0, y: 1 },
-  ArrowLeft: { x: -1, y: 0 },
-  a: { x: -1, y: 0 },
-  ArrowRight: { x: 1, y: 0 },
-  d: { x: 1, y: 0 },
-};
+/** The mouse counts as "in use" for Space throws this long after it last moved. */
+const POINTER_FRESH_MS = 1500;
+/** Shadow afterimages behind the moving assassin. */
+const TRAIL_MAX = 5;
+const TRAIL_EVERY_MS = 45;
+
+/** Keycap hint: 使用 [↑][↓][←][→] 或 [W][A][S][D] 閃避社牛 ｜ [Space] 丟出旅遊傳單 */
+export function KeyHint() {
+  const cap = (k: string) => <kbd key={k}>{k}</kbd>;
+  return (
+    <p className="party-keys" aria-label="使用方向鍵或 WASD 閃避社牛，空白鍵丟出旅遊傳單">
+      <span>使用</span>
+      {["↑", "↓", "←", "→"].map(cap)}
+      <span>或</span>
+      {["W", "A", "S", "D"].map(cap)}
+      <span>閃避社牛</span>
+      <i aria-hidden="true">｜</i>
+      {cap("Space")}
+      <span>丟出旅遊傳單</span>
+    </p>
+  );
+}
 
 /** Show roughly a third of the small talk at a time so the room stays readable. */
 function talking(npcId: number, time: number, lured: boolean) {
@@ -89,9 +105,15 @@ export default function AssassinShrine({ onComplete, perks, onUseItem }: ShrineP
   const [finalResult, setFinalResult] = useState<ShrineResult | null>(null);
   const finishedRef = useRef(false);
   const svgRef = useRef<SVGSVGElement>(null);
+  const arenaRef = useRef<HTMLDivElement>(null);
   const pointerRef = useRef<Point>({ ...DOOR });
-  const keysRef = useRef<Record<string, boolean>>({});
+  const pointerAt = useRef(-Infinity);
+  const keysRef = useRef<Set<string>>(new Set());
   const lastBeat = useRef(-1);
+  /** 1 = facing right, -1 = facing left. */
+  const facingRef = useRef<1 | -1>(1);
+  const trailRef = useRef<Point[]>([]);
+  const trailAt = useRef(0);
 
   const commit = (next: PartyState) => {
     partyRef.current = next;
@@ -123,8 +145,11 @@ export default function AssassinShrine({ onComplete, perks, onUseItem }: ShrineP
     setSettings(next);
     finishedRef.current = false;
     lastBeat.current = -1;
-    keysRef.current = {};
+    keysRef.current = new Set();
     pointerRef.current = { ...DOOR };
+    pointerAt.current = -Infinity;
+    facingRef.current = 1;
+    trailRef.current = [];
     setAim(false);
     setFinalResult(null);
     commit(createParty(next));
@@ -148,10 +173,17 @@ export default function AssassinShrine({ onComplete, perks, onUseItem }: ShrineP
     playSfx("flyer");
   };
 
+  /** Space: at the cursor if the mouse is in use, else lure the nearest 大 E 人 away. */
+  const throwFromKeyboard = () => {
+    const fresh = performance.now() - pointerAt.current < POINTER_FRESH_MS;
+    throwAt(fresh || aimingRef.current ? pointerRef.current : flyerSpotFor(partyRef.current));
+  };
+
   const onPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
     const p = toArena(event.clientX, event.clientY);
     if (!p) return;
     pointerRef.current = p;
+    pointerAt.current = performance.now();
     if (!aimingRef.current) commit(steerTo(partyRef.current, p));
   };
 
@@ -160,6 +192,7 @@ export default function AssassinShrine({ onComplete, perks, onUseItem }: ShrineP
     const p = toArena(event.clientX, event.clientY);
     if (!p) return;
     pointerRef.current = p;
+    pointerAt.current = performance.now();
     if (aimingRef.current) throwAt(p);
     else commit(steerTo(partyRef.current, p));
   };
@@ -170,28 +203,36 @@ export default function AssassinShrine({ onComplete, perks, onUseItem }: ShrineP
     if (p) throwAt(p);
   };
 
-  // Keyboard: WASD / arrows walk, Space throws flyers at the cursor.
+  // Keyboard: arrows / WASD walk (diagonals too), Space throws a flyer.
+  // Global listeners, so nothing has to be clicked first.
   useEffect(() => {
     if (phase !== "playing") return;
+    arenaRef.current?.focus({ preventScroll: true }); // auto-focus the room
     const down = (event: KeyboardEvent) => {
-      if (event.key === " ") {
-        event.preventDefault();
-        throwAt(pointerRef.current);
+      if (event.code === "Space" || event.key === " ") {
+        event.preventDefault(); // no page scroll, no re-pressing a focused button
+        if (!event.repeat) throwFromKeyboard();
         return;
       }
-      if (MOVE_KEYS[event.key]) {
-        keysRef.current[event.key] = true;
-        event.preventDefault();
+      const code = moveCode(event);
+      if (code) {
+        event.preventDefault(); // arrows never scroll the page
+        keysRef.current.add(code);
       }
     };
     const up = (event: KeyboardEvent) => {
-      keysRef.current[event.key] = false;
+      const code = moveCode(event);
+      if (code) keysRef.current.delete(code);
     };
+    const release = () => keysRef.current.clear(); // no stuck keys after alt-tab
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
+    window.addEventListener("blur", release);
     return () => {
       window.removeEventListener("keydown", down);
       window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", release);
+      release();
     };
   }, [phase]);
 
@@ -204,21 +245,22 @@ export default function AssassinShrine({ onComplete, perks, onUseItem }: ShrineP
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       let state = partyRef.current;
-      const held = Object.entries(keysRef.current).filter(([, on]) => on);
-      if (held.length) {
-        const dir = held.reduce(
-          (acc, [key]) => ({
-            x: acc.x + (MOVE_KEYS[key]?.x ?? 0),
-            y: acc.y + (MOVE_KEYS[key]?.y ?? 0),
-          }),
-          { x: 0, y: 0 }
-        );
-        state = steerTo(state, {
-          x: state.player.x + dir.x * 8,
-          y: state.player.y + dir.y * 8,
-        });
-      }
+      const before = state.player;
+      const dir = keyDirection(keysRef.current);
+      if (dir.x || dir.y) state = moveBy(state, dir, dt);
       const next = stepParty(state, dt);
+      // Facing + shadow afterimages follow the actual motion (keys or pointer).
+      const dx = next.player.x - before.x;
+      if (Math.abs(dx) > 0.01) facingRef.current = dx < 0 ? -1 : 1;
+      const moved = Math.hypot(dx, next.player.y - before.y) > 0.01;
+      if (now - trailAt.current >= TRAIL_EVERY_MS) {
+        trailAt.current = now;
+        trailRef.current = moved
+          ? [{ ...next.player }, ...trailRef.current].slice(0, TRAIL_MAX)
+          : trailRef.current.slice(0, -1);
+      }
+      // Stepping into a 社牛 sight cone: 💦 + a nervous "gulp".
+      if (!state.seenBy.length && next.seenBy.length) playSfx("gulp");
       if (next.seenBy.length && next.time - lastBeat.current >= HEARTBEAT_EVERY_S) {
         lastBeat.current = next.time;
         playSfx("heartbeat");
@@ -289,7 +331,8 @@ export default function AssassinShrine({ onComplete, perks, onUseItem }: ShrineP
             <div>
               <ol className="party-rules">
                 <li>
-                  <b>摸鑰匙：</b>移動滑鼠帶刺客走位，從背後靠近
+                  <b>摸鑰匙：</b>用 <b>方向鍵 ↑↓←→ 或 WASD</b> 帶刺客走位（可斜向移動；
+                  滑鼠／觸控點地板也能走），從背後靠近
                   <span className="gold">發光鑰匙持有者</span>就能摸走鑰匙。
                 </li>
                 <li>
@@ -303,10 +346,11 @@ export default function AssassinShrine({ onComplete, perks, onUseItem }: ShrineP
                 </li>
                 <li>
                   <b>傳單誘餌（{settings.flyers} 張，冷卻 {PARTY.flyerCooldown} 秒）：</b>
-                  右鍵／空白鍵在滑鼠位置丟出，或先按下方按鈕再點地板。範圍內的大 E 人會衝過去搶傳單
+                  按 <b>空白鍵</b> 自動丟到最近的大 E 人身後把人引開；用滑鼠時右鍵在游標位置丟出。範圍內的大 E 人會衝過去搶傳單
                   {PARTY.lureSeconds} 秒，視線全部轉向傳單！
                 </li>
               </ol>
+              <KeyHint />
               <button
                 className="shrine-button primary"
                 type="button"
@@ -343,13 +387,17 @@ export default function AssassinShrine({ onComplete, perks, onUseItem }: ShrineP
                 />
               </div>
             </div>
-            <div className={`party-arena ${aiming ? "is-aiming" : ""} ${party.seenBy.length ? "is-seen" : ""}`}>
+            <div
+              ref={arenaRef}
+              tabIndex={0}
+              className={`party-arena ${aiming ? "is-aiming" : ""} ${party.seenBy.length ? "is-seen" : ""}`}
+            >
               <svg
                 ref={svgRef}
                 viewBox={`0 0 ${ARENA.w} ${ARENA.h}`}
                 preserveAspectRatio="xMidYMid meet"
                 role="application"
-                aria-label="派對房間：移動滑鼠帶刺客走位，右鍵丟傳單"
+                aria-label="派對房間：方向鍵或 WASD 帶刺客走位，空白鍵丟傳單；滑鼠點地板走位、右鍵丟傳單"
                 onPointerMove={onPointerMove}
                 onPointerDown={onPointerDown}
                 onContextMenu={onContextMenu}
@@ -429,23 +477,41 @@ export default function AssassinShrine({ onComplete, perks, onUseItem }: ShrineP
                     );
                   })}
 
-                {/* The assassin. */}
+                {/* Pale-purple shadow afterimages trailing the assassin. */}
+                {trailRef.current.map((p, i) => (
+                  <circle
+                    key={`trail-${i}`}
+                    cx={p.x.toFixed(2)}
+                    cy={p.y.toFixed(2)}
+                    r={5.2 - i * 0.5}
+                    className="party-trail"
+                    style={{ opacity: 0.42 - i * 0.08 }}
+                  />
+                ))}
+
+                {/* The assassin: faces the way it is moving. */}
                 <g
-                  className={`party-player ${seen.size ? "is-seen" : ""} ${party.hasKey ? "has-key" : ""}`}
+                  className={`party-player ${seen.size ? "is-seen" : ""} ${party.hasKey ? "has-key" : ""} ${facingRef.current < 0 ? "is-facing-left" : "is-facing-right"}`}
                   transform={`translate(${party.player.x.toFixed(2)} ${party.player.y.toFixed(2)})`}
+                  data-facing={facingRef.current < 0 ? "left" : "right"}
                 >
                   <circle r={5.4} className="player-ring" />
-                  <image
-                    href={ASSETS.assassin}
-                    x={-4.6}
-                    y={-4.6}
-                    width={9.2}
-                    height={9.2}
-                    clipPath="url(#party-face)"
-                    preserveAspectRatio="xMidYMin slice"
-                  />
+                  <g transform={`scale(${facingRef.current} 1)`}>
+                    <image
+                      href={ASSETS.assassin}
+                      x={-4.6}
+                      y={-4.6}
+                      width={9.2}
+                      height={9.2}
+                      clipPath="url(#party-face)"
+                      preserveAspectRatio="xMidYMin slice"
+                    />
+                  </g>
                   {seen.size > 0 && (
-                    <text y={-6.6} textAnchor="middle" className="player-alert">!!</text>
+                    <>
+                      <text x={-2.4} y={-6.6} textAnchor="middle" className="player-alert">!!</text>
+                      <text x={4.2} y={-5.4} textAnchor="middle" className="player-sweat">💦</text>
+                    </>
                   )}
                   {party.hasKey && (
                     <text x={5} y={-3.5} className="player-key">🔑</text>
@@ -454,6 +520,7 @@ export default function AssassinShrine({ onComplete, perks, onUseItem }: ShrineP
               </svg>
             </div>
             <div className="party-controls">
+              <KeyHint />
               <button
                 type="button"
                 className={`shrine-button party-flyer-button ${aiming ? "is-aiming" : ""}`}
@@ -468,7 +535,7 @@ export default function AssassinShrine({ onComplete, perks, onUseItem }: ShrineP
                 </span>
               </button>
               <span className="party-tip">
-                <Heart size={12} aria-hidden="true" /> 右鍵／空白鍵：在滑鼠位置直接丟出
+                <Heart size={12} aria-hidden="true" /> 滑鼠／觸控備用：點地板走位、右鍵丟傳單
               </span>
             </div>
           </>

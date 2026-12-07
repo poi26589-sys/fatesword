@@ -7,7 +7,11 @@ import {
   canThrowFlyer,
   createParty,
   dist,
+  flyerSpotFor,
   inCone,
+  keyDirection,
+  moveBy,
+  moveCode,
   steerTo,
   stepParty,
   throwFlyer,
@@ -148,5 +152,44 @@ describe("「買一送一出國旅行」傳單誘餌", () => {
     const pity = createParty({ npcTotal: 10, flyers: 3, coneScale: 0.85 }, fixed);
     expect(pity.flyersLeft).toBe(3);
     expect(pity.coneLength).toBeCloseTo(PARTY.coneLength * 0.85);
+  });
+});
+
+describe("鍵盤方向鍵＋WASD 即時移動", () => {
+  it("方向鍵與 WASD 以實體按鍵辨識（大小寫、Shift 都不影響）", () => {
+    expect(moveCode({ code: "ArrowUp", key: "ArrowUp" })).toBe("ArrowUp");
+    expect(moveCode({ code: "KeyW", key: "W" })).toBe("KeyW");
+    expect(moveCode({ key: "D" })).toBe("KeyD");
+    expect(moveCode({ code: "KeyQ", key: "q" })).toBeNull();
+  });
+  it("同時按住 ↑ 和 → 斜向移動，相反方向互相抵銷", () => {
+    expect(keyDirection(["ArrowUp", "ArrowRight"])).toEqual({ x: 1, y: -1 });
+    expect(keyDirection(["KeyA", "KeyD"])).toEqual({ x: 0, y: 0 });
+    expect(keyDirection(["KeyW", "ArrowUp"])).toEqual({ x: 0, y: -1 });
+  });
+  it("斜向速度與直線相同，並接管滑鼠目標", () => {
+    const start = { ...steerTo(party(), { x: 150, y: 20 }), player: { x: 100, y: 50 } };
+    const straight = moveBy(start, { x: 1, y: 0 }, 0.1);
+    const diagonal = moveBy(start, { x: 1, y: -1 }, 0.1);
+    const len = s => Math.hypot(s.player.x - 100, s.player.y - 50);
+    expect(len(straight)).toBeCloseTo(PARTY.keySpeed * 0.1, 5);
+    expect(len(diagonal)).toBeCloseTo(PARTY.keySpeed * 0.1, 5);
+    expect(diagonal.target).toBeNull();
+  });
+  it("貼牆斜走會沿牆滑動，不會卡在角落", () => {
+    const wall = { ...party(), player: { x: 3, y: 50 } };
+    const slid = moveBy(wall, { x: -1, y: -1 }, 0.2);
+    expect(slid.player.x).toBe(3);
+    expect(slid.player.y).toBeLessThan(50);
+    const corner = { ...party(), player: { x: 3, y: 3 } };
+    const out = moveBy(corner, { x: 1, y: 1 }, 0.2);
+    expect(out.player.x).toBeGreaterThan(3);
+    expect(out.player.y).toBeGreaterThan(3);
+  });
+  it("空白鍵的傳單落在最近大 E 人的另一側，把人群引離刺客", () => {
+    const s = party();
+    const spot = flyerSpotFor(s);
+    const near = s.npcs.reduce((a, b) => (dist(a, s.player) <= dist(b, s.player) ? a : b));
+    expect(dist(spot, s.player)).toBeGreaterThan(dist(near, s.player));
   });
 });

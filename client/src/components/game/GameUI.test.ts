@@ -15,7 +15,7 @@ describe("Amerime 卡牌接線", () => {
     );
     expect(portraitFor({ classId: "priest" })).toBe(ASSETS.priest);
     expect(portraitFor({ classId: "mage", evil: true })).toBe(ASSETS.mage);
-    expect(Object.keys(ASSETS)).toHaveLength(8);
+    expect(Object.keys(ASSETS)).toHaveLength(9); // + diceAltar 命運雙骰魔法陣
   });
   it("雙零卡片改名、寫清固定1傷害與原融合材料", () => {
     const card = html(

@@ -154,6 +154,12 @@ describe("trial tuning contracts", () => {
     expect(assassin).toContain("createParty(next)");
     expect(assassin).toContain("onContextMenu");
     expect(assassin).toContain('event.key === " "');
+    expect(assassin).toContain("moveCode(event)");
+    expect(assassin).toContain("keyDirection(keysRef.current)");
+    expect(assassin).toContain("arenaRef.current?.focus");
+    expect(assassin).toContain("<KeyHint />");
+    expect(assassin).toContain("player-sweat");
+    expect(assassin).toContain("party-trail");
     expect(assassin).toContain("emitComicImpact(FAIL_LINE)");
     const css = shrineSource("shrines.css");
     expect(css).toContain(".party-cone");

@@ -33,6 +33,7 @@ export const PARTY: Readonly<{
   extraConeRise: number;
   stressFall: number;
   playerSpeed: number;
+  keySpeed: number;
   npcSpeed: number;
   pickupRadius: number;
   doorRadius: number;
@@ -55,3 +56,8 @@ export function throwFlyer(state: PartyState, point: Point, rng?: Rng): PartySta
 export function stepParty(state: PartyState, dt: number, rng?: Rng): PartyState;
 export function steerTo(state: PartyState, point: Point): PartyState;
 export function conePath(npc: Point & { heading: number }, length: number, halfAngle?: number): string;
+export const MOVE_KEYS: Readonly<Record<string, Point>>;
+export function moveCode(event: { code?: string; key?: string }): string | null;
+export function keyDirection(held: Iterable<string>): Point;
+export function moveBy(state: PartyState, dir: Point, dt: number): PartyState;
+export function flyerSpotFor(state: PartyState): Point;

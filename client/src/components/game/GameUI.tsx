@@ -23,7 +23,9 @@ import { SKILLS, FUSION_BY_ID } from "../../data/skills.js";
 import { ANOMALIES } from "../../data/anomalies.js";
 import { anomalyFor } from "../../systems/diceEngine.js";
 import { emitComicImpact } from "./ComicImpact";
-import { playRollResult } from "../../systems/soundEngine.js";
+import { playRollResult, playSfx } from "../../systems/soundEngine.js";
+import { ASSETS } from "./assets";
+import "./diceAltar.css";
 import { skillPreview } from "./skillPreview";
 import { SkillArt, accentFor } from "./SkillArt";
 import {
@@ -105,10 +107,13 @@ export function Die({
   return (
     <span
       className={`die ${rolling ? "rolling" : ""} ${large ? "large" : ""}`}
+      data-face={face}
       aria-label={`骰子 ${face} 點`}
     >
       {face === 0 ? (
-        <span className="zero-face">0</span>
+        <span className="zero-face">
+          0<i className="zero-grin" aria-hidden="true" />
+        </span>
       ) : (
         Array.from({ length: 9 }, (_, i) => (
           <i
@@ -148,34 +153,97 @@ export function AnomalyBadge({
   );
 }
 
+/** How long the dice tumble before they slam down (shrine roll and cheats). */
+export const DICE_ROLL_MS = 450;
+const STARDUST = Array.from({ length: 12 }, (_, i) => i);
+
 export function DiceResult({
   roll,
   rolling = false,
+  altar = false,
+  tumbleKey = 0,
 }: {
   roll: any;
   rolling?: boolean;
+  /** Shrine stage: crystal dice on the 命運雙骰魔法陣 with quality auras. */
+  altar?: boolean;
+  /** Bump to make the settled dice tumble again (a cheat rewrote the roll). */
+  tumbleKey?: number;
 }) {
   const shown = useRef<any>(null);
   const anomaly = roll?.dice ? anomalyFor(roll.dice) : null;
+  const [settledKey, setSettledKey] = useState(tumbleKey);
+  const [landKey, setLandKey] = useState(0);
+  const tumbling = altar && tumbleKey !== settledKey;
+  const busy = rolling || tumbling;
   useEffect(() => {
-    if (!rolling && roll && shown.current !== roll) {
+    if (!tumbling) return;
+    playSfx("dice");
+    const timer = window.setTimeout(() => setSettledKey(tumbleKey), DICE_ROLL_MS);
+    return () => window.clearTimeout(timer);
+  }, [tumbling, tumbleKey]);
+  useEffect(() => {
+    if (!busy && roll && shown.current !== roll) {
       shown.current = roll;
+      if (altar) {
+        setLandKey(k => k + 1);
+        playSfx("thud"); // 咚！the dice slam onto the magic circle
+      }
       // Gold chord for 11–12; on 0+0 the 手滑大失敗!! impact plays the trombone.
       if (anomaly === "egg") emitComicImpact("手滑大失敗!!");
       else playRollResult(roll);
     }
-  }, [rolling, roll, anomaly]);
+  }, [busy, roll, anomaly, altar]);
+  const settled = !busy && roll;
+  const dice = (
+    <div className="dice-pair" key={altar ? landKey : undefined}>
+      <Die value={roll?.dice?.[0] || 0} rolling={busy} large />
+      <span className="dice-plus">+</span>
+      <Die value={roll?.dice?.[1] || 0} rolling={busy} large />
+    </div>
+  );
   return (
     <div
-      className={`dice-result ${roll?.quality || ""} ${anomaly ? `anomaly-${anomaly}` : ""}`}
+      className={`dice-result ${roll?.quality || ""} ${anomaly ? `anomaly-${anomaly}` : ""} ${altar ? "dice-altar-mode" : ""}`}
     >
-      <div className="dice-pair">
-        <Die value={roll?.dice?.[0] || 0} rolling={rolling} large />
-        <span className="dice-plus">+</span>
-        <Die value={roll?.dice?.[1] || 0} rolling={rolling} large />
-      </div>
+      {altar ? (
+        <div
+          className={`dice-altar ${busy ? "is-rolling" : ""} ${settled ? `aura-${roll.quality}` : ""} ${landKey ? "has-landed" : ""}`}
+          style={{ "--altar-art": `url("${ASSETS.diceAltar}")` } as CSSProperties}
+          data-testid="dice-altar"
+          data-aura={settled ? roll.quality : busy ? "rolling" : "idle"}
+        >
+          <span className="altar-art" aria-hidden="true" key={`shake-${landKey}`} />
+          <span className="altar-ring" aria-hidden="true" />
+          {busy && (
+            <span className="altar-stardust" aria-hidden="true">
+              {STARDUST.map(i => (
+                <i key={i} style={{ "--dust-a": `${i * 30 + 8}deg`, "--dust-d": `${(i % 4) * 40}ms` } as CSSProperties} />
+              ))}
+            </span>
+          )}
+          {settled && (
+            <span className="altar-aura" aria-hidden="true" key={`aura-${landKey}`}>
+              {roll.quality === "weak" && <b className="aura-puff">噗嘶～</b>}
+              {roll.quality === "strong" && (
+                <>
+                  <i className="aura-pillar" />
+                  <i className="aura-bolt aura-bolt-1" />
+                  <i className="aura-bolt aura-bolt-2" />
+                  {STARDUST.slice(0, 8).map(i => (
+                    <i key={i} className="aura-star" style={{ "--dust-a": `${i * 45}deg` } as CSSProperties} />
+                  ))}
+                </>
+              )}
+            </span>
+          )}
+          {dice}
+        </div>
+      ) : (
+        dice
+      )}
       <div className="result-total">
-        {rolling ? (
+        {busy ? (
           "命運計算中…"
         ) : roll ? (
           <>
@@ -188,7 +256,7 @@ export function DiceResult({
           "兩顆骰子，無限可能"
         )}
       </div>
-      {!rolling && roll && (
+      {!busy && roll && (
         <>
           {anomaly && (
             <div className="dice-anomaly">
@@ -525,7 +593,7 @@ export function Rules({ onClose }: { onClose: () => void }) {
             每次祭壇限用一次。劍士重骰一顆，30% 拍碎桌子直接退出；法師付 10 HP
             選總和 ±1；普通牧師把較小骰改成 6。邪惡牧師改為下一擲雙骰各只有
             0／6。刺客擲骰中把第 1 次複製到最新一次；收手時把第 1
-            次換進指定候選欄，若第 1 次已在候選中則改用歷史最高的一次。
+            次換進指定候選欄，若第 1 次已在候選中則改用歷史最高的一次。禁忌改運需要黑市買來的【黑市灌鉛魔骰】：每顆獻祭 10 HP，強制本次雙骰擲出 11～12 點，HP 不足 11 不能用，每次祭壇限用 1 顆，與職業改運互不佔用。
           </p>
         </article>
         <article>
@@ -548,7 +616,7 @@ export function Rules({ onClose }: { onClose: () => void }) {
           <h3>黑市哥布林・阿財</h3>
           <p>
             一般戰與精英戰勝利後有 35% 機率在路邊遇到他，「奇怪旅人」節點則一定在。每次 3 件貨，可花 15
-            金刷新一次；離開後他就消失。背包道具會顯示在金幣旁，用掉即消失。
+            金刷新一次；離開後他就消失。背包道具會顯示在金幣旁，用掉即消失。【黑市灌鉛魔骰】（30 金）可重複購買、無限堆疊，是祭壇禁忌改運的唯一門票。
           </p>
         </article>
       </div>

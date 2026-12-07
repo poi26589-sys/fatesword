@@ -1,0 +1,438 @@
+/*
+ * 命運祭壇擲骰舞台 (DiceResult altar mode, used by ShrineFlow):
+ * the 命運雙骰魔法陣 background, 88px obsidian-crystal dice that sit on the
+ * two rune slots, a 450 ms 3D tumble with stardust, a slam + shake landing,
+ * and quality auras (weak smoke / normal sky-blue ring / strong gold lightning).
+ *
+ * Slot maths: the art is square with its rune slots at x 28% / 72%, y 47%.
+ * With `cover` + position `50% 47%`, the slots land at the container's 47%
+ * height, 0.44 × S apart, where S = max(width, height) of the stage.
+ */
+.zero-grin {
+  display: none;
+}
+
+.dice-result.dice-altar-mode {
+  height: 100%;
+  justify-content: flex-start;
+}
+.dice-altar {
+  --S: max(100cqw, 100cqh);
+  --die: min(88px, calc(0.3 * var(--S)), 44cqw);
+  --slot-gap: max(6px, calc(0.44 * var(--S) - var(--die)));
+  position: relative;
+  container-type: size;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 150px;
+  overflow: hidden;
+  border-radius: 4px;
+  isolation: isolate;
+}
+
+/* Background art, blended into the dark purple stage with a vignette. */
+.dice-altar .altar-art {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: var(--altar-art) 50% 47% / cover no-repeat;
+  filter: saturate(1.05) brightness(0.92);
+}
+.dice-altar .altar-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 62% 55% at 50% 47%, transparent 52%, rgba(29, 18, 44, 0.55) 78%, #1d122c 100%),
+    linear-gradient(to bottom, rgba(29, 18, 44, 0.65), transparent 18%, transparent 80%, rgba(29, 18, 44, 0.85));
+}
+.dice-altar.has-landed:not(.is-rolling) .altar-art {
+  animation: altarShake 300ms ease-out both;
+}
+
+/* Ring around both slots; recoloured by the quality aura. */
+.dice-altar .altar-ring {
+  position: absolute;
+  left: 50%;
+  top: 47%;
+  z-index: -1;
+  width: min(96%, calc(0.9 * var(--S)));
+  height: calc(var(--die) * 1.75);
+  translate: -50% -50%;
+  border-radius: 50%;
+  border: 2px solid rgba(200, 160, 255, 0.25);
+  box-shadow: 0 0 14px rgba(170, 110, 255, 0.25), inset 0 0 14px rgba(170, 110, 255, 0.2);
+  transition: border-color 200ms, box-shadow 200ms;
+}
+
+/* ---- Dice: centred on the two rune slots ---------------------------------- */
+.dice-altar .dice-pair,
+.single-screen .shrine-dice-result-zone .dice-altar .dice-pair {
+  position: absolute;
+  left: 50%;
+  top: 47%;
+  translate: -50% -50%;
+  display: flex;
+  align-items: center;
+  gap: var(--slot-gap);
+  margin: 0;
+}
+.dice-altar .dice-plus {
+  display: none;
+}
+.single-screen .shrine-dice-result-zone .dice-altar .die.large,
+.dice-altar .die.large {
+  position: relative;
+  width: var(--die);
+  height: var(--die);
+  padding: calc(var(--die) * 0.15);
+  gap: calc(var(--die) * 0.05);
+  border-radius: 22%;
+  border: 2px solid rgba(225, 205, 255, 0.6);
+  background:
+    radial-gradient(circle at 26% 18%, rgba(255, 255, 255, 0.32), transparent 24%),
+    radial-gradient(circle at 75% 85%, rgba(150, 90, 255, 0.45), transparent 45%),
+    linear-gradient(145deg, rgba(126, 86, 196, 0.88), rgba(38, 18, 74, 0.94) 52%, rgba(10, 4, 26, 0.97));
+  box-shadow:
+    inset 3px 3px 0 rgba(255, 255, 255, 0.38),
+    inset -4px -5px 0 rgba(0, 0, 0, 0.5),
+    inset 0 0 16px rgba(190, 140, 255, 0.5),
+    0 8px 0 rgba(12, 5, 28, 0.7),
+    0 16px 22px rgba(0, 0, 0, 0.6),
+    0 0 18px rgba(170, 110, 255, 0.5);
+  backdrop-filter: blur(2px);
+  transform-style: preserve-3d;
+}
+/* Glass glint along the bevel. */
+.dice-altar .die.large::after {
+  content: "";
+  position: absolute;
+  inset: 3% 18% 86% 18%;
+  border-radius: 50%;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.45), transparent);
+  pointer-events: none;
+}
+.dice-altar .pip {
+  background: transparent;
+}
+.dice-altar .pip.on {
+  background: radial-gradient(circle at 35% 30%, #ffffff, #e0ccff 40%, #9a6cff 80%);
+  box-shadow: 0 0 6px rgba(201, 162, 255, 0.95), inset 0 -1px 1px rgba(60, 20, 120, 0.6);
+}
+
+/* 6: blazing gold. */
+.single-screen .shrine-dice-result-zone .dice-altar .die.large[data-face="6"],
+.dice-altar .die.large[data-face="6"] {
+  border-color: #ffe27a;
+  background:
+    radial-gradient(circle at 26% 18%, rgba(255, 255, 255, 0.45), transparent 24%),
+    linear-gradient(145deg, #ffe066, #f0a91c 50%, #8a4b00);
+  box-shadow:
+    inset 3px 3px 0 rgba(255, 255, 255, 0.5),
+    inset -4px -5px 0 rgba(90, 40, 0, 0.5),
+    0 8px 0 rgba(60, 30, 0, 0.7),
+    0 16px 22px rgba(0, 0, 0, 0.55),
+    0 0 26px rgba(255, 210, 80, 0.95),
+    0 0 52px rgba(255, 190, 40, 0.55);
+}
+.dice-altar .die.large[data-face="6"] .pip.on {
+  background: radial-gradient(circle at 35% 30%, #ffffff, #fff4c0 45%, #ffb000);
+  box-shadow: 0 0 8px #ffd34d;
+}
+
+/* 0: the empty face carries a glowing magenta prank-grin rune. */
+.single-screen .shrine-dice-result-zone .dice-altar .zero-face,
+.dice-altar .zero-face {
+  grid-area: 1 / 1 / -1 / -1;
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  color: #ff6be6;
+  font: 900 calc(var(--die) * 0.42) / 1 "Cinzel", serif;
+  text-shadow: 0 0 6px #ff3fd5, 0 0 14px rgba(255, 63, 213, 0.75);
+  translate: 0 -10%;
+}
+.dice-altar .zero-grin {
+  display: block;
+  position: absolute;
+  left: 22%;
+  right: 22%;
+  bottom: 4%;
+  height: 24%;
+  border: 3px solid #ff6be6;
+  border-top: 0;
+  border-radius: 0 0 60% 60% / 0 0 100% 100%;
+  box-shadow: 0 5px 8px -3px rgba(255, 63, 213, 0.85);
+  filter: drop-shadow(0 0 3px #ff3fd5);
+}
+.dice-altar .zero-grin::before,
+.dice-altar .zero-grin::after {
+  content: "";
+  position: absolute;
+  top: -4px;
+  width: 6px;
+  height: 3px;
+  background: #ff6be6;
+  border-radius: 2px;
+}
+.dice-altar .zero-grin::before {
+  left: -5px;
+  rotate: -35deg;
+}
+.dice-altar .zero-grin::after {
+  right: -5px;
+  rotate: 35deg;
+}
+
+/* ---- Roll: 3D tumble + bounce, then slam down ----------------------------- */
+.dice-altar .die.large.rolling {
+  animation: crystalTumble 450ms cubic-bezier(0.3, 0.6, 0.4, 1) infinite;
+}
+.dice-altar .die.large.rolling:last-child {
+  animation-name: crystalTumbleAlt;
+  animation-delay: -90ms;
+}
+.dice-altar.has-landed:not(.is-rolling) .die.large {
+  animation: crystalSlam 380ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+}
+.dice-altar.has-landed:not(.is-rolling) .die.large:last-child {
+  animation-delay: 40ms;
+}
+
+/* Stardust spraying from the circle while rolling. */
+.dice-altar .altar-stardust i {
+  position: absolute;
+  left: 50%;
+  top: 47%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff6c4;
+  box-shadow: 0 0 8px #c9a2ff, 0 0 3px #fff;
+  rotate: var(--dust-a);
+  animation: stardust 450ms ease-out var(--dust-d) infinite;
+}
+.dice-altar .altar-stardust i:nth-child(3n) {
+  background: #d7b8ff;
+  width: 4px;
+  height: 4px;
+}
+
+/* ---- Quality auras --------------------------------------------------------- */
+.dice-altar .altar-aura {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Weak (0–5): grey-purple smoke, 噗嘶～ */
+.dice-altar.aura-weak .altar-ring {
+  border-color: rgba(170, 160, 185, 0.35);
+  box-shadow: 0 0 10px rgba(120, 110, 140, 0.3);
+}
+.single-screen .shrine-dice-result-zone .dice-altar.aura-weak .die.large,
+.dice-altar.aura-weak .die.large {
+  filter: saturate(0.6) brightness(0.85);
+}
+.dice-altar.aura-weak .altar-aura::before,
+.dice-altar.aura-weak .altar-aura::after {
+  content: "";
+  position: absolute;
+  top: 47%;
+  width: calc(var(--die) * 1.3);
+  height: calc(var(--die) * 1.1);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(185, 170, 205, 0.55), rgba(110, 80, 150, 0.25) 50%, transparent 70%);
+  filter: blur(4px);
+  animation: smokePuff 1100ms ease-out both;
+}
+.dice-altar.aura-weak .altar-aura::before {
+  left: calc(50% - var(--slot-gap) / 2 - var(--die) * 1.15);
+}
+.dice-altar.aura-weak .altar-aura::after {
+  left: calc(50% + var(--slot-gap) / 2 - var(--die) * 0.15);
+  animation-delay: 90ms;
+}
+.dice-altar .aura-puff {
+  position: absolute;
+  left: 50%;
+  top: 22%;
+  translate: -50% 0;
+  color: #cfc4dd;
+  font: 900 clamp(14px, 9cqmin, 22px) / 1 "Noto Sans TC", sans-serif;
+  -webkit-text-stroke: 3px #2a1d38;
+  paint-order: stroke;
+  white-space: nowrap;
+  animation: puffText 1100ms ease-out both;
+}
+
+/* Normal (6–10): steady sky-blue circle. */
+.dice-altar.aura-normal .altar-ring {
+  border: 3px solid #7fdcff;
+  box-shadow: 0 0 16px #48c6ff, 0 0 36px rgba(72, 198, 255, 0.45), inset 0 0 20px rgba(72, 198, 255, 0.4);
+  animation: ringPulse 1600ms ease-in-out infinite;
+}
+
+/* Strong (11–12): gold lightning, a light pillar and orbiting stars. */
+.dice-altar.aura-strong .altar-ring {
+  border: 3px solid #ffd84a;
+  box-shadow: 0 0 20px #ffcf3a, 0 0 46px rgba(255, 196, 40, 0.6), inset 0 0 24px rgba(255, 216, 74, 0.5);
+  animation: ringPulse 900ms ease-in-out infinite;
+}
+.dice-altar.aura-strong .altar-art {
+  filter: saturate(1.2) brightness(1.15);
+}
+.dice-altar .aura-pillar {
+  position: absolute;
+  left: 50%;
+  top: -10%;
+  bottom: 30%;
+  width: calc(var(--slot-gap) + var(--die) * 2.4);
+  translate: -50% 0;
+  z-index: -1;
+  background: linear-gradient(to top, rgba(255, 220, 110, 0.75), rgba(255, 236, 170, 0.25) 60%, transparent);
+  filter: blur(6px);
+  mix-blend-mode: screen;
+  animation: pillarRise 700ms ease-out both;
+}
+.dice-altar .aura-bolt {
+  position: absolute;
+  top: 4%;
+  width: 22px;
+  height: 46%;
+  background: linear-gradient(#fffbe0, #ffd23a);
+  clip-path: polygon(55% 0, 20% 48%, 48% 48%, 25% 100%, 82% 40%, 54% 40%, 80% 0);
+  filter: drop-shadow(0 0 6px #ffcf3a) drop-shadow(0 0 12px #ffae00);
+  animation: boltFlash 650ms steps(1, end) both;
+}
+.dice-altar .aura-bolt-1 {
+  left: 12%;
+  rotate: -12deg;
+}
+.dice-altar .aura-bolt-2 {
+  right: 12%;
+  rotate: 14deg;
+  animation-delay: 120ms;
+}
+.dice-altar .aura-star {
+  position: absolute;
+  left: 50%;
+  top: 47%;
+  width: 14px;
+  height: 14px;
+  margin: -7px;
+  background: #fff3a8;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  filter: drop-shadow(0 0 5px #ffd84a);
+  animation: starOrbit 2400ms linear infinite;
+  animation-delay: calc(var(--dust-a) / 360deg * -2400ms);
+}
+
+/* ---- Keyframes ------------------------------------------------------------- */
+@keyframes crystalTumble {
+  0% { transform: perspective(320px) translateY(0) rotateX(0) rotateY(0) rotateZ(0) scale(1); }
+  30% { transform: perspective(320px) translateY(-34%) rotateX(160deg) rotateY(80deg) rotateZ(-20deg) scale(1.16); }
+  60% { transform: perspective(320px) translateY(-8%) rotateX(260deg) rotateY(200deg) rotateZ(14deg) scale(0.94); }
+  80% { transform: perspective(320px) translateY(-16%) rotateX(320deg) rotateY(300deg) rotateZ(-6deg) scale(1.06); }
+  100% { transform: perspective(320px) translateY(0) rotateX(360deg) rotateY(360deg) rotateZ(0) scale(1); }
+}
+@keyframes crystalTumbleAlt {
+  0% { transform: perspective(320px) translateY(0) rotateX(0) rotateY(0) rotateZ(0) scale(1); }
+  35% { transform: perspective(320px) translateY(-28%) rotateX(-140deg) rotateY(-110deg) rotateZ(24deg) scale(1.14); }
+  65% { transform: perspective(320px) translateY(-6%) rotateX(-250deg) rotateY(-210deg) rotateZ(-10deg) scale(0.95); }
+  100% { transform: perspective(320px) translateY(0) rotateX(-360deg) rotateY(-360deg) rotateZ(0) scale(1); }
+}
+@keyframes crystalSlam {
+  0% { transform: translateY(-42%) scale(1.28) rotate(-8deg); }
+  55% { transform: translateY(4%) scale(1.12, 0.84) rotate(0); }
+  75% { transform: translateY(-5%) scale(0.96, 1.04); }
+  100% { transform: none; }
+}
+@keyframes altarShake {
+  0%, 100% { translate: 0 0; }
+  20% { translate: -4px 2px; }
+  40% { translate: 4px -2px; }
+  60% { translate: -2px 1px; }
+  80% { translate: 2px 0; }
+}
+@keyframes stardust {
+  0% { transform: translateX(0) scale(1.2); opacity: 1; }
+  100% { transform: translateX(min(42cqw, 120px)) scale(0.2); opacity: 0; }
+}
+@keyframes smokePuff {
+  0% { transform: translateY(-40%) scale(0.4); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateY(-110%) scale(1.5); opacity: 0; }
+}
+@keyframes puffText {
+  0% { transform: translateY(10px) scale(0.7); opacity: 0; }
+  25% { transform: translateY(0) scale(1.05); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translateY(-14px) scale(1); opacity: 0; }
+}
+@keyframes ringPulse {
+  0%, 100% { opacity: 0.85; scale: 1; }
+  50% { opacity: 1; scale: 1.03; }
+}
+@keyframes pillarRise {
+  0% { transform: scaleY(0); transform-origin: bottom; opacity: 0; }
+  40% { opacity: 1; }
+  100% { transform: scaleY(1); transform-origin: bottom; opacity: 0.85; }
+}
+@keyframes boltFlash {
+  0% { opacity: 0; }
+  10% { opacity: 1; }
+  30% { opacity: 0.2; }
+  45% { opacity: 1; }
+  70% { opacity: 0.6; }
+  100% { opacity: 0; }
+}
+@keyframes starOrbit {
+  0% { transform: rotate(0deg) translateX(calc(var(--slot-gap) / 2 + var(--die) * 1.05)) rotate(0deg) scale(0.8); }
+  50% { transform: rotate(180deg) translateX(calc(var(--slot-gap) / 2 + var(--die) * 1.05)) rotate(-180deg) scale(1.15); }
+  100% { transform: rotate(360deg) translateX(calc(var(--slot-gap) / 2 + var(--die) * 1.05)) rotate(-360deg) scale(0.8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dice-altar *,
+  .dice-altar .altar-art {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+/* ---- Fit into the one-screen shrine workbench ------------------------------ */
+.single-screen .shrine-dice-result-zone:has(.dice-altar) {
+  flex-basis: 38%;
+  align-items: stretch;
+  overflow: hidden;
+  padding: 0;
+}
+.single-screen .shrine-dice-result-zone .dice-result.dice-altar-mode {
+  position: relative;
+  padding: 0;
+  gap: 0;
+}
+.dice-result.dice-altar-mode .result-total {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  z-index: 3;
+  translate: -50% 0;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: rgba(20, 10, 34, 0.82);
+  border: 1px solid rgba(200, 160, 255, 0.4);
+  white-space: nowrap;
+}
+.dice-result.dice-altar-mode .dice-anomaly {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  z-index: 3;
+  translate: -50% 0;
+}

@@ -418,8 +418,8 @@ function bloodCheat(source, currentIndex, hp, rng) {
   return {
     rolls: source,
     message: divine
-      ? `血祭改命：燃燒 ${BLOOD_CHEAT.hpCost} HP，第 ${index + 1} 次改寫為 6+6=12！神明偏愛降臨。`
-      : `血祭改命：燃燒 ${BLOOD_CHEAT.hpCost} HP，第 ${index + 1} 次改寫為 ${dice[0]}+${dice[1]}=11，強效 ×1.5。`,
+      ? `灌鉛魔骰發動：獻祭 ${BLOOD_CHEAT.hpCost} HP，第 ${index + 1} 次改寫為 6+6=12！神明偏愛降臨。`
+      : `灌鉛魔骰發動：獻祭 ${BLOOD_CHEAT.hpCost} HP，第 ${index + 1} 次改寫為 ${dice[0]}+${dice[1]}=11，強效 ×1.5。`,
     used: true,
     hpCost: BLOOD_CHEAT.hpCost,
     modifiedIndex: index,

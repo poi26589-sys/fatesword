@@ -102,6 +102,8 @@ import {
 } from "../systems/shrinePity.js";
 import ComicImpact, { emitComicImpact } from "../components/game/ComicImpact";
 import PrologueComic from "../components/game/PrologueComic";
+
+const PROLOGUE_SEEN_KEY = "fatesword.prologueSeen";
 import EndingComic from "../components/game/EndingComic";
 import { CLASS_QUIPS } from "../data/story.js";
 import { ROAD_EVENTS_BY_ID, type RoadEvent } from "../data/roadEvents.js";
@@ -227,7 +229,15 @@ const FUSION_NAMES = [
 export default function Home() {
   const [selected, setSelected] = useState("swordsman");
   const [mode, setMode] = useState<"selection" | "adventure">("selection");
-  const [prologue, setPrologue] = useState(true);
+  // The prologue plays on a first visit only; after it is finished or skipped
+  // once, reloads go straight to the title (it can be replayed from there).
+  const [prologue, setPrologue] = useState(() => {
+    try {
+      return globalThis.localStorage?.getItem(PROLOGUE_SEEN_KEY) !== "1";
+    } catch {
+      return true;
+    }
+  });
   const [hoveredClass, setHoveredClass] = useState<string | null>(null);
   const [quipClass, setQuipClass] = useState<string | null>(null);
   const [heroRoll, setHeroRoll] = useState(() => ({
@@ -1166,6 +1176,19 @@ export default function Home() {
               💰 立即召喚旅行商人
             </button>
             <button onClick={() => setGold(g => g + 100)}>金幣 +100</button>
+            <button
+              data-testid="dev-add-blood-die"
+              onClick={() => {
+                setPlayer((p: any) => (p ? { ...p, items: addItem(p.items, "bloodDie") } : p));
+                if (playerRef.current)
+                  playerRef.current = {
+                    ...playerRef.current,
+                    items: addItem(playerRef.current.items, "bloodDie"),
+                  };
+              }}
+            >
+              🩸 +1 黑市灌鉛骰
+            </button>
           </div>
           <label>結局</label>
           <div className="dev-buttons">
@@ -1862,7 +1885,14 @@ export default function Home() {
       )}
       {prologue && mode === "selection" && (
         <PrologueComic
-          onFinish={() => setPrologue(false)}
+          onFinish={() => {
+            setPrologue(false);
+            try {
+              globalThis.localStorage?.setItem(PROLOGUE_SEEN_KEY, "1");
+            } catch {
+              /* private mode: just show it again next time */
+            }
+          }}
           muted={muted}
           onToggleMute={toggleMute}
         />

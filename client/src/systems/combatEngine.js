@@ -5,6 +5,7 @@ import {
   GROWTH_FIELDS,
   rerollKeepingGrowth,
   stackSkill,
+  stackValue,
   stackedDefinition,
   withPower,
 } from "./skillStacking.js";
@@ -34,8 +35,8 @@ const ENEMY_NODES = [
     {
       id: "kingguard",
       name: "魔王城最後守衛",
-      hp: 86,
-      attack: 10,
+      hp: 150,
+      attack: 12,
       type: "undead",
     },
   ],
@@ -257,6 +258,12 @@ export function useSkill(state, skillId, targetId, forced) {
   if (!isFusion && skillId !== "basic" && entryIndex >= 0) {
     next.player.skills[entryIndex] = actionSkill;
   }
+  if (isFusion) {
+    actionSkill = {
+      ...actionSkill,
+      permanentMultiplier: Number(fusion.permanentMultiplier) || 1,
+    };
+  }
 
   const actionDefinition = isFusion
     ? { ...fusion, baseId: fusion.baseId ?? fusion.id }
@@ -475,6 +482,34 @@ function resolveFusionForUse(player, id) {
   );
 }
 
+/**
+ * How much stronger a fusion hits than its base numbers: the average growth of
+ * the material cards it was built from (level stacks, goddess naps, quality).
+ * Without it a fusion stays at its Lv.1 damage while its own ingredients keep
+ * growing, and the "ultimate" ends up the weakest card on the bar.
+ */
+export function fusionPower(player, definition) {
+  const growthOf = id => {
+    const entry = player?.skills?.find(e => e.id === id && !e.locked);
+    if (!entry) return null;
+    const def = SKILLS[id];
+    const base = Number(def?.damage) || 0;
+    if (base > 0) return stackValue(entry) / base;
+    const level = Math.max(1, Number(entry.level) || 1);
+    return (Number(entry.multiplier) || 1) * (1 + 0.25 * (level - 1));
+  };
+  const ratios = (definition?.materials ?? [])
+    .map(material => {
+      const ids = Array.isArray(material) ? material.flat() : [material];
+      const owned = ids.map(growthOf).filter(r => r != null);
+      return owned.length ? Math.max(...owned) : null;
+    })
+    .filter(r => r != null && Number.isFinite(r));
+  if (!ratios.length) return 1;
+  const avg = ratios.reduce((a, b) => a + b, 0) / ratios.length;
+  return Math.max(1, Math.round(avg * 100) / 100);
+}
+
 function fusionView(definition, player, overrides = {}) {
   const baseId = definition.id;
   return {
@@ -483,6 +518,7 @@ function fusionView(definition, player, overrides = {}) {
     baseId,
     available: true,
     cooldownLeft: player.fusionCooldowns?.[baseId] ?? 0,
+    permanentMultiplier: fusionPower(player, definition),
     materials: definition.materials.map(material =>
       Array.isArray(material) ? [...material] : material
     ),

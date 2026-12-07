@@ -113,7 +113,7 @@ export const CLASS_QUIPS = Object.freeze({
  * ordinary man and finally gets together with the uncle king. Two comic acts,
  * then a result card (EndingComic renders act 3 itself).
  */
-export const ENDING_TITLE = "真結局（測試版）：打散魔力只為與你相愛 💍";
+export const ENDING_TITLE = "真結局：打散魔力只為與你相愛 💍";
 export const ENDING_ACTS = Object.freeze([
   {
     id: "dispel",
@@ -124,7 +124,7 @@ export const ENDING_ACTS = Object.freeze([
       {
         narration: "最後一擊落下，猛男魔王體內暴走百年的魔力被打得四散——",
         sfx: "嘭!!\n（魔力解除!!）",
-        cast: "demon",
+        cast: "purify",
         voice: "narrator",
         focus: "right",
       },

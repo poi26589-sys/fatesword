@@ -14,6 +14,8 @@ export type SfxKind =
   | "hover"
   | "click"
   | "dice"
+  | "thud"
+  | "gulp"
   | "gold"
   | "heartbeat"
   | "flyer"

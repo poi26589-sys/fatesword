@@ -51,15 +51,22 @@ export function refreshShop(shop, gold, rng = Math.random) {
 export function canBuy(shop, itemId, gold) {
   const item = MERCHANT_ITEMS_BY_ID[itemId];
   return Boolean(
-    item && shop.shelf.includes(itemId) && !shop.sold.includes(itemId) && gold >= item.price
+    item &&
+      shop.shelf.includes(itemId) &&
+      (item.repeatable || !shop.sold.includes(itemId)) &&
+      gold >= item.price
   );
 }
 
-/** Pay and mark sold. Returns { shop, gold, item } or null when not allowed. */
+/**
+ * Pay and mark sold. Returns { shop, gold, item } or null when not allowed.
+ * Repeatable goods (【黑市灌鉛魔骰】) stay on the shelf so they can stack.
+ */
 export function buyItem(shop, itemId, gold) {
   if (!canBuy(shop, itemId, gold)) return null;
   const item = MERCHANT_ITEMS_BY_ID[itemId];
-  return { shop: { ...shop, sold: [...shop.sold, itemId] }, gold: gold - item.price, item };
+  const sold = item.repeatable ? shop.sold : [...shop.sold, itemId];
+  return { shop: { ...shop, sold }, gold: gold - item.price, item };
 }
 
 /** Held-item counts helpers (player.items). */

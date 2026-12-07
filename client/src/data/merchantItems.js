@@ -48,6 +48,17 @@ export const MERCHANT_ITEMS = Object.freeze([
     effect: "下一次祭壇或事件擲雙骰，強制擲出 11 或 12！",
   },
   {
+    id: "bloodDie",
+    name: "黑市灌鉛魔骰",
+    icon: "🩸",
+    price: 30,
+    kind: "stash",
+    stashKey: "bloodDie",
+    /** Stays on the shelf after a sale: buy as many as you can afford. */
+    repeatable: true,
+    effect: "只能在命運祭壇使用：啟動時獻祭 10 HP，強制本次雙骰擲出 11～12 點（強）！",
+  },
+  {
     id: "blindBox",
     name: "缺一角融合盲盒",
     icon: "🎁",

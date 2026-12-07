@@ -164,7 +164,7 @@ export default function MerchantShop({
         <section className="merchant-shelf" aria-label="黑市貨架">
           {shop.shelf.map(id => {
             const item = MERCHANT_ITEMS_BY_ID[id];
-            const sold = shop.sold.includes(id);
+            const sold = !item.repeatable && shop.sold.includes(id);
             const affordable = canBuy(shop, id, gold);
             return (
               <article

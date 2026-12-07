@@ -797,3 +797,38 @@
     animation: none;
   }
 }
+/* True-ending purify panel: the face is at the top of the art, so the
+   「嘭!!（魔力解除!!）」 SFX drops to the bottom instead of covering it. */
+.comic-panel:has([data-story-art="purify"]) .comic-sfx {
+  top: auto;
+  bottom: 7%;
+  right: 4%;
+}
+/* True-ending signing panel: 「刷刷!!」 sits by the quill (bottom-left),
+   leaving the two faces at the top clear. */
+.comic-panel:has([data-story-art="toss"]) .comic-sfx {
+  top: auto;
+  right: auto;
+  bottom: 7%;
+  left: 4%;
+}
+/* Prologue act 1 left: 「嘩啦!!」 goes to the shattered glass at bottom-right,
+   leaving the demon king's grin clear. */
+.comic-panel:has([data-story-art="demon"]) .comic-sfx {
+  top: auto;
+  bottom: 8%;
+  right: 4%;
+}
+/* Prologue act 2 right: 「拍!!」 sits over the slammed arm (left middle), so the
+   fake-crying princess's face on the right stays clear. */
+.comic-panel:has([data-story-art="scroll"]) .comic-sfx {
+  top: 46%;
+  right: auto;
+  left: 4%;
+}
+/* True-ending hug panel: both faces fill the top half of the picture, so the
+   caption and speech bubble drop to the bottom (over the arms) instead. */
+.comic-panel:has([data-story-art="hug"]) .comic-text {
+  top: auto;
+  bottom: clamp(6px, 1.4dvh, 12px);
+}

@@ -12,7 +12,7 @@ import {
   refreshShop,
   useItem,
 } from "./blackMarket.js";
-import { MERCHANT, MERCHANT_ITEMS, MERCHANT_ITEMS_BY_ID } from "../data/merchantItems.js";
+import { MERCHANT, MERCHANT_ITEMS, MERCHANT_ITEMS_BY_ID, STASH_BADGES } from "../data/merchantItems.js";
 import { makeSkill } from "./combatEngine.js";
 import { diceResult } from "./diceEngine.js";
 import { fusionHintsForCandidate } from "./fusionHints.js";
@@ -23,13 +23,14 @@ const seq = (...values) => {
 };
 
 describe("黑市哥布林・阿財", () => {
-  it("七種商品與價格符合企劃", () => {
+  it("八種商品與價格符合企劃", () => {
     const prices = Object.fromEntries(MERCHANT_ITEMS.map(i => [i.id, i.price]));
     expect(prices).toEqual({
       sleepPill: 65,
       copyScroll: 55,
       loadedDie: 45,
       blindBox: 50,
+      bloodDie: 30,
       flyer: 30,
       bananaPeel: 30,
       daifuku: 20,
@@ -99,5 +100,28 @@ describe("黑市哥布林・阿財", () => {
     const none = blindBoxSkill({ classId: "swordsman", skills: [] }, () => 0.3);
     expect(none.fusionName).toBeNull();
     expect(none.roll.quality).toBe("strong");
+  });
+});
+
+describe("黑市灌鉛魔骰 bloodDie", () => {
+  it("可重複購買、在背包堆疊，價格落在 25～35", () => {
+    const item = MERCHANT_ITEMS_BY_ID.bloodDie;
+    expect(item.price).toBeGreaterThanOrEqual(25);
+    expect(item.price).toBeLessThanOrEqual(35);
+    expect(item.effect).toContain("10 HP");
+    expect(STASH_BADGES.some(b => b.key === "bloodDie")).toBe(true);
+    let shop = { shelf: ["bloodDie", "flyer", "daifuku"], sold: [], refreshesLeft: 1 };
+    let gold = 100;
+    let items = {};
+    for (let i = 0; i < 3; i++) {
+      const sale = buyItem(shop, "bloodDie", gold);
+      expect(sale).not.toBeNull();
+      shop = sale.shop;
+      gold = sale.gold;
+      items = addItem(items, sale.item.stashKey);
+    }
+    expect(gold).toBe(100 - 3 * item.price);
+    expect(itemCount(items, "bloodDie")).toBe(3);
+    expect(canBuy(shop, "bloodDie", item.price - 1)).toBe(false);
   });
 });

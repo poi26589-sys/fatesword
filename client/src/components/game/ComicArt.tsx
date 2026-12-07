@@ -636,6 +636,7 @@ export function ContractToss() {
 
 export const SCENES = {
   demon: DemonBreakIn,
+  purify: DemonTurnsHuman, // fallback for the true-ending purify panel
   carry: PrincessCarry,
   princess: PrincessFakeCry,
   scroll: ContractSlam,

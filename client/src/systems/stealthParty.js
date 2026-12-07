@@ -21,6 +21,8 @@ export const PARTY = Object.freeze({
   /** % per second while hidden. */
   stressFall: 11,
   playerSpeed: 34,
+  /** Keyboard walking speed (arrows / WASD), a touch quicker for dodging. */
+  keySpeed: 40,
   npcSpeed: 7,
   pickupRadius: 8,
   doorRadius: 9,
@@ -268,4 +270,78 @@ export function conePath(npc, length, halfAngle = PARTY.coneHalfAngle) {
   const p2 = { x: npc.x + Math.cos(b) * length, y: npc.y + Math.sin(b) * length };
   const f = n => n.toFixed(2);
   return `M${f(npc.x)} ${f(npc.y)} L${f(p1.x)} ${f(p1.y)} A${f(length)} ${f(length)} 0 0 1 ${f(p2.x)} ${f(p2.y)} Z`;
+}
+
+/**
+ * Keyboard controls: arrows + WASD by physical key (`event.code`), so Caps
+ * Lock, Shift or a non-English layout never break movement.
+ */
+export const MOVE_KEYS = Object.freeze({
+  ArrowUp: { x: 0, y: -1 },
+  KeyW: { x: 0, y: -1 },
+  ArrowDown: { x: 0, y: 1 },
+  KeyS: { x: 0, y: 1 },
+  ArrowLeft: { x: -1, y: 0 },
+  KeyA: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
+  KeyD: { x: 1, y: 0 },
+});
+
+/** Physical key code for a keyboard event (falls back to `key` for old browsers). */
+export function moveCode(event) {
+  if (event.code && MOVE_KEYS[event.code]) return event.code;
+  const k = String(event.key || "").toLowerCase();
+  const byKey = { w: "KeyW", a: "KeyA", s: "KeyS", d: "KeyD" }[k];
+  return byKey || (MOVE_KEYS[event.key] ? event.key : null);
+}
+
+/** Sum the held keys into one direction; opposite keys cancel out. */
+export function keyDirection(held) {
+  let x = 0;
+  let y = 0;
+  for (const code of held) {
+    const d = MOVE_KEYS[code];
+    if (!d) continue;
+    x += d.x;
+    y += d.y;
+  }
+  return { x: Math.sign(x), y: Math.sign(y) };
+}
+
+/**
+ * Move the assassin directly by a keyboard direction for `dt` seconds.
+ * Diagonals are normalised (same speed as straight), each axis is clamped on
+ * its own so the assassin slides along walls instead of sticking in corners,
+ * and any pointer target is dropped so keys take over instantly.
+ */
+export function moveBy(state, dir, dt) {
+  const len = Math.hypot(dir.x, dir.y);
+  if (!len || state.status !== "playing") return state;
+  const step = (PARTY.keySpeed * dt) / len;
+  return {
+    ...state,
+    target: null,
+    player: {
+      x: clamp(state.player.x + dir.x * step, 3, ARENA.w - 3),
+      y: clamp(state.player.y + dir.y * step, 3, ARENA.h - 3),
+    },
+  };
+}
+
+/**
+ * Where Space throws the flyer when the mouse is not being used: just past the
+ * nearest 大 E 人 on the far side from the assassin, so the crowd is pulled
+ * away from you instead of onto your path.
+ */
+export function flyerSpotFor(state) {
+  const p = state.player;
+  const npcs = state.npcs.filter(n => !n.lured);
+  const pool = npcs.length ? npcs : state.npcs;
+  if (!pool.length) return { x: ARENA.w / 2, y: ARENA.h / 2 };
+  const near = pool.reduce((a, b) => (dist(a, p) <= dist(b, p) ? a : b));
+  const d = dist(near, p) || 1;
+  return {
+    x: clamp(near.x + ((near.x - p.x) / d) * 22, 6, ARENA.w - 6),
+    y: clamp(near.y + ((near.y - p.y) / d) * 22, 6, ARENA.h - 6),
+  };
 }

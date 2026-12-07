@@ -291,12 +291,25 @@ const SFX = {
     tone(ac, { freq: 62, slideTo: 44, type: "sine", dur: 0.13, gain: 0.32 });
     tone(ac, { freq: 56, slideTo: 40, type: "sine", at: 0.17, dur: 0.12, gain: 0.22 });
   },
+  /** Spotted by a 社牛 at the party: a nervous rising "!?" gulp. */
+  gulp(ac) {
+    tone(ac, { freq: 520, slideTo: 980, type: "square", dur: 0.09, gain: 0.05 });
+    tone(ac, { freq: 1180, type: "triangle", at: 0.1, dur: 0.07, gain: 0.05 });
+    tone(ac, { freq: 300, slideTo: 180, type: "sine", at: 0.05, dur: 0.12, gain: 0.08 });
+  },
   /** Flyers thrown: a paper whoosh and a cheesy "ding-dong" ad jingle. */
   flyer(ac) {
     burst(ac, { dur: 0.25, gain: 0.12, freq: 1400, sweepTo: 5200, q: 0.7 });
     [784, 659.25].forEach((freq, i) =>
       tone(ac, { freq, type: "triangle", at: 0.2 + i * 0.16, dur: 0.24, gain: 0.06 })
     );
+  },
+  /** 咚！Crystal dice slamming onto the shrine's magic circle: low thump + clack. */
+  thud(ac) {
+    tone(ac, { freq: 150, type: "sine", dur: 0.22, gain: 0.22, slideTo: 48 });
+    burst(ac, { dur: 0.06, gain: 0.2, freq: 900, q: 0.8, filter: "lowpass" });
+    burst(ac, { at: 0.012, dur: 0.03, gain: 0.12, freq: 3600, q: 5 });
+    burst(ac, { at: 0.07, dur: 0.025, gain: 0.07, freq: 4200, q: 6 });
   },
   /** Priest trial, last 5 s: a sharp clock "tick-tock". */
   tick(ac) {
@@ -312,7 +325,7 @@ const SFX = {
   },
 };
 
-/** Play a named effect: hover, click, dice, gold, fail, impact, hit, win, heartbeat, flyer, tick. */
+/** Play a named effect: hover, click, dice, thud, gulp, gold, fail, impact, hit, win, heartbeat, flyer, tick. */
 export function playSfx(kind) {
   const ac = live();
   if (!ac || !SFX[kind]) return;
