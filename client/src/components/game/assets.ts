@@ -32,15 +32,19 @@ export function portraitFor(player: {
  * A missing file (e.g. ending-human-couple not added yet) falls back to the
  * hand-drawn SVG scene.
  */
+/** True-ending illustration (kept as the PNG the artist supplied). */
+export const ENDING_COUPLE = image("story/ending-human-couple.png");
+
 export const STORY_ART: Record<string, { src: string; position: string; alt: string }> = {
   demon: { src: image("story/intro-1-kidnap.webp"), position: "34% 20%", alt: "猛男魔王破窗而入" },
   carry: { src: image("story/intro-1-kidnap.webp"), position: "55% 30%", alt: "魔王公主抱起哭哭的美男子國王" },
   princess: { src: image("story/intro-2-princess.webp"), position: "62% 18%", alt: "公主用蕾絲手帕擦假眼淚" },
   scroll: { src: image("story/intro-2-princess.webp"), position: "40% 85%", alt: "公主把王位放棄契約書拍在桌上" },
   goddess: { src: image("story/goddess-smug.webp"), position: "50% 25%", alt: "腹黑機率女神托腮擲骰偷笑" },
-  human: { src: image("story/ending-human-couple.webp"), position: "50% 25%", alt: "變回人類的前魔王" },
-  hug: { src: image("story/ending-human-couple.webp"), position: "50% 30%", alt: "前魔王與美男子國王相擁" },
-  toss: { src: image("story/ending-human-couple.webp"), position: "50% 40%", alt: "國王簽下切結書甩給冒險者" },
+  // True ending (魔王城) — one 16:9 picture, each panel frames a different part.
+  human: { src: ENDING_COUPLE, position: "22% 0%", alt: "變回人類的前魔王爽朗大笑" },
+  hug: { src: ENDING_COUPLE, position: "34% 0%", alt: "前魔王緊緊抱住哭著笑的美男子國王" },
+  toss: { src: ENDING_COUPLE, position: "76% 30%", alt: "戴著王冠的美男子國王幸福落淚" },
 };
 /** The smug goddess picture used by the goddess-nap pop-in and the lake. */
 export const GODDESS_SMUG = image("story/goddess-smug.webp");
