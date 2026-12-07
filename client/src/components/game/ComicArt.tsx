@@ -645,5 +645,6 @@ export const SCENES = {
   human: DemonTurnsHuman,
   hug: KingHug,
   toss: ContractToss,
+  coronation: PrincessFakeCry, // fallback for the true-ending coronation panel
 } as const;
 export type SceneId = keyof typeof SCENES;

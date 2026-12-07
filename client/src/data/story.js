@@ -113,6 +113,17 @@ export const CLASS_QUIPS = Object.freeze({
  * ordinary man and finally gets together with the uncle king. Two comic acts,
  * then a result card (EndingComic renders act 3 itself).
  */
+/** True ending 3/3, left of the result card: the princess crowns herself (sort of). */
+export const ENDING_CORONATION = Object.freeze({
+  narration: "三天後，王都大教堂。御姐公主手握簽好名的《王位放棄契約書》，在全體大臣的感動淚水中加冕登基——一切都在計畫之中。",
+  cast: "coronation",
+  voice: "princess",
+  focus: "right",
+  speaker: "女王陛下",
+  emote: "👑",
+  line: "哎呀～父王既然如此『不幸』被魔王擄走並自願簽下切結書，本宮只好忍痛繼承大統了呢，呵呵呵～",
+});
+
 export const ENDING_TITLE = "真結局：打散魔力只為與你相愛 💍";
 export const ENDING_ACTS = Object.freeze([
   {

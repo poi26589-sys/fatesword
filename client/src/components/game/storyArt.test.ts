@@ -26,3 +26,12 @@ describe("劇情插畫分鏡", () => {
     }
   });
 });
+
+describe("真結局第三幕：御姐公主登基", () => {
+  it("左格是加冕插畫與女王台詞，有 SVG 備援", async () => {
+    const { ENDING_CORONATION } = await import("../../data/story.js");
+    expect(src(ENDING_CORONATION.cast)).toContain("story/ending-3-coronation.png");
+    expect(SCENES).toHaveProperty(ENDING_CORONATION.cast as string);
+    expect(ENDING_CORONATION.line).toContain("本宮只好忍痛繼承大統了呢");
+  });
+});

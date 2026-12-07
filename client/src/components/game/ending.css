@@ -239,3 +239,38 @@
   gap: 8px;
   flex-wrap: wrap;
 }
+
+/* ---- Act 3: coronation panel (left) + result card (right) ---- */
+.ending-final {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: clamp(8px, 2vw, 18px);
+  min-height: 0;
+}
+.ending-final .ending-coronation {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+.ending-final .ending-card-wrap {
+  min-height: 0;
+}
+.ending-final .ending-card {
+  width: 100%;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.ending-final .ending-stats {
+  grid-template-columns: minmax(0, 1fr);
+}
+/* The queen's face and crown fill the top: caption + speech drop to the gown. */
+.comic-panel:has([data-story-art="coronation"]) .comic-text {
+  top: auto;
+  bottom: clamp(6px, 1.4dvh, 12px);
+}
+@media (max-width: 640px) {
+  .ending-final {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  }
+}

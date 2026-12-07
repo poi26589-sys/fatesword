@@ -8,7 +8,9 @@ export type PrologueCast =
   | "party"
   | "human"
   | "hug"
-  | "toss";
+  | "toss"
+  | "purify"
+  | "coronation";
 
 export interface ProloguePanel {
   narration?: string;
@@ -43,3 +45,5 @@ export const CLASS_QUIPS: Readonly<Record<string, ClassQuip>>;
 
 export const ENDING_TITLE: string;
 export const ENDING_ACTS: readonly PrologueAct[];
+/** True ending 3/3: the coronation panel beside the result card. */
+export const ENDING_CORONATION: ProloguePanel;

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { ChevronRight, Coins, Heart, RotateCcw, X } from "lucide-react";
-import { ENDING_ACTS, ENDING_TITLE } from "../../data/story.js";
+import { ENDING_ACTS, ENDING_CORONATION, ENDING_TITLE } from "../../data/story.js";
 import { CLASSES, SKILLS } from "../../data/skills.js";
 import { playSfx } from "../../systems/soundEngine.js";
 import { ASSETS } from "./assets";
@@ -111,6 +111,12 @@ export default function EndingComic({
 }) {
   const [cursor, setCursor] = useState<Cursor>(() => start(0));
   const [shaking, setShaking] = useState(0);
+  // Act 3 coronation panel types out on its own beside the result card.
+  const [coro, setCoro] = useState<Cursor>(() => start(ENDING_ACTS.length));
+  const onCoroTyped = useCallback(
+    (index: number) => setCoro(c => (c.doneTo < index ? { ...c, doneTo: index } : c)),
+    []
+  );
   const onCard = cursor.act >= ENDING_ACTS.length;
   const act = ENDING_ACTS[Math.min(cursor.act, ENDING_ACTS.length - 1)];
   const lastPanel = act.panels.length - 1;
@@ -167,7 +173,7 @@ export default function EndingComic({
   }, [onCard, nextAct, completeLine, allTyped]);
 
   const actLabel = onCard ? "第三幕" : act.act;
-  const title = onCard ? "完美（？）結局結算卡" : act.title;
+  const title = onCard ? "御姐女王登基大典・完美（？）結局" : act.title;
   return (
     <section
       className={`prologue-stage ending-stage scene-${onCard ? "ending" : act.scene} ${shaking ? "fx-shake" : ""}`}
@@ -175,7 +181,9 @@ export default function EndingComic({
       data-ending-step={cursor.act}
       aria-label={`結局漫畫：${actLabel}・${title}`}
       onClick={event => {
-        if (!onCard && !(event.target as Element).closest("button")) completeLine();
+        if ((event.target as Element).closest("button")) return;
+        if (onCard) setCoro(c => ({ ...c, instantTo: 0 }));
+        else completeLine();
       }}
     >
       {shaking > 0 && <span className="fx-flash ending-flash" key={shaking} aria-hidden="true" />}
@@ -200,14 +208,19 @@ export default function EndingComic({
         )}
       </header>
       {onCard ? (
-        <div className="ending-card-wrap">
-          <EndingCard
-            player={player}
-            gold={gold}
-            fusions={fusions}
-            onReplay={onReplay}
-            onClose={onClose}
-          />
+        <div className="ending-final">
+          <div className="prologue-panels ending-coronation">
+            <Panel panel={ENDING_CORONATION} index={0} cursor={coro} onTyped={onCoroTyped} />
+          </div>
+          <div className="ending-card-wrap">
+            <EndingCard
+              player={player}
+              gold={gold}
+              fusions={fusions}
+              onReplay={onReplay}
+              onClose={onClose}
+            />
+          </div>
         </div>
       ) : (
         <div className="prologue-panels" key={act.id}>

@@ -50,6 +50,8 @@ export const STORY_ART: Record<string, { src: string; position: string; alt: str
   human: { src: ENDING_COUPLE, position: "22% 0%", alt: "變回人類的前魔王爽朗大笑" },
   hug: { src: ENDING_COUPLE, position: "59% 0%", alt: "前魔王緊緊抱住哭著笑的美男子國王" },
   // True ending 第二幕右格：窩在前魔王懷裡、羽毛筆刷刷簽下王位放棄契約書
+  // True ending 第三幕左格：御姐公主拿著簽好的契約書加冕登基
+  coronation: { src: image("story/ending-3-coronation.png"), position: "42% 0%", alt: "御姐公主手持簽好的王位放棄契約書，頭戴王冠露出計畫通的女王微笑" },
   toss: { src: image("story/ending-2b-sign.png"), position: "50% 0%", alt: "美男子國王窩在前魔王懷裡，用羽毛筆簽下王位放棄契約書" },
 };
 /** The smug goddess picture used by the goddess-nap pop-in and the lake. */
