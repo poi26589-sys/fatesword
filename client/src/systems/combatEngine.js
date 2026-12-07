@@ -1,7 +1,13 @@
 import { CLASSES, CLASSES_BY_ID, FUSIONS, SKILLS } from "../data/skills.js";
 import { ANOMALY_RULES, ANOMALIES } from "../data/anomalies.js";
 import { diceResult, rollDice } from "./diceEngine.js";
-import { stackedDefinition } from "./skillStacking.js";
+import {
+  GROWTH_FIELDS,
+  rerollKeepingGrowth,
+  stackSkill,
+  stackedDefinition,
+  withPower,
+} from "./skillStacking.js";
 
 const BASIC_ATTACK = Object.freeze({
   id: "basic",
@@ -369,7 +375,8 @@ export function corruptPriest(player, rolls = []) {
   next.pendingSkills = [];
   for (const gift of darkSkills) {
     const index = next.skills.findIndex(entry => entry.id === gift.id);
-    if (index >= 0) next.skills[index] = gift;
+    // Already carrying this dark card (maybe Lv.3): stack, never reset it.
+    if (index >= 0) next.skills[index] = stackSkill(next.skills[index], gift).skill;
     else if (next.skills.length < 4) next.skills.push(gift);
     else next.pendingSkills.push(gift);
   }
@@ -406,10 +413,11 @@ function skillFromInput(spec) {
     const roll = spec.roll ?? spec;
     const entry = makeSkill(spec.id, roll, spec.permanentMultiplier ?? 1);
     const stacked = {};
-    // Stacked copies keep their level and bonus (skillStacking.js).
-    for (const key of ["level", "bonusFlat", "napMultiplier"])
+    // Stacked copies keep every growth field (skillStacking.js GROWTH_FIELDS).
+    for (const key of GROWTH_FIELDS)
       if (spec[key] != null) stacked[key] = spec[key];
-    return { ...entry, ...stacked, locked: Boolean(spec.locked) };
+    if (spec.displayName) stacked.displayName = spec.displayName;
+    return withPower({ ...entry, ...stacked, locked: Boolean(spec.locked) });
   }
   throw new Error("A starting skill must be a skill id or skill entry");
 }
@@ -1370,28 +1378,31 @@ function tickPlayerStatuses(state) {
   }
 }
 
+/** Status ticks deal whole points (no 2.0999999 in the log). */
+const tickDamage = value => Math.max(1, Math.round(Number(value) || 0));
+
 function addBurn(enemy, damage, duration) {
-  enemy.statuses.burn = { damage, remaining: duration };
+  enemy.statuses.burn = { damage: tickDamage(damage), remaining: duration };
 }
 
 function addPoison(enemy, stacks, damage) {
   const current = enemy.statuses.poison;
   enemy.statuses.poison = {
     stacks: (current?.stacks ?? 0) + stacks,
-    damage,
+    damage: tickDamage(damage),
     remaining: Math.max(current?.remaining ?? 0, 3),
   };
 }
 
 function addPlayerBurn(player, damage, duration) {
-  player.statuses.burn = { damage, remaining: duration };
+  player.statuses.burn = { damage: tickDamage(damage), remaining: duration };
 }
 
 function addPlayerPoison(player, stacks, damage) {
   const current = player.statuses.poison;
   player.statuses.poison = {
     stacks: (current?.stacks ?? 0) + stacks,
-    damage,
+    damage: tickDamage(damage),
     remaining: Math.max(current?.remaining ?? 0, 3),
   };
 }
@@ -1559,9 +1570,10 @@ function findTarget(state, targetId) {
 }
 
 function refreshSkillDice(player) {
+  // 只升不降: the shuffle can improve a card's frame but never lower it, and
+  // level / stacked bonus / goddess marks always survive.
   player.skills = player.skills.map(entry => ({
-    ...entry,
-    ...rollDice(),
+    ...rerollKeepingGrowth(entry, rollDice()),
     cooldownLeft: entry.cooldownLeft ?? 0,
   }));
 }

@@ -10,6 +10,18 @@ export function stackSkill(existing: any, incoming: any, nap?: number | null): {
   nap: number | null;
   before: number;
   after: number;
+  /** The result would not have beaten `before`, so the +4 floor was used. */
+  floored: boolean;
+};
+export const GROWTH_FLOOR: 4;
+export const FLOOR_LINE: string;
+export function upgradeSkill(existing: any, roll: any): {
+  skill: any;
+  before: number;
+  after: number;
+  floored: boolean;
+  /** The new roll's quality was lower, so the old frame stayed. */
+  keptQuality: boolean;
 };
 export function formatStack(id: string, value: number): string;
 export const GODDESS_LINE: (nap: number) => string;
@@ -26,3 +38,9 @@ export function stackPreview(owned: any, incoming: any): {
   before: string;
   after: string;
 };
+export const GROWTH_FIELDS: readonly string[];
+export function faceFromRoll(id: string, roll: any, fallback?: any): any;
+/** Entry with level / bonusFlat / goddessMultiplierCount normalised and finalPower stamped. */
+export function withPower<T>(entry: T): T;
+export function rerollKeepingGrowth<T>(entry: T, roll: any): T;
+export function mergeGrowth(prev: any, next: any): any;

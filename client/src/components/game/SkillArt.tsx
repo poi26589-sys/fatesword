@@ -6,6 +6,7 @@
  * split two-colour medallion.
  */
 import type { ReactNode } from "react";
+import { SKILL_ICONS } from "./assets";
 
 const INK = "#1a1a1a";
 const K = {
@@ -293,6 +294,22 @@ export function SkillArt({
   icon?: string;
   className?: string;
 }) {
+  // Painted icon from the 2×2 class sheets / 3×2 fusion sheet, cropped with
+  // background-size + background-position (assets.ts SKILL_ICONS).
+  const sheet = SKILL_ICONS[id];
+  if (sheet)
+    return (
+      <span
+        className={`skill-art skill-art-pic ${FUSION_ART[id] ? "is-fusion" : ""} ${className}`}
+        aria-hidden="true"
+        data-art={`sheet:${id}`}
+        style={{
+          backgroundImage: `url(${sheet.src})`,
+          backgroundSize: sheet.size,
+          backgroundPosition: sheet.position,
+        }}
+      />
+    );
   const pair = FUSION_ART[id];
   const body = pair
     ? fusionArt(pair[0], pair[1])

@@ -60,3 +60,80 @@
     animation: none;
   }
 }
+
+/* ---- Painted goddess (GoddessArt.tsx, story/goddess-smug) ---- */
+.goddess-art.goddess-pic {
+  position: relative;
+  overflow: visible;
+  aspect-ratio: 4 / 5;
+}
+.goddess-art.goddess-pic > img,
+.shrine-goddess .goddess-art.goddess-pic > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover !important;
+  object-position: 46% 18%;
+  border: 3px solid #1a1a1a;
+  border-radius: 14px;
+  box-shadow: 4px 4px 0 #1a1a1a;
+  user-select: none;
+}
+.goddess-badge {
+  position: absolute;
+  right: -8%;
+  bottom: 8%;
+  display: grid;
+  place-items: center;
+  border: 3px solid #1a1a1a;
+  border-radius: 10px;
+  box-shadow: 3px 3px 0 #1a1a1a;
+  animation: goddessPress 0.5s ease-in-out infinite alternate;
+}
+.goddess-calc {
+  padding: 4px 8px 3px;
+  background: #3b3b52;
+}
+.goddess-calc .goddess-calc-text {
+  min-width: 2.2em;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: #c9f7c0;
+  color: #1f5a1a;
+  font: 900 clamp(16px, 3.4dvh, 26px) / 1 "Cinzel", monospace;
+  text-align: right;
+}
+.goddess-calc small {
+  margin-top: 2px;
+  color: #ffd84a;
+  font-size: 10px;
+  font-weight: 900;
+}
+.goddess-bone {
+  width: 2.2em;
+  height: 2.2em;
+  background: #fffdf2;
+  font-size: clamp(16px, 3dvh, 24px);
+  transform: rotate(-20deg);
+}
+.goddess-pic .goddess-sparkle {
+  position: absolute;
+  top: 4%;
+  right: 6%;
+  width: 18px;
+  height: 18px;
+  background: #fff6a8;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  filter: drop-shadow(0 0 4px #ffd84a);
+  transform-origin: 50% 50%;
+}
+/* In a comic panel the goddess frame fills the cast area. */
+.comic-goddess .goddess-pic {
+  height: 100%;
+  width: auto;
+  margin-inline: auto;
+}
+/* Lake goddess keeps the old frame size. */
+.lake-goddess-art.goddess-pic {
+  height: auto;
+}

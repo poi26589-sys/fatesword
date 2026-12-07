@@ -298,6 +298,12 @@ const SFX = {
       tone(ac, { freq, type: "triangle", at: 0.2 + i * 0.16, dur: 0.24, gain: 0.06 })
     );
   },
+  /** Priest trial, last 5 s: a sharp clock "tick-tock". */
+  tick(ac) {
+    tone(ac, { freq: 1760, type: "square", dur: 0.035, gain: 0.07 });
+    burst(ac, { dur: 0.03, gain: 0.08, freq: 5200, q: 1.2 });
+    tone(ac, { freq: 1320, type: "square", at: 0.16, dur: 0.03, gain: 0.05 });
+  },
   /** Victory / success sting. */
   win(ac) {
     [392, 523.25, 659.25, 783.99].forEach((freq, i) =>
@@ -306,7 +312,7 @@ const SFX = {
   },
 };
 
-/** Play a named effect: hover, click, dice, gold, fail, impact, hit, win, heartbeat, flyer. */
+/** Play a named effect: hover, click, dice, gold, fail, impact, hit, win, heartbeat, flyer, tick. */
 export function playSfx(kind) {
   const ac = live();
   if (!ac || !SFX[kind]) return;

@@ -68,8 +68,8 @@ body,
 .single-screen .player-status > img {
   width: 42px;
   height: min(100%, 54px);
-  object-fit: contain;
-  object-position: center;
+  object-fit: cover;
+  object-position: center top;
   flex-shrink: 0;
 }
 .single-screen .status-name {
@@ -897,7 +897,8 @@ body,
 .single-screen .class-art img {
   height: 100%;
   width: 100%;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center top;
 }
 .single-screen .class-info {
   padding: 6px 10px;

@@ -6,6 +6,7 @@ import {
 } from "../data/roadEvents.js";
 import { diceResult, rollDice } from "./diceEngine.js";
 import { makeSkill } from "./combatEngine.js";
+import { FLOOR_LINE, upgradeSkill } from "./skillStacking.js";
 
 const BASE_CLASSES = new Set(Object.values(CLASS_IDS));
 
@@ -69,13 +70,16 @@ function addBattleBuff(player, key, amount) {
   player.pendingBattleBuffs = buffs;
 }
 
-/** Re-roll one equipped skill with new faces, keeping its multiplier and lock. */
+/**
+ * Re-roll one equipped skill with new faces. 只升不降: Lv, stacked bonus and
+ * lock are kept, the quality frame never drops, and a roll that would not
+ * raise the value gives the +4 floor instead.
+ */
 function withRoll(skill, roll) {
-  return {
-    ...makeSkill(skill.id, roll, skill.permanentMultiplier ?? 1),
-    ...(skill.locked ? { locked: true } : {}),
-  };
+  return upgradeSkill(skill, roll);
 }
+
+const floorNote = up => (up.floored ? `${FLOOR_LINE}（Lv.${up.skill.level}）` : "");
 
 function vendingPool(player) {
   const owned = new Set((player.skills ?? []).map(skill => skill.id));
@@ -132,12 +136,14 @@ export function applyRoadEventChoice(
     }
     const [a, b] = target.skill.dice;
     const next = a <= b ? diceResult(a + 1, b) : diceResult(a, b + 1);
-    player.skills[target.index] = withRoll(target.skill, next);
+    const up = withRoll(target.skill, next);
+    player.skills[target.index] = up.skill;
     return {
       player,
       roll: next,
       upgradedSkillId: target.skill.id,
-      message: `你讀懂了彈簧床的魔力結構，${healText(healed)}；「${skillName(target.skill)}」骰面 ${a}+${b} → ${next.dice[0]}+${next.dice[1]}。`,
+      floored: up.floored,
+      message: `你讀懂了彈簧床的魔力結構，${healText(healed)}；「${skillName(target.skill)}」骰面 ${a}+${b} → ${next.dice[0]}+${next.dice[1]}。${floorNote(up)}`,
     };
   }
 
@@ -196,12 +202,14 @@ export function applyRoadEventChoice(
       };
     }
     const strong = diceResult(6, 5);
-    player.skills[target.index] = withRoll(target.skill, strong);
+    const up = withRoll(target.skill, strong);
+    player.skills[target.index] = up.skill;
     return {
       player,
       roll: result,
       upgradedSkillId: target.skill.id,
-      message: `擲出 ${result.total}！信鴿降下祝福：「${skillName(target.skill)}」升為強效（6+5 · ×1.5）。`,
+      floored: up.floored,
+      message: `擲出 ${result.total}！信鴿降下祝福：「${skillName(target.skill)}」升為強效（6+5 · ×1.5）。${floorNote(up)}`,
     };
   }
 

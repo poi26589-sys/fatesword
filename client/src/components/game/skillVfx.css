@@ -1,0 +1,475 @@
+/* ============================================================
+   Comic battle VFX (SkillVfx.tsx). Clipped to .arena-panel, so the
+   page stays one 100dvh screen with no scroll.
+   ============================================================ */
+.vfx-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+/* ---------- projectiles ---------- */
+.vfx-projectile {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  opacity: 0;
+  animation: vfxFly 300ms cubic-bezier(0.5, 0, 0.9, 0.6) var(--fx-delay, 0ms) forwards;
+}
+@keyframes vfxFly {
+  0% { opacity: 1; transform: translate(0, 0) scale(0.6); }
+  90% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--fx-dx), var(--fx-dy)) scale(1.25); }
+}
+.vfx-fireball {
+  background: radial-gradient(circle at 38% 35%, #fff6c2 0 18%, #ffb020 38%, #ff4d1a 62%, #b3160a 80%, transparent 82%);
+  border: 3px solid #1a1a1a;
+  box-shadow: 0 0 22px 8px #ff6a1aaa, 0 0 0 3px #ffd84a66;
+  filter: drop-shadow(0 0 6px #ff8a1a);
+}
+.vfx-fireball::after {
+  /* comet tail */
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 60%;
+  width: 26px;
+  height: 70px;
+  margin-left: -13px;
+  border-radius: 50% 50% 40% 40%;
+  background: linear-gradient(#ff8a1acc, #ff4d1a00);
+  z-index: -1;
+}
+.vfx-fireball.is-fusion {
+  width: 74px;
+  height: 74px;
+  margin: -37px 0 0 -37px;
+}
+.vfx-iceshard {
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #ffffff, #8fe3ff 45%, #2a8fd6);
+  border: 3px solid #1a1a1a;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  box-shadow: 0 0 16px #8fe3ff;
+}
+
+/* ---------- hit bursts ---------- */
+.vfx-burst {
+  position: absolute;
+  width: var(--fx-size, 110px);
+  height: var(--fx-size, 110px);
+  transform: translate(-50%, -50%);
+}
+.vfx-burst > i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  opacity: 0;
+  animation-delay: var(--fx-delay, 0ms);
+  animation-fill-mode: forwards;
+}
+/* fire: shockwave ring + sparks */
+.vfx-ring {
+  width: 100%;
+  height: 100%;
+  margin: -50% 0 0 -50%;
+  border-radius: 50%;
+  border: 6px solid #ffb020;
+  box-shadow: 0 0 0 4px #1a1a1a inset, 0 0 26px #ff4d1a;
+  animation: vfxRing 420ms ease-out;
+}
+@keyframes vfxRing {
+  0% { opacity: 1; transform: scale(0.15); }
+  100% { opacity: 0; transform: scale(1.15); }
+}
+.vfx-spark {
+  width: 10px;
+  height: 10px;
+  margin: -5px;
+  border-radius: 50%;
+  background: #ffe066;
+  box-shadow: 0 0 8px #ff8a1a;
+  animation: vfxSpark 480ms cubic-bezier(0.1, 0.8, 0.3, 1);
+}
+@keyframes vfxSpark {
+  0% { opacity: 1; transform: rotate(var(--fx-a)) translateX(0) scale(1.3); }
+  100% { opacity: 0; transform: rotate(var(--fx-a)) translateX(calc(var(--fx-size, 110px) * 0.6)) scale(0.3); }
+}
+/* ice: six hexagonal crystals bursting out */
+.vfx-hex {
+  width: 26px;
+  height: 30px;
+  margin: -15px -13px;
+  background: linear-gradient(160deg, #ffffff, #9fe8ff 55%, #3aa4e8);
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  filter: drop-shadow(0 0 6px #b8f0ff);
+  animation: vfxHex 520ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+@keyframes vfxHex {
+  0% { opacity: 1; transform: rotate(var(--fx-a)) translateX(0) scale(0.3); }
+  60% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--fx-a)) translateX(calc(var(--fx-size, 110px) * 0.45)) rotate(90deg) scale(1.1); }
+}
+/* slash / shadow / poison: diagonal blade light */
+.vfx-cut {
+  width: 150%;
+  height: 7px;
+  margin: -3px 0 0 -75%;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent, #ffffff 30%, #ffffff 70%, transparent);
+  box-shadow: 0 0 10px #ffffff, 0 0 20px #9ad8ff;
+  transform: rotate(-35deg) scaleX(0);
+  animation: vfxCut 260ms ease-out;
+}
+.vfx-burst > .vfx-cut-2 {
+  transform: rotate(-20deg) scaleX(0);
+  animation-name: vfxCut2;
+  animation-delay: calc(var(--fx-delay, 0ms) + 70ms);
+}
+.vfx-burst > .vfx-cut-3 {
+  transform: rotate(-50deg) scaleX(0);
+  animation-name: vfxCut3;
+  animation-delay: calc(var(--fx-delay, 0ms) + 130ms);
+}
+@keyframes vfxCut {
+  0% { opacity: 1; transform: rotate(-35deg) scaleX(0); }
+  55% { opacity: 1; transform: rotate(-35deg) scaleX(1); }
+  100% { opacity: 0; transform: rotate(-35deg) scaleX(1.1); }
+}
+@keyframes vfxCut2 {
+  0% { opacity: 1; transform: rotate(-20deg) scaleX(0); }
+  55% { opacity: 1; transform: rotate(-20deg) scaleX(0.85); }
+  100% { opacity: 0; transform: rotate(-20deg) scaleX(0.95); }
+}
+@keyframes vfxCut3 {
+  0% { opacity: 1; transform: rotate(-50deg) scaleX(0); }
+  55% { opacity: 1; transform: rotate(-50deg) scaleX(0.8); }
+  100% { opacity: 0; transform: rotate(-50deg) scaleX(0.9); }
+}
+.vfx-shadow .vfx-cut,
+.vfx-poison .vfx-cut {
+  height: 9px;
+  background: linear-gradient(90deg, transparent, #e2c6ff 30%, #8a3cff 70%, transparent);
+  box-shadow: 0 0 12px #8a3cff, 0 0 24px #3a0f6a;
+}
+.vfx-poison .vfx-cut {
+  background: linear-gradient(90deg, transparent, #d8ffd0 30%, #5fd14a 70%, transparent);
+  box-shadow: 0 0 12px #7a3cff, 0 0 22px #3fbf4a;
+}
+.vfx-cloud {
+  width: 90%;
+  height: 70%;
+  margin: -35% 0 0 -45%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 30% 40%, #7cff6a88 0 22%, transparent 40%),
+    radial-gradient(circle at 70% 55%, #a65cff88 0 25%, transparent 45%),
+    radial-gradient(circle at 50% 70%, #5fd14a77 0 20%, transparent 42%);
+  filter: blur(3px);
+  animation: vfxCloud 620ms ease-out;
+}
+@keyframes vfxCloud {
+  0% { opacity: 0; transform: scale(0.4); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.3) translateY(-14px); }
+}
+.vfx-afterimage {
+  width: 70%;
+  height: 80%;
+  margin: -40% 0 0 -35%;
+  border-radius: 40% 40% 20% 20%;
+  background: radial-gradient(ellipse at 50% 35%, #2a0d3acc, #5b1aa855 60%, transparent 70%);
+  animation: vfxAfter 520ms ease-out;
+}
+@keyframes vfxAfter {
+  0% { opacity: 0.9; transform: translateX(-30px) scale(0.9); }
+  100% { opacity: 0; transform: translateX(26px) scale(1.15); }
+}
+/* holy: a golden cross-shaped pillar from the sky */
+.vfx-pillar {
+  width: 54px;
+  height: 900px;
+  margin: -900px 0 0 -27px;
+  transform-origin: 50% 100%;
+  background: linear-gradient(90deg, #ffd84a00, #fff6c2 30%, #ffffff 50%, #fff6c2 70%, #ffd84a00);
+  box-shadow: 0 0 30px 10px #ffd84a99;
+  animation: vfxPillar 460ms ease-out;
+}
+@keyframes vfxPillar {
+  0% { opacity: 0; transform: scaleY(0); }
+  35% { opacity: 1; transform: scaleY(1); }
+  100% { opacity: 0; transform: scaleY(1) scaleX(1.8); }
+}
+.vfx-cross {
+  width: 70px;
+  height: 90px;
+  margin: -45px -35px;
+  background:
+    linear-gradient(#fffbe0, #ffd84a) 50% 0 / 20px 100% no-repeat,
+    linear-gradient(#fffbe0, #ffd84a) 50% 28% / 100% 20px no-repeat;
+  filter: drop-shadow(0 0 0 #1a1a1a) drop-shadow(0 0 12px #ffd84a);
+  animation: vfxCross 520ms cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+@keyframes vfxCross {
+  0% { opacity: 0; transform: scale(0.2); }
+  40% { opacity: 1; transform: scale(1.15); }
+  100% { opacity: 0; transform: scale(1.4); }
+}
+/* fusion: huge two-colour energy nova */
+.vfx-nova {
+  width: 100%;
+  height: 100%;
+  margin: -50% 0 0 -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0 12%, #ffe066 24%, #ff6a1a 40%, #8a3cff 62%, transparent 72%);
+  animation: vfxNova 560ms ease-out;
+}
+@keyframes vfxNova {
+  0% { opacity: 1; transform: scale(0.1); }
+  50% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.25); }
+}
+
+/* ---------- floating comic damage ---------- */
+.vfx-damage {
+  position: absolute;
+  z-index: 8;
+  padding: 2px 10px;
+  border: 3px solid #1a1a1a;
+  border-radius: 6px;
+  background: #ffe066;
+  color: #b3160a;
+  font: 900 clamp(15px, 3.2dvh, 24px) / 1.1 "Cinzel", "Noto Sans TC", sans-serif;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  box-shadow: 4px 4px 0 #1a1a1a;
+  transform: translate(-50%, -20%) scale(0);
+  opacity: 0;
+  animation: vfxWord 900ms cubic-bezier(0.2, 1.6, 0.4, 1) var(--fx-delay, 0ms) forwards;
+}
+.vfx-damage.vfx-word-ice {
+  background: #d8f6ff;
+  color: #0c4f8a;
+}
+.vfx-damage.vfx-word-holy {
+  background: #fffbe0;
+  color: #9a6a00;
+}
+.vfx-damage.vfx-word-shadow,
+.vfx-damage.vfx-word-poison {
+  background: #e7d6ff;
+  color: #4b1a8a;
+}
+.vfx-damage.vfx-word-fusion,
+.vfx-damage.is-crit {
+  background: #ff3b3b;
+  color: #fff;
+  text-shadow: 2px 2px 0 #1a1a1a;
+  font-size: clamp(18px, 4dvh, 30px);
+}
+@keyframes vfxWord {
+  0% { opacity: 1; transform: translate(-50%, -20%) scale(0) rotate(-12deg); }
+  25% { opacity: 1; transform: translate(-50%, -70%) scale(1.25) rotate(-6deg); }
+  70% { opacity: 1; transform: translate(-50%, -95%) scale(1) rotate(-4deg); }
+  100% { opacity: 0; transform: translate(-50%, -140%) scale(0.95) rotate(-4deg); }
+}
+
+/* ---------- enemy card reaction ---------- */
+.enemy-card.fx-hit {
+  animation: vfxShake 300ms linear;
+}
+.enemy-card.fx-hit::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #ff2b2b;
+  mix-blend-mode: screen;
+  animation: vfxRedFlash 300ms ease-out forwards;
+  pointer-events: none;
+}
+.enemy-card.fx-frost {
+  box-shadow: 0 0 0 3px #8fe3ff, 0 0 22px #8fe3ffaa inset;
+  filter: saturate(0.6) hue-rotate(160deg) brightness(1.1);
+  transition: filter 0.2s, box-shadow 0.2s;
+}
+@keyframes vfxShake {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  15% { transform: translate(-9px, 3px) rotate(-3deg); }
+  30% { transform: translate(8px, -4px) rotate(3deg); }
+  45% { transform: translate(-7px, 2px) rotate(-2deg); }
+  60% { transform: translate(6px, -2px) rotate(2deg); }
+  80% { transform: translate(-3px, 1px) rotate(-1deg); }
+}
+@keyframes vfxRedFlash {
+  0% { opacity: 0.75; }
+  100% { opacity: 0; }
+}
+
+/* ---------- fusion cut-in banner ---------- */
+.vfx-cutin {
+  position: absolute;
+  left: -10%;
+  right: -10%;
+  top: 38%;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: clamp(54px, 13dvh, 96px);
+  border-block: 5px solid #1a1a1a;
+  background:
+    repeating-linear-gradient(115deg, #ffffff22 0 10px, transparent 10px 26px),
+    linear-gradient(100deg, var(--fx-c1) 0 50%, var(--fx-c2) 50% 100%);
+  transform: rotate(-8deg) scaleY(0);
+  animation: vfxCutIn 350ms cubic-bezier(0.2, 1.4, 0.4, 1) forwards, vfxCutOut 160ms ease-in 350ms forwards;
+}
+.vfx-cutin strong {
+  color: #fff;
+  font: 900 clamp(22px, 5.4dvh, 44px) / 1 "Noto Serif TC", serif;
+  letter-spacing: 3px;
+  text-shadow: 3px 3px 0 #1a1a1a, -2px -2px 0 #1a1a1a, 0 0 14px #ffffffaa;
+  animation: vfxCutText 350ms ease-out;
+}
+.vfx-cutin small {
+  align-self: flex-end;
+  margin-bottom: 8px;
+  color: #1a1a1a;
+  font: 900 12px / 1 "Cinzel", serif;
+  letter-spacing: 2px;
+  background: #ffe066;
+  padding: 2px 6px;
+  border: 2px solid #1a1a1a;
+}
+.vfx-cutin-bolt {
+  width: 34px;
+  height: 120%;
+  background: #fffbe0;
+  clip-path: polygon(55% 0, 20% 48%, 48% 48%, 30% 100%, 85% 40%, 55% 40%, 78% 0);
+  filter: drop-shadow(0 0 6px #ffffff);
+}
+@keyframes vfxCutIn {
+  0% { transform: rotate(-8deg) scaleY(0) translateX(-40%); }
+  100% { transform: rotate(-8deg) scaleY(1) translateX(0); }
+}
+@keyframes vfxCutOut {
+  to { transform: rotate(-8deg) scaleY(0) translateX(30%); opacity: 0; }
+}
+@keyframes vfxCutText {
+  from { transform: translateX(-60px) skewX(-20deg); }
+  to { transform: none; }
+}
+
+/* fusion: the whole arena quakes */
+.arena-panel.fx-quake {
+  animation: vfxQuake 420ms linear;
+}
+@keyframes vfxQuake {
+  0%, 100% { transform: translate(0, 0); }
+  10% { transform: translate(-6px, 4px); }
+  25% { transform: translate(7px, -5px); }
+  40% { transform: translate(-5px, -3px); }
+  55% { transform: translate(5px, 4px); }
+  75% { transform: translate(-3px, 2px); }
+}
+
+/* ---------- support auras on the player card (top-left HUD) ---------- */
+.player-status {
+  position: relative;
+}
+.vfx-aura {
+  position: absolute;
+  inset: -6px;
+  z-index: 5;
+  pointer-events: none;
+  border-radius: 10px;
+}
+.vfx-heart,
+.vfx-feather {
+  position: absolute;
+  bottom: 0;
+  left: var(--fx-a);
+  width: 16px;
+  height: 16px;
+  opacity: 0;
+  animation: vfxFloatUp 900ms ease-out var(--fx-delay, 0ms) forwards;
+}
+.vfx-heart {
+  background: #ff5f8f;
+  clip-path: path("M8 15 1 8C-1 5 1 1 4.5 1 6.3 1 7.4 2 8 3 8.6 2 9.7 1 11.5 1 15 1 17 5 15 8Z");
+  filter: drop-shadow(0 0 4px #ffd84a);
+}
+.vfx-feather {
+  width: 10px;
+  height: 22px;
+  border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%;
+  background: linear-gradient(#fffbe0, #ffd84a);
+  box-shadow: 0 0 6px #ffd84a;
+}
+@keyframes vfxFloatUp {
+  0% { opacity: 0; transform: translateY(6px) rotate(0); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-46px) rotate(25deg); }
+}
+.vfx-dome {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  border: 3px solid #7fd8ff;
+  background:
+    linear-gradient(30deg, #7fd8ff33 12%, transparent 12.5%, transparent 87%, #7fd8ff33 87.5%) 0 0 / 22px 38px,
+    linear-gradient(150deg, #7fd8ff33 12%, transparent 12.5%, transparent 87%, #7fd8ff33 87.5%) 0 0 / 22px 38px,
+    linear-gradient(90deg, #7fd8ff22 2%, transparent 2.5%) 0 0 / 22px 38px,
+    #7fd8ff14;
+  box-shadow: 0 0 18px #7fd8ff, inset 0 0 18px #7fd8ff88;
+  animation: vfxDome 900ms ease-out forwards;
+}
+@keyframes vfxDome {
+  0% { opacity: 0; transform: scale(0.9); }
+  25% { opacity: 1; transform: scale(1.02); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: scale(1.04); }
+}
+.vfx-aura-heal {
+  box-shadow: 0 0 0 3px #ffd84a, 0 0 24px #ffd84a99;
+  animation: vfxDome 900ms ease-out forwards;
+}
+.vfx-aura-amount {
+  position: absolute;
+  right: 12px;
+  top: -4px;
+  padding: 1px 8px;
+  border: 2px solid #1a1a1a;
+  border-radius: 5px;
+  background: #fffbe0;
+  color: #1d6a2c;
+  font: 900 13px / 1.3 "Noto Sans TC", sans-serif;
+  box-shadow: 2px 2px 0 #1a1a1a;
+  animation: vfxFloatUp 900ms ease-out forwards;
+}
+.vfx-aura-shield .vfx-aura-amount {
+  color: #0c4f8a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vfx-projectile,
+  .vfx-burst > i,
+  .vfx-cutin,
+  .arena-panel.fx-quake,
+  .enemy-card.fx-hit {
+    animation-duration: 1ms !important;
+  }
+  .vfx-damage {
+    animation: none;
+    opacity: 1;
+    transform: translate(-50%, -90%);
+  }
+}

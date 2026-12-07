@@ -21,3 +21,15 @@ export function drawSettlementCandidates(
   count: number,
   rng?: () => number
 ): number[];
+export const QUALITY_RANK: Readonly<Record<DiceQuality, 0 | 1 | 2>>;
+export const LIFT_TOTAL: 6;
+export const LIFT_LABEL: string;
+/** A weak roll raised to 6 points (normal), marked `lifted`; others unchanged. */
+export function liftRoll<T extends DiceRoll | null | undefined>(roll: T): T | (DiceRoll & { lifted: true });
+/** Second starting roll: lifted to normal when every earlier starter was weak. */
+export function ensureStarterRoll(previousQualities: readonly DiceQuality[], roll: DiceRoll): DiceRoll & { lifted?: boolean };
+/** When every candidate is weak, the best one is lifted to 6 (liftedIndex is zero-based). */
+export function liftWeakCandidates<T extends DiceRoll>(
+  rolls: readonly T[],
+  candidates: readonly number[] | null | undefined
+): { rolls: (T | (DiceRoll & { lifted: true }))[]; liftedIndex: number | null };

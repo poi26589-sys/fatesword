@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ChevronRight, FastForward, Volume2, VolumeX } from "lucide-react";
 import { PROLOGUE_ACTS, type ProloguePanel } from "../../data/story.js";
 import { playSfx } from "../../systems/soundEngine.js";
-import { ASSETS } from "./assets";
+import { ASSETS, STORY_ART } from "./assets";
 import { MangaMark, SCENES, markFor, type SceneId } from "./ComicArt";
 import TypeText from "./TypeText";
 import "./fx.css";
@@ -50,7 +50,14 @@ export function Panel({
   cursor: Cursor;
   onTyped: (index: number) => void;
 }) {
-  const Scene = SCENES[(panel.cast || "demon") as SceneId];
+  const castId = (panel.cast || "demon") as SceneId;
+  const Scene = SCENES[castId];
+  // Painted story illustration when there is one; the SVG scene is the
+  // fallback if the picture is missing (onError).
+  const art = STORY_ART[castId];
+  const [artFailed, setArtFailed] = useState(false);
+  useEffect(() => setArtFailed(false), [art?.src]);
+  const illustrated = !!art && !artFailed;
   const revealed = index <= cursor.panel;
   const speaking = index === cursor.panel;
   const done = index <= cursor.doneTo;
@@ -69,7 +76,19 @@ export function Panel({
       className={`comic-panel focus-${panel.focus || "right"} ${revealed ? "is-revealed" : "is-pending"} ${speaking ? "is-speaking" : ""}`}
     >
       <span className="speed-lines" aria-hidden="true" />
-      <div className="comic-cast">{Scene && <Scene />}</div>
+      {illustrated ? (
+        <div className="comic-cast comic-illustrated" data-story-art={castId}>
+          <img
+            src={art.src}
+            alt={art.alt}
+            style={{ objectPosition: art.position }}
+            onError={() => setArtFailed(true)}
+            draggable={false}
+          />
+        </div>
+      ) : (
+        <div className="comic-cast">{Scene && <Scene />}</div>
+      )}
       {panel.sfx && revealed && (
         <span className="comic-sfx" aria-hidden="true">
           {panel.sfx}

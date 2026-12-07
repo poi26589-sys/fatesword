@@ -27,7 +27,12 @@ import {
   X,
 } from "lucide-react";
 import { CLASSES, SKILLS, FUSIONS } from "../data/skills.js";
-import { diceResult, rollDice } from "../systems/diceEngine.js";
+import {
+  LIFT_LABEL,
+  diceResult,
+  ensureStarterRoll,
+  rollDice,
+} from "../systems/diceEngine.js";
 import {
   createCombat,
   createPlayer,
@@ -48,11 +53,25 @@ import {
   portraitFor,
 } from "../components/game/GameUI";
 import ShrineFlow from "../components/game/ShrineFlow";
+import SkillVfx, { SupportAura } from "../components/game/SkillVfx";
+import { VFX_TIMING, planVfx, type VfxPlan } from "../systems/skillVfx.js";
+import { PRIEST_TRIAL_SECONDS } from "../systems/shrineTargets.js";
 import {
+  clearSave,
+  readSave,
+  saveSummary,
+  writeSave,
+  type SaveData,
+} from "../systems/saveGame.js";
+import {
+  FLOOR_LINE,
   GODDESS_LINE,
+  GROWTH_FLOOR,
   formatStack,
   goddessNap,
+  faceFromRoll,
   learnInto,
+  withPower,
 } from "../systems/skillStacking.js";
 import {
   addItem,
@@ -76,6 +95,7 @@ import MerchantShop, { MerchantPrompt } from "../components/game/MerchantShop";
 import {
   MAX_PITY_LAYERS,
   readPity,
+  restorePity,
   recordTrialOutcome,
   resetPity,
 } from "../systems/shrinePity.js";
@@ -194,35 +214,6 @@ const FUSION_NAMES = [
   "毒爆元素陣",
   "暗影安魂曲",
 ];
-const SAVE_KEY = "fatesword-save-v1";
-function loadSave() {
-  try {
-    const s = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
-    if (
-      s?.version !== 1 ||
-      !s.player ||
-      s.node < 0 ||
-      s.node > 8 ||
-      !CLASSES.some(c => c.id === s.player.classId) ||
-      !Array.isArray(s.player.skills)
-    )
-      return null;
-    const enrich = (p: any) => ({
-      ...p,
-      skills: p.skills.slice(0, 4).map((skill: any) => ({
-        ...skill,
-        ...(Array.isArray(skill.dice) && skill.dice.length === 2
-          ? diceResult(skill.dice[0], skill.dice[1])
-          : {}),
-      })),
-    });
-    s.player = enrich(s.player);
-    if (s.combat?.player) s.combat.player = enrich(s.combat.player);
-    return s;
-  } catch {
-    return null;
-  }
-}
 export default function Home() {
   const [selected, setSelected] = useState("swordsman");
   const [mode, setMode] = useState<"selection" | "adventure">("selection");
@@ -258,6 +249,14 @@ export default function Home() {
   const [target, setTarget] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [impact, setImpact] = useState(false);
+  // Battle VFX: the plan for the current cast, which enemy cards shake,
+  // the fusion quake, and the heal / shield aura on the player card.
+  const [vfx, setVfx] = useState<(VfxPlan & { key: number }) | null>(null);
+  const [hitIds, setHitIds] = useState<string[]>([]);
+  const [frosted, setFrosted] = useState<string[]>([]);
+  const [quake, setQuake] = useState(false);
+  const [aura, setAura] = useState<{ kind: "heal" | "shield"; amount: number; key: number } | null>(null);
+  const arenaRef = useRef<HTMLElement | null>(null);
   const [init, setInit] = useState<{
     step: number;
     roll: any;
@@ -290,7 +289,7 @@ export default function Home() {
   const [skillDetail, setSkillDetail] = useState<any>(null);
   const [resetConfirm, setResetConfirm] = useState(false);
   const [toast, setToast] = useState("");
-  const [saveAvailable, setSaveAvailable] = useState(() => !!loadSave());
+  const [savedRun, setSavedRun] = useState<SaveData | null>(() => readSave());
   const [pity, setPity] = useState(() => readPity());
   // Real trial runs also change the counts; re-read whenever the panel opens.
   useEffect(() => {
@@ -330,22 +329,24 @@ export default function Home() {
 
   useEffect(() => {
     if (mode !== "adventure" || !player) return;
-    try {
-      localStorage.setItem(
-        SAVE_KEY,
-        JSON.stringify({
-          version: 1,
-          player,
-          node,
-          completed,
-          combat,
-          gold,
-          eventId,
-        })
-      );
-      setSaveAvailable(true);
-    } catch {}
+    // Auto-save on every change; a dead or finished run clears itself.
+    const kept = writeSave({
+      player,
+      node,
+      completed,
+      combat,
+      gold,
+      eventId,
+      pity: readPity(),
+    });
+    setSavedRun(kept ? readSave() : null);
   }, [player, node, completed, combat, gold, eventId, mode]);
+  // The 魔王城 true ending closes the run for good.
+  useEffect(() => {
+    if (!ending) return;
+    clearSave();
+    setSavedRun(null);
+  }, [ending]);
   // Web Audio: unlock on the first gesture, global button hover/click sounds,
   // and keep the header toggle in sync with the engine's (persisted) mute flag.
   useEffect(() => {
@@ -399,8 +400,17 @@ export default function Home() {
     if (!init || diceBusy) return;
     play("dice");
     setDiceBusy(true);
-    const r = rollDice(forced);
+    // 開局保底: if the first starter came out weak, this one is at least normal.
+    const r = ensureStarterRoll(
+      init.skills.map((sk: any) => sk.quality),
+      rollDice(forced)
+    );
     setInit({ ...init, roll: r });
+    if (r.lifted)
+      setTimeout(() => {
+        emitComicImpact(`✨ ${LIFT_LABEL}!!`);
+        setToast(`✨ ${LIFT_LABEL}：第二招保底升到 6 點「一般」！`);
+      }, 850);
     setTimeout(() => setDiceBusy(false), 850);
   }
   function acceptInitial() {
@@ -412,6 +422,9 @@ export default function Home() {
     ];
     if (init.step === 0) setInit({ step: 1, roll: null, skills });
     else {
+      // 開始新冒險: the old run's save goes away.
+      clearSave();
+      setSavedRun(null);
       const p = createPlayer(selected, skills);
       setPlayer(p);
       setCombat(null);
@@ -424,8 +437,13 @@ export default function Home() {
     }
   }
   function resume() {
-    const s = loadSave();
-    if (!s) return;
+    const s = readSave();
+    if (!s) {
+      setSavedRun(null);
+      return;
+    }
+    if (s.pity) setPity(restorePity(s.pity));
+    setPrologue(false);
     setPlayer(s.player);
     setSelected(s.player.classId);
     setNode(s.node);
@@ -433,12 +451,14 @@ export default function Home() {
     setCombat(s.combat);
     setGold(s.gold);
     setMode("adventure");
-    if (!s.completed && NODES[s.node].type === "shrine")
+    setEventId(s.eventId ?? null);
+    if (!s.completed && NODES[s.node].type === "shrine") {
       setShrineTarget(null);
       setShrine(s.player.classId);
+    }
     if (!s.completed && NODES[s.node].type === "event")
       openRoadEvent(
-        ROAD_EVENTS_BY_ID[s.eventId] ? s.eventId : drawRoadEvent().id
+        s.eventId && ROAD_EVENTS_BY_ID[s.eventId] ? s.eventId : drawRoadEvent().id
       );
   }
   function openRoadEvent(id: string) {
@@ -471,6 +491,10 @@ export default function Home() {
         items: consumeItem(outcome.player.items ?? player.items, "loadedDie"),
       };
       emitComicImpact("🎲 灌鉛骰子發威!!");
+    }
+    if (outcome.floored) {
+      emitComicImpact(`保底 +${GROWTH_FLOOR} 威力!!`);
+      setToast(`🛡️ ${FLOOR_LINE}`);
     }
     setPlayer(outcome.player);
     setEventOutcome(outcome);
@@ -630,14 +654,38 @@ export default function Home() {
     )
       return;
     setBusy(true);
-    setImpact(true);
-    play("hit");
-    const next = useSkill(
-      combat,
-      id,
-      target || combat.enemies.find((e: any) => e.hp > 0)?.id,
-      forced ?? undefined
-    );
+    const aim = target || combat.enemies.find((e: any) => e.hp > 0)?.id;
+    const next = useSkill(combat, id, aim, forced ?? undefined);
+    // VFX: projectile / beam → hit (shake + comic word) → state lands.
+    const plan = planVfx(combat, next, id, aim);
+    const key = Date.now();
+    const fusionCast = !!plan.fusion;
+    const hitAt = fusionCast ? VFX_TIMING.fusionHitAt : VFX_TIMING.hitAt;
+    const done = fusionCast ? VFX_TIMING.fusionDone : VFX_TIMING.done;
+    setVfx({ ...plan, key });
+    play(fusionCast ? "hit" : "click");
+    if (!fusionCast) setImpact(true);
+    if (plan.support)
+      setAura({
+        kind: plan.support,
+        amount: plan.support === "heal" ? plan.heal : plan.shield,
+        key,
+      });
+    setTimeout(() => {
+      if (plan.hits.length) play("hit");
+      setHitIds(plan.hits.map(h => h.id));
+      if (plan.kind === "ice") setFrosted(plan.hits.map(h => h.id));
+      if (fusionCast) setQuake(true);
+    }, hitAt);
+    setTimeout(() => {
+      setHitIds([]);
+      setQuake(false);
+    }, hitAt + VFX_TIMING.shake + 120);
+    setTimeout(() => setFrosted([]), hitAt + 900);
+    setTimeout(() => {
+      setVfx(v => (v?.key === key ? null : v));
+      setAura(a => (a?.key === key ? null : a));
+    }, hitAt + 1100);
     setTimeout(() => {
       setCombat(next);
       setPlayer(next.player);
@@ -646,7 +694,7 @@ export default function Home() {
       if (next.phase === "won") play("win");
       if (next.phase === "won" && node === 8) setTimeout(() => setEnding(true), 900);
       (next.comicEvents || []).forEach((text: string) => emitComicImpact(text));
-    }, 480);
+    }, done);
   }
   actionRef.current = act;
   function openReward() {
@@ -691,6 +739,11 @@ export default function Home() {
       setTimeout(() => emitComicImpact(`💤 ${GODDESS_LINE(nap)}`), 120);
       setToast(
         `💤 機率女神睡著了！【${SKILLS[skill.id]?.name}】${formatStack(skill.id, result.before)} ➔ ${formatStack(skill.id, result.after)}（×${nap}）`
+      );
+    } else if (result?.floored) {
+      emitComicImpact(`保底 +${GROWTH_FLOOR} 威力!!`);
+      setToast(
+        `🛡️ ${FLOOR_LINE}【${SKILLS[skill.id]?.name}】Lv.${result.skill.level}：${formatStack(skill.id, result.before)} ➔ ${formatStack(skill.id, result.after)}`
       );
     } else if (result) {
       emitComicImpact(`技能疊加 Lv.${result.skill.level}!!`);
@@ -804,8 +857,9 @@ export default function Home() {
     if (player) {
       const next = {
         ...player,
+        // Dev: force the faces, but keep Lv / bonus / goddess marks.
         skills: player.skills.map((s: any) =>
-          makeSkill(s.id, rollDice(value), s.permanentMultiplier)
+          withPower({ ...s, ...faceFromRoll(s.id, rollDice(value), s) })
         ),
       };
       setPlayer(next);
@@ -861,10 +915,8 @@ export default function Home() {
     closeRoadEvent();
     setResetConfirm(false);
     setEnding(false);
-    try {
-      localStorage.removeItem(SAVE_KEY);
-    } catch {}
-    setSaveAvailable(false);
+    clearSave();
+    setSavedRun(null);
   }
   const isLocked = (s: any) =>
     player?.evil && SKILLS[s.id]?.tags?.some((t: string) => t.includes("神聖"));
@@ -895,6 +947,7 @@ export default function Home() {
 
         {player && mode === "adventure" && (
           <section className="player-status" aria-label="角色即時狀態">
+            {aura && <SupportAura key={aura.key} kind={aura.kind} amount={aura.amount} />}
             <img src={portraitFor(player)} alt={player.name} />
             <div className="status-name">
               <small>冒險者</small>
@@ -1039,7 +1092,7 @@ export default function Home() {
                 key={c.id}
                 onClick={() => devShrine(c.id)}
               >
-                {c.name}試煉
+                {c.name}試煉{c.id === "priest" ? `（${PRIEST_TRIAL_SECONDS} 秒）` : ""}
               </button>
             ))}
             <button onClick={() => devShrine(null)}>祭壇：選擇偷學職業</button>
@@ -1155,7 +1208,7 @@ export default function Home() {
                 const next = {
                   ...player,
                   skills: player.skills.map((s: any) =>
-                    makeSkill(s.id, rollDice(forced), s.permanentMultiplier)
+                    withPower({ ...s, ...faceFromRoll(s.id, rollDice(forced), s) })
                   ),
                 };
                 setPlayer(next);
@@ -1307,9 +1360,13 @@ export default function Home() {
             </div>
             <div className="embark-bar">
               <div className="embark-actions">
-                {saveAvailable && (
-                  <button className="secondary-button" onClick={resume}>
-                    繼續冒險
+                {savedRun && (
+                  <button
+                    className="secondary-button continue-run"
+                    onClick={resume}
+                    data-testid="continue-run"
+                  >
+                    📂 繼續上次冒險（{saveSummary(savedRun)}）
                   </button>
                 )}
                 <button className="primary-button embark" onClick={begin}>
@@ -1382,7 +1439,11 @@ export default function Home() {
                 onUseItem={useHeldItem}
               />
             ) : (
-              <section className={`arena-panel ${impact ? "impact" : ""}`}>
+              <section
+                ref={arenaRef}
+                className={`arena-panel ${impact ? "impact" : ""} ${quake ? "fx-quake" : ""}`}
+              >
+                {vfx && combat && <SkillVfx key={vfx.key} plan={vfx} arenaRef={arenaRef} />}
                 <div className="arena-title">
                   <span className="eyebrow">
                     {active.type === "boss"
@@ -1411,7 +1472,8 @@ export default function Home() {
                           key={e.id}
                           onClick={() => setTarget(e.id)}
                           disabled={e.hp <= 0 || busy}
-                          className={`enemy-card ${target === e.id ? "targeted" : ""} ${e.hp <= 0 ? "dead" : ""}`}
+                          data-enemy-id={e.id}
+                          className={`enemy-card ${target === e.id ? "targeted" : ""} ${e.hp <= 0 ? "dead" : ""} ${hitIds.includes(e.id) ? "fx-hit" : ""} ${frosted.includes(e.id) ? "fx-frost" : ""}`}
                         >
                           <span className="enemy-type">
                             {e.type === "undead"

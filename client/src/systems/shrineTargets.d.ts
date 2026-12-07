@@ -14,3 +14,4 @@ export function shrineSkillPool<T extends { classId?: string }>(
   skills: Record<string, T>,
   opts?: { bonus?: boolean }
 ): T[];
+export const PRIEST_TRIAL_SECONDS: 20;

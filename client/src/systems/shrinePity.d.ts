@@ -34,6 +34,7 @@ export function recordTrialOutcome(
   storage?: PityStorage | null
 ): PityCounts;
 export function resetPity(storage?: PityStorage | null): PityCounts;
+export function restorePity(counts: Partial<PityCounts> | null | undefined, storage?: PityStorage | null): PityCounts;
 export function pityLayers(
   trial: PityTrial,
   storage?: PityStorage | null

@@ -758,3 +758,42 @@
     flex-direction: column;
   }
 }
+
+/* Painted story illustrations fill the whole panel; caption, bubbles, SFX
+   words and manga emotion marks stay layered on top. */
+.comic-cast.comic-illustrated,
+.comic-panel.focus-left .comic-cast.comic-illustrated,
+.comic-panel.focus-center .comic-cast.comic-illustrated {
+  inset: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  overflow: hidden;
+  transform-origin: 50% 50%;
+}
+.comic-cast.comic-illustrated img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  user-select: none;
+}
+/* Keep the speaker spotlight, but zoom inside the frame instead of over it. */
+.comic-panel.is-speaking .comic-cast.comic-illustrated {
+  scale: 1;
+  animation: none;
+}
+.comic-panel.is-speaking .comic-cast.comic-illustrated img {
+  animation: illustrationPush 5s ease-out both;
+}
+@keyframes illustrationPush {
+  from { transform: scale(1.12); }
+  to { transform: scale(1.03); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .comic-panel.is-speaking .comic-cast.comic-illustrated img {
+    animation: none;
+  }
+}

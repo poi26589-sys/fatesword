@@ -86,6 +86,51 @@ export function drawSettlementCandidates(count, rng = Math.random) {
   return pool.slice(0, SETTLEMENT_CANDIDATES).sort((a, b) => a - b);
 }
 
+/** Ranking used by every "never downgrade" rule: weak < normal < strong. */
+export const QUALITY_RANK = Object.freeze({ weak: 0, normal: 1, strong: 2 });
+/** The floor a lifted roll is raised to: 6 points = 「一般」. */
+export const LIFT_TOTAL = 6;
+export const LIFT_LABEL = "神明看不下去了 · 保底拉抬";
+
+/**
+ * Raise a weak roll to exactly 6 points (normal ×1). The faces keep the first
+ * die where possible and never form a pair, so no anomaly sneaks in.
+ * Rolls that are already normal or strong come back unchanged.
+ */
+export function liftRoll(roll) {
+  if (!roll || roll.quality !== "weak") return roll;
+  const first = Math.max(0, Math.min(LIFT_TOTAL, normaliseDie(roll.dice?.[0])));
+  const dice = first * 2 === LIFT_TOTAL ? [4, 2] : [first, LIFT_TOTAL - first];
+  return { ...diceResult(dice[0], dice[1]), lifted: true };
+}
+
+/**
+ * Starting skills: if the first skill came out weak, the second one is
+ * guaranteed to be at least normal, so a run never opens with two weak cards.
+ */
+export function ensureStarterRoll(previousQualities, roll) {
+  const qualities = Array.isArray(previousQualities) ? previousQualities : [];
+  if (qualities.length === 0) return roll;
+  return qualities.every(q => q === "weak") ? liftRoll(roll) : roll;
+}
+
+/**
+ * Altar settlement: when every drawn candidate is weak (0~5), the best one
+ * (highest total; earliest on ties) is lifted to 6 for free.
+ * `candidates` are one-based roll numbers, as drawSettlementCandidates returns.
+ * Returns { rolls, liftedIndex } where liftedIndex is zero-based or null.
+ */
+export function liftWeakCandidates(rolls, candidates) {
+  const list = Array.isArray(rolls) ? rolls : [];
+  const picks = (candidates ?? []).filter(n => list[n - 1]);
+  if (!picks.length || !picks.every(n => list[n - 1].quality === "weak"))
+    return { rolls: list, liftedIndex: null };
+  const best = picks.reduce((a, b) => (list[b - 1].total > list[a - 1].total ? b : a));
+  const next = [...list];
+  next[best - 1] = liftRoll(list[best - 1]);
+  return { rolls: next, liftedIndex: best - 1 };
+}
+
 function safeUnit(rng) {
   const value = Number(rng());
   if (!Number.isFinite(value)) return 0;

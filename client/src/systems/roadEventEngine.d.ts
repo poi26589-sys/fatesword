@@ -18,6 +18,8 @@ export interface RoadEventOutcome {
   message: string;
   roll?: DiceRoll;
   upgradedSkillId?: string;
+  /** The +4 floor kicked in (只升不降). */
+  floored?: boolean;
   newSkill?: SkillState;
   needsReplace?: boolean;
   disabled?: boolean;

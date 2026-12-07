@@ -72,7 +72,8 @@ describe("一屏技能操作列", () => {
   it("整張卡就是施放按鈕；每招都有專屬 SVG 圖示；冷卻與神聖鎖定顯示大字遮罩", () => {
     const ready = card(makeSkill("fireball", diceResult(6, 6)), { index: 0 });
     expect(ready).toContain("is-ready");
-    expect(ready).toContain('data-art="fireball"');
+    expect(ready).toContain('data-art="sheet:fireball"'); // painted 2x2 sheet icon
+    expect(ready).toContain("skills-mage.webp");
     expect(ready).toContain("6+6 · ×1.5");
     expect(ready).toContain("[1]");
     expect(ready).toContain('aria-label="施放：火球術"');
@@ -80,8 +81,8 @@ describe("一屏技能操作列", () => {
 
     const ids = ["slash", "guard", "whirlwind", "resolve", "fireball", "frost", "magicshield", "meteor", "smite", "heal", "sanctuary", "judgment", "backstab", "poison", "smoke", "clones", "shadowlash", "siphon"];
     for (const id of ids)
-      expect(card(makeSkill(id, diceResult(2, 4)))).toContain(`data-art="${id}"`);
-    expect(card({ ...FUSION_BY_ID.chaoscannon, quality: "normal", multiplier: 1 })).toContain('data-art="fusion"');
+      expect(card(makeSkill(id, diceResult(2, 4)))).toMatch(new RegExp(`data-art="(sheet:)?${id}"`)); // painted sheet icon, or SVG for judgment/siphon
+    expect(card({ ...FUSION_BY_ID.chaoscannon, quality: "normal", multiplier: 1 })).toContain('data-art="sheet:chaoscannon"');
 
     const cooling = card({ ...makeSkill("guard", diceResult(2, 4)), cooldownLeft: 2 }, { disabled: true });
     expect(cooling).toContain("is-cooling");

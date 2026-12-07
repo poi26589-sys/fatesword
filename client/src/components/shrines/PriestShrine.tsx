@@ -9,6 +9,8 @@ import {
   X,
 } from "lucide-react";
 import { ASSETS } from "../game/assets";
+import { playSfx } from "../../systems/soundEngine.js";
+import { PRIEST_TRIAL_SECONDS } from "../../systems/shrineTargets.js";
 import GoddessArt from "../game/GoddessArt";
 import "./shrines.css";
 
@@ -39,17 +41,46 @@ const Q2 = [
   "兩根都要，這叫神聖的批發。",
 ];
 
+/** 20-second trial (was 60). Re-exported so tests and copy share one number. */
+export const PRIEST_TIME_LIMIT = PRIEST_TRIAL_SECONDS;
 /** The smug lake goddess drags out her questions once time runs low. */
 export const GODDESS_TAUNT = "哎呀～剩不到 10 秒囉，你確定掉的是這根骨頭嗎？嘻嘻～";
 export const TAUNT_UNDER_SECONDS = 10;
+/** 10～20 s left: the skeleton shivers and nags. */
+export const SKELETON_NAG = "快點丟蛋啊！我的骨頭在湖底泡太久要長青苔了！";
+/** Under 5 s: red edge alarm + ticking. */
+export const ALARM_UNDER_SECONDS = 5;
 
-function timerLabel(seconds: number) {
-  return `${Math.max(0, Math.ceil(seconds)).toString().padStart(2, "0")}s`;
+export type Urgency = "nag" | "taunt" | "alarm" | "over";
+/** Which hurry-up show plays for the time left. */
+export function urgencyFor(seconds: number): Urgency {
+  if (seconds <= 0) return "over";
+  if (seconds < ALARM_UNDER_SECONDS) return "alarm";
+  if (seconds < TAUNT_UNDER_SECONDS) return "taunt";
+  return "nag";
+}
+
+/** "20.0s" → "0.0s", one decimal, never negative. */
+export function timerLabel(seconds: number) {
+  return `${Math.max(0, seconds).toFixed(1)}s`;
+}
+
+/** A random order of 0..n-1 (Fisher–Yates), for the goddess's options. */
+export function shuffledOrder(n: number, rng: () => number = Math.random) {
+  const order = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.min(0.999999, Math.max(0, rng())) * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order;
 }
 
 export default function PriestShrine({ onComplete }: ShrineProps) {
   const [phase, setPhase] = useState<Phase>("idle");
-  const [remaining, setRemaining] = useState(60);
+  const [remaining, setRemaining] = useState<number>(PRIEST_TIME_LIMIT);
+  // Options are reshuffled every time a question is asked.
+  const [order, setOrder] = useState<number[]>([0, 1, 2]);
+  const lastTickRef = useRef(0);
   const [message, setMessage] = useState("");
   const [pendingResult, setPendingResult] = useState<ShrineResult | null>(null);
   const [finalResult, setFinalResult] = useState<ShrineResult | null>(null);
@@ -57,9 +88,10 @@ export default function PriestShrine({ onComplete }: ShrineProps) {
   const finishedRef = useRef(false);
 
   const startTrial = () => {
-    deadlineRef.current = Date.now() + 60_000;
+    deadlineRef.current = Date.now() + PRIEST_TIME_LIMIT * 1000;
     finishedRef.current = false;
-    setRemaining(60);
+    lastTickRef.current = 0;
+    setRemaining(PRIEST_TIME_LIMIT);
     setMessage("");
     setPendingResult(null);
     setFinalResult(null);
@@ -75,6 +107,7 @@ export default function PriestShrine({ onComplete }: ShrineProps) {
   const clickEgg = () => {
     if (phase !== "lake") return;
     setMessage("湖面浮出一張過分有禮貌的臉：『你掉的是金蛋還是銀蛋？』");
+    setOrder(shuffledOrder(Q1.length));
     setPhase("question1");
   };
 
@@ -87,6 +120,7 @@ export default function PriestShrine({ onComplete }: ShrineProps) {
       setMessage(
         "女神眨眨眼，舉起一根白骨：『還是這根白色的骨頭？（舉起一模一樣的骨頭）』"
       );
+      setOrder(shuffledOrder(Q2.length));
       setPhase("question2");
       return;
     }
@@ -115,13 +149,19 @@ export default function PriestShrine({ onComplete }: ShrineProps) {
     const timer = window.setInterval(() => {
       const next = Math.max(0, deadlineRef.current - Date.now());
       setRemaining(next / 1000);
+      // Last 5 s: one quick tick per second.
+      const whole = Math.ceil(next / 1000);
+      if (next > 0 && whole <= ALARM_UNDER_SECONDS && whole !== lastTickRef.current) {
+        lastTickRef.current = whole;
+        playSfx("tick");
+      }
       if (next <= 0 && !finishedRef.current) {
         finishedRef.current = true;
         const result: ShrineResult = {
           success: false,
           closed: true,
           message:
-            "60 秒到了。骷髏把湖邊的門關上：『連蛋都還沒丟完，請回去重新做人。』祭壇已關閉。",
+            `${PRIEST_TIME_LIMIT} 秒到了。骷髏一腳把你踹出房門：『連蛋都還沒丟完，請回去重新做人。』祭壇已關閉。`,
         };
         setMessage(result.message);
         setFinalResult(result);
@@ -131,10 +171,11 @@ export default function PriestShrine({ onComplete }: ShrineProps) {
     return () => window.clearInterval(timer);
   }, [phase]);
 
+  const timing = phase === "lake" || phase === "question1" || phase === "question2";
+  const urgency = timing ? urgencyFor(remaining) : "over";
   const hurry =
     (phase === "question1" || phase === "question2") &&
-    remaining > 0 &&
-    remaining < TAUNT_UNDER_SECONDS;
+    (urgency === "taunt" || urgency === "alarm");
 
   const confirmReward = () => {
     if (!pendingResult) return;
@@ -155,7 +196,8 @@ export default function PriestShrine({ onComplete }: ShrineProps) {
 
   return (
     <section
-      className="shrine-shell shrine-panel shrine-trial-card"
+      className={`shrine-shell shrine-panel shrine-trial-card priest-trial urgency-${urgency}`}
+      data-urgency={urgency}
       aria-label="牧師試煉：湖中女神與社恐骷髏"
     >
       <div className="shrine-content">
@@ -177,8 +219,7 @@ export default function PriestShrine({ onComplete }: ShrineProps) {
                 <HeartHandshake aria-hidden="true" />
               </div>
               <p>
-                60
-                秒內點蛋，把它丟進湖裡，然後連續選中兩個正確吐槽。成功會獲得腐化標記；超時則祭壇關閉。
+                {PRIEST_TIME_LIMIT} 秒內點蛋，把它丟進湖裡，然後連續選中兩個正確吐槽。成功會獲得腐化標記；超時則祭壇關閉。
               </p>
               <button
                 className="shrine-button primary"
@@ -199,7 +240,12 @@ export default function PriestShrine({ onComplete }: ShrineProps) {
             <div className="shrine-meta-row">
               <span className="shrine-meta-item">
                 <Clock3 size={15} /> 限時{" "}
-                <strong className="shrine-time">{timerLabel(remaining)}</strong>
+                <strong
+                  className={`shrine-time ${urgency === "taunt" || urgency === "alarm" ? "is-hurry" : ""}`}
+                  data-testid="priest-timer"
+                >
+                  {timerLabel(remaining)}
+                </strong>
               </span>
               <span className="shrine-meta-item">
                 <Skull size={15} /> 骨頭取回進度{" "}
@@ -220,8 +266,12 @@ export default function PriestShrine({ onComplete }: ShrineProps) {
             </div>
             <div className="shrine-priest-arena">
               <div className="shrine-moon" aria-hidden="true" />
-              <div className="shrine-skeleton" aria-label="少了一根骨頭的骷髏">
+              <div
+                className={`shrine-skeleton ${urgency === "nag" ? "is-shaking" : ""}`}
+                aria-label="少了一根骨頭的骷髏"
+              >
                 <Skull size={62} />
+                {urgency === "nag" && <em className="skeleton-nag">{SKELETON_NAG}</em>}
               </div>
               {phase !== "lake" && (
                 <div className="shrine-goddess" aria-label="湖中女神托腮看戲，舉起一根普通白色骨頭">
@@ -260,17 +310,17 @@ export default function PriestShrine({ onComplete }: ShrineProps) {
                   role="group"
                   aria-label="回答湖中女神第一問"
                 >
-                  {Q1.map((choice, index) => (
+                  {order.map((index, slot) => (
                     <button
-                      key={choice}
+                      key={Q1[index]}
                       className="shrine-choice"
                       type="button"
                       onClick={() => answer(index, 1)}
                     >
                       <span className="choice-index">
-                        湖之選擇 0{index + 1}
+                        湖之選擇 0{slot + 1}
                       </span>
-                      {choice}
+                      {Q1[index]}
                     </button>
                   ))}
                 </div>
@@ -287,17 +337,17 @@ export default function PriestShrine({ onComplete }: ShrineProps) {
                   role="group"
                   aria-label="回答湖中女神第二問"
                 >
-                  {Q2.map((choice, index) => (
+                  {order.map((index, slot) => (
                     <button
-                      key={choice}
+                      key={Q2[index]}
                       className="shrine-choice"
                       type="button"
                       onClick={() => answer(index, 2)}
                     >
                       <span className="choice-index">
-                        骨頭之選擇 0{index + 1}
+                        骨頭之選擇 0{slot + 1}
                       </span>
-                      {choice}
+                      {Q2[index]}
                     </button>
                   ))}
                 </div>

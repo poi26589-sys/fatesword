@@ -41,7 +41,7 @@ export function EndingCard({
       </p>
       <div className="ending-stats">
         <section className="ending-hero">
-          <img src={portraitFor(player?.classId) || ASSETS.swordsman} alt="" />
+          <img src={player ? portraitFor(player) : ASSETS.swordsman} alt="" />
           <div>
             <small>通關職業</small>
             <strong>

@@ -10,6 +10,7 @@ export type VoiceId =
   | "narrator";
 
 export type SfxKind =
+  | "tick"
   | "hover"
   | "click"
   | "dice"

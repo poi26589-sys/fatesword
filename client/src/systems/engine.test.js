@@ -1,4 +1,20 @@
 import { describe, expect, it, vi } from "vitest";
+import {
+  QUALITY_RANK,
+  ensureStarterRoll,
+  liftRoll,
+  liftWeakCandidates,
+} from "./diceEngine.js";
+import {
+  FLOOR_LINE,
+  GROWTH_FLOOR,
+  learnInto,
+  stackSkill,
+  stackStat,
+  stackValue,
+  upgradeSkill,
+} from "./skillStacking.js";
+import { applyRoadEventChoice } from "./roadEventEngine.js";
 import { CLASSES, FUSIONS, SKILLS } from "../data/skills.js";
 import {
   anomalyFor,
@@ -531,5 +547,145 @@ describe("v0.2 anomaly and copy regressions", () => {
     expect(after.log.filter(line => line.includes("偷學了"))).toHaveLength(1);
     expect(after.player.hp).toBe(102);
     expect(after.turn).toBe(2);
+  });
+});
+
+/** Every face pair 0..6 × 0..6 (49 rolls). */
+const ALL_ROLLS = Array.from({ length: 49 }, (_, i) => diceResult(Math.floor(i / 7), i % 7));
+/** One roll per total 0..12 for the owned copy. */
+const BY_TOTAL = Array.from({ length: 13 }, (_, t) => diceResult(Math.min(6, t), t - Math.min(6, t)));
+const GROWING_SKILLS = Object.keys(SKILLS).filter(id => stackStat(id));
+const rank = skill => QUALITY_RANK[skill.quality];
+
+function owned(id, roll, extra = {}) {
+  return { ...makeSkill(id, roll), level: 1, bonusFlat: 0, ...extra };
+}
+/** Strictly up, unless a percentage skill was already at its cap. */
+function expectGrowth(id, before, after) {
+  const cap = stackStat(id)?.cap;
+  if (cap && before >= cap - 1e-9) expect(after).toBeCloseTo(cap, 9);
+  else expect(after).toBeGreaterThan(before);
+}
+
+describe("只升不降：疊加與升級保底正向成長", () => {
+  it("任何疊加（含女神 ×2/×3）後 newPower > oldPower，品質外框絕不倒退", () => {
+    let checked = 0;
+    for (const id of GROWING_SKILLS)
+      for (const base of BY_TOTAL)
+        for (const bonus of [0, 7])
+          for (const incoming of ALL_ROLLS)
+            for (const nap of [null, 2, 3]) {
+              const old = owned(id, base, stackStat(id).kind === "pct" ? {} : { level: 2, bonusFlat: bonus });
+              const { skill, before, after } = stackSkill(old, makeSkill(id, incoming), nap);
+              expect(before).toBe(stackValue(old));
+              expectGrowth(id, before, after);
+              expect(rank(skill)).toBeGreaterThanOrEqual(rank(old));
+              expect(skill.level).toBe((old.level || 1) + 1);
+              checked += 1;
+            }
+    expect(checked).toBeGreaterThan(10000);
+  });
+
+  it("任何重骰升級後 newPower > oldPower，品質外框絕不倒退，Lv 與疊加加成保留", () => {
+    for (const id of GROWING_SKILLS)
+      for (const base of BY_TOTAL)
+        for (const roll of ALL_ROLLS) {
+          const old = owned(id, base, stackStat(id).kind === "pct" ? { level: 3 } : { level: 3, bonusFlat: 12 });
+          const up = upgradeSkill(old, roll);
+          expectGrowth(id, up.before, up.after);
+          expect(rank(up.skill)).toBeGreaterThanOrEqual(rank(old));
+          expect(up.skill.level).toBe(up.floored ? 4 : 3);
+          if (up.keptQuality) expect(up.skill.multiplier).toBe(old.multiplier);
+        }
+  });
+
+  it("金色強效 ×1.5 骰到 0+1 弱：保留強效外框，保底 +4 並 Lv+1", () => {
+    const old = owned("slash", diceResult(6, 5));
+    const up = upgradeSkill(old, diceResult(0, 1));
+    expect(up.keptQuality).toBe(true);
+    expect(up.skill.quality).toBe("strong");
+    expect(up.skill.multiplier).toBe(1.5);
+    expect(up.floored).toBe(true);
+    expect(up.after).toBeCloseTo(up.before + GROWTH_FLOOR, 9);
+    expect(up.skill.level).toBe(2);
+  });
+
+  it("疊加弱品質副本不會讓強效外框降級", () => {
+    const old = owned("fireball", diceResult(6, 6));
+    const { skill } = stackSkill(old, makeSkill("fireball", diceResult(0, 2)));
+    expect(skill.quality).toBe("strong");
+    expect(skill.multiplier).toBe(1.5);
+  });
+
+  it("learnInto 疊加回傳 floored 旗標；提示台詞符合劇本", () => {
+    const { result } = learnInto([owned("slash", diceResult(3, 4))], makeSkill("slash", diceResult(1, 1)));
+    expect(result.floored).toBe(false);
+    expect(result.after).toBeGreaterThan(result.before);
+    expect(FLOOR_LINE).toBe("雖然骰子很臉黑，但看在你這麼努力的份上，保底 +4 威力！");
+  });
+
+  it("日記骰面 +1：6+5 → 6+6 同為強效，觸發保底 +4，並保留 Lv 與疊加加成", () => {
+    const old = owned("slash", diceResult(6, 5), { level: 3, bonusFlat: 10, locked: true });
+    const player = { ...createPlayer("swordsman"), skills: [old] };
+    const out = applyRoadEventChoice(player, "diary", "study", { rng: () => 0 });
+    const next = out.player.skills[0];
+    expect(next.dice).toEqual([6, 6]);
+    expect(out.floored).toBe(true);
+    expect(out.message).toContain(FLOOR_LINE);
+    expect(stackValue(next)).toBeCloseTo(stackValue(old) + GROWTH_FLOOR, 9);
+    expect(next.level).toBe(4);
+    expect(next.locked).toBe(true);
+  });
+
+  it("信鴿祝福升強效時不會吃掉原本的 Lv 與疊加加成", () => {
+    const old = owned("slash", diceResult(2, 2), { level: 2, bonusFlat: 20 });
+    const player = { ...createPlayer("swordsman"), skills: [old] };
+    const out = applyRoadEventChoice(player, "pigeon", "pray", { rng: () => 0, roll: () => diceResult(6, 6) });
+    const next = out.player.skills[0];
+    expect(next.quality).toBe("strong");
+    expect(next.level).toBe(2);
+    expect(next.bonusFlat).toBe(20);
+    expect(stackValue(next)).toBeGreaterThan(stackValue(old));
+  });
+});
+
+describe("低點數保底緩衝", () => {
+  it("開局第一招是弱時，第二招保底 6 點「一般」，且不會變成異象對子", () => {
+    for (const roll of ALL_ROLLS.filter(r => r.quality === "weak")) {
+      const lifted = ensureStarterRoll(["weak"], roll);
+      expect(lifted.total).toBe(6);
+      expect(lifted.quality).toBe("normal");
+      expect(lifted.anomaly).toBeNull();
+      expect(lifted.lifted).toBe(true);
+    }
+    expect(ensureStarterRoll(["normal"], diceResult(0, 1)).quality).toBe("weak");
+    expect(ensureStarterRoll([], diceResult(0, 1)).quality).toBe("weak");
+    const good = diceResult(5, 4);
+    expect(ensureStarterRoll(["weak"], good)).toBe(good);
+  });
+
+  it("開局兩招不可能同時都是弱", () => {
+    for (const first of ALL_ROLLS)
+      for (const second of ALL_ROLLS) {
+        const r = ensureStarterRoll([first.quality], second);
+        expect(first.quality === "weak" && r.quality === "weak").toBe(false);
+      }
+  });
+
+  it("祭壇結算三個候選全弱：點數最高者免費拉抬到 6 點", () => {
+    const rolls = [diceResult(0, 1), diceResult(2, 2), diceResult(4, 1), diceResult(6, 6), diceResult(1, 3)];
+    const { rolls: next, liftedIndex } = liftWeakCandidates(rolls, [1, 3, 5]);
+    expect(liftedIndex).toBe(2);
+    expect(next[2]).toMatchObject({ total: 6, quality: "normal", multiplier: 1, lifted: true });
+    expect(next[0]).toBe(rolls[0]);
+    expect(rolls[2].total).toBe(5); // input untouched
+  });
+
+  it("祭壇候選只要有一個不是弱就不拉抬；同分取最早的", () => {
+    const rolls = [diceResult(1, 1), diceResult(3, 4), diceResult(0, 2)];
+    expect(liftWeakCandidates(rolls, [1, 2, 3]).liftedIndex).toBeNull();
+    const ties = [diceResult(1, 2), diceResult(2, 1), diceResult(0, 0)];
+    expect(liftWeakCandidates(ties, [1, 2, 3]).liftedIndex).toBe(0);
+    expect(liftRoll(diceResult(5, 5))).toMatchObject({ total: 10 });
   });
 });

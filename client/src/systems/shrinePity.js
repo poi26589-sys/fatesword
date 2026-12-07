@@ -123,3 +123,14 @@ export function assassinTrialSettings(layers = 0) {
     coneScale: n > 0 ? 1 - ASSASSIN_PITY.coneShrink : 1,
   };
 }
+
+/** Put back counts from a saved run (繼續上次冒險). */
+export function restorePity(counts, storage = defaultStorage()) {
+  return writePity(
+    {
+      mageShrineFailCount: safeCount(counts?.mageShrineFailCount),
+      assassinShrineFailCount: safeCount(counts?.assassinShrineFailCount),
+    },
+    storage
+  );
+}

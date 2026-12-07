@@ -801,3 +801,24 @@
 .single-screen .shrine-skill-option .skill-level {
   display: none;
 }
+
+/* Painted skill icons cropped from the sheets (SkillArt .skill-art-pic). */
+.skill-art.skill-art-pic {
+  display: block;
+  aspect-ratio: 1;
+  border: 2px solid #1a1a1a;
+  border-radius: 18%;
+  background-repeat: no-repeat;
+  background-color: #1c1438;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--skill-accent, #ffd84a) 70%, transparent);
+}
+.single-screen .dock-card .skill-art.skill-art-pic {
+  overflow: hidden;
+}
+/* Fusion icons get a two-tone glow ring. */
+.skill-art.skill-art-pic.is-fusion {
+  box-shadow:
+    0 0 0 2px #ffd84a,
+    0 0 10px 2px #ff6a1aaa,
+    0 0 16px 4px #8a3cff88;
+}

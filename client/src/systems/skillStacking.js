@@ -10,12 +10,46 @@
  * and previews need no special cases. Pure: never mutates its input.
  */
 import { SKILLS } from "../data/skills.js";
+import { ANOMALIES } from "../data/anomalies.js";
+import { QUALITY_RANK } from "./diceEngine.js";
 
 export const GODDESS_SLEEP_CHANCE = 0.12;
 /** When she dozes off: ×2 with 80%, ×3 with 20%. */
 export const GODDESS_TRIPLE_CHANCE = 0.2;
 
-const QUALITY_RANK = { weak: 0, normal: 1, strong: 2 };
+/**
+ * 只升不降: a stack or upgrade that would not raise the value gets this
+ * much on top of the old value instead (damage / healing / shield points;
+ * percentage skills get +4%).
+ */
+export const GROWTH_FLOOR = 4;
+export const FLOOR_LINE = "雖然骰子很臉黑，但看在你這麼努力的份上，保底 +4 威力！";
+
+function floorStep(id) {
+  return stackStat(id)?.kind === "pct" ? GROWTH_FLOOR / 100 : GROWTH_FLOOR;
+}
+
+/** Card-face fields taken from a roll (quality frame, dice, egg name). */
+export function faceFromRoll(id, roll, fallback = {}) {
+  return {
+    quality: roll.quality,
+    multiplier: roll.multiplier,
+    dice: [...roll.dice],
+    total: roll.total,
+    anomaly: roll.anomaly ?? null,
+    displayName:
+      roll.displayName ??
+      (roll.anomaly === ANOMALIES.egg.id ? "丟生雞蛋" : SKILLS[id]?.name ?? fallback.displayName),
+  };
+}
+
+/** Never-lower guard: returns [after, floored]. Capped skills stop at the cap. */
+function guardGrowth(id, before, after) {
+  const cap = stackStat(id)?.cap;
+  if (after > before) return [after, false];
+  const raised = before + floorStep(id);
+  return [cap ? Math.min(cap, raised) : raised, true];
+}
 
 /** Percentage stack stats are capped so a ×3 nap can't break the game. */
 const PCT_STATS = {
@@ -89,8 +123,10 @@ export function goddessNap(rng = Math.random, { forced = false } = {}) {
 /**
  * Stack `incoming` (a freshly rolled copy) onto `existing`.
  * Normal: value adds up. Goddess asleep (`nap` 2 or 3): the CURRENT total is
- * multiplied instead. A better incoming quality also upgrades the card frame.
- * Returns { skill, nap, before, after }.
+ * multiplied instead. 只升不降: the card frame only ever moves up (a worse
+ * incoming quality keeps the old frame), and if the result would not beat
+ * the old value, it becomes old value + GROWTH_FLOOR (`floored: true`).
+ * Returns { skill, nap, before, after, floored }.
  */
 export function stackSkill(existing, incoming, nap = null) {
   const stat = stackStat(existing.id);
@@ -104,24 +140,119 @@ export function stackSkill(existing, incoming, nap = null) {
   // Keep one roll for the card face: the better one.
   const face = upgrade
     ? {
-        quality: incoming.quality,
-        multiplier: incoming.multiplier,
-        dice: [...incoming.dice],
-        total: incoming.total,
-        anomaly: incoming.anomaly ?? null,
+        ...faceFromRoll(existing.id, incoming, existing),
         displayName: incoming.displayName ?? existing.displayName,
-        permanentMultiplier: incoming.permanentMultiplier ?? 1,
+        permanentMultiplier: Math.max(
+          Number(existing.permanentMultiplier) || 1,
+          Number(incoming.permanentMultiplier) || 1
+        ),
       }
     : {};
   const merged = { ...existing, ...face };
   const own = stackValue({ ...merged, bonusFlat: 0 });
-  const skill = {
+  const [target, floored] = guardGrowth(existing.id, before, Math.max(after, own));
+  const skill = withPower({
     ...merged,
     level: (Number(existing.level) || 1) + 1,
-    bonusFlat: Math.max(0, after - own),
-    ...(nap ? { napMultiplier: nap } : {}),
+    bonusFlat: Math.max(0, target - own),
+    ...(nap ? napMark(existing, nap) : {}),
+  });
+  return { skill, nap, before, after: stackValue(skill), floored };
+}
+
+/**
+ * Re-roll upgrade of an owned skill (road events: 日記 +1 face, 信鴿祝福).
+ * The new roll replaces the card face only if its quality is not lower;
+ * level, stacked bonus and lock are kept. If the value would not go up, the
+ * floor kicks in: old value + GROWTH_FLOOR and Lv.+1.
+ * Returns { skill, before, after, floored, keptQuality }.
+ */
+export function upgradeSkill(existing, roll) {
+  const keptQuality =
+    (QUALITY_RANK[roll.quality] ?? 0) < (QUALITY_RANK[existing.quality] ?? 0);
+  const merged = keptQuality ? { ...existing } : { ...existing, ...faceFromRoll(existing.id, roll, existing) };
+  const before = stackValue(existing);
+  const own = stackValue({ ...merged, bonusFlat: 0 });
+  const stat = stackStat(existing.id);
+  let after = own + (Number(existing.bonusFlat) || 0);
+  if (stat?.cap) after = Math.min(stat.cap, after);
+  const [target, floored] = guardGrowth(existing.id, before, after);
+  const level = (Number(existing.level) || 1) + (floored ? 1 : 0);
+  const skill = withPower({ ...merged, level, bonusFlat: Math.max(0, target - own) });
+  return { skill, before, after: stackValue(skill), floored, keptQuality };
+}
+
+/**
+ * Growth fields every skill entry carries and that no update may wipe:
+ * level, bonusFlat, goddessMultiplierCount (+ napMultiplier, the last ×),
+ * the best quality frame, and finalPower (stackValue, kept in sync).
+ */
+export const GROWTH_FIELDS = Object.freeze([
+  "level",
+  "bonusFlat",
+  "goddessMultiplierCount",
+  "napMultiplier",
+  "finalPower",
+]);
+
+/** Stamp finalPower (the effective stack value) onto an entry. */
+export function withPower(entry) {
+  if (!entry) return entry;
+  return {
+    ...entry,
+    level: Math.max(1, Number(entry.level) || 1),
+    bonusFlat: Math.max(0, Number(entry.bonusFlat) || 0),
+    goddessMultiplierCount: Math.max(0, Number(entry.goddessMultiplierCount) || 0),
+    finalPower: stackValue(entry),
   };
-  return { skill, nap, before, after: stackValue(skill) };
+}
+
+function napMark(entry, nap) {
+  return {
+    napMultiplier: nap,
+    goddessMultiplierCount: (Number(entry.goddessMultiplierCount) || 0) + 1,
+  };
+}
+
+/**
+ * New dice for an owned skill without losing anything (combat shuffles such
+ * as 光暗混沌炮): the face changes only if the new quality is not lower, and
+ * level / bonus / goddess marks / lock always stay. Value never drops.
+ */
+export function rerollKeepingGrowth(entry, roll) {
+  if (!entry || !roll) return entry;
+  const lower = (QUALITY_RANK[roll.quality] ?? 0) < (QUALITY_RANK[entry.quality] ?? 0);
+  return withPower(lower ? { ...entry } : { ...entry, ...faceFromRoll(entry.id, roll, entry) });
+}
+
+/**
+ * Merge a rebuilt entry over the previous one for the same skill: growth
+ * fields come from whichever is larger, the quality frame never drops, and
+ * finalPower never goes below the old value.
+ */
+export function mergeGrowth(prev, next) {
+  if (!prev || !next || prev.id !== next.id) return withPower(next);
+  const keepFace = (QUALITY_RANK[next.quality] ?? 0) < (QUALITY_RANK[prev.quality] ?? 0);
+  const face = keepFace ? faceFromRoll(prev.id, prev, prev) : {};
+  const merged = {
+    ...prev,
+    ...next,
+    ...face,
+    permanentMultiplier: Math.max(
+      Number(prev.permanentMultiplier) || 1,
+      Number(next.permanentMultiplier) || 1
+    ),
+    level: Math.max(Number(prev.level) || 1, Number(next.level) || 1),
+    goddessMultiplierCount: Math.max(
+      Number(prev.goddessMultiplierCount) || 0,
+      Number(next.goddessMultiplierCount) || 0
+    ),
+    napMultiplier: next.napMultiplier ?? prev.napMultiplier,
+    locked: Boolean(prev.locked || next.locked),
+  };
+  const own = stackValue({ ...merged, bonusFlat: 0 });
+  const target = Math.max(stackValue(prev), own + Math.max(Number(prev.bonusFlat) || 0, Number(next.bonusFlat) || 0));
+  return withPower({ ...merged, bonusFlat: Math.max(0, target - own) });
 }
 
 /** Rounded display of a stack value (percent skills as %). */
@@ -150,15 +281,15 @@ export function learnInto(skills, skill, nap = null) {
     next[index] = { ...result.skill, cooldownLeft: prev.cooldownLeft ?? 0 };
     return { skills: next.slice(0, 4), result };
   }
-  let fresh = { ...clean, level: 1, bonusFlat: 0 };
+  let fresh = withPower({ ...clean, level: 1, bonusFlat: 0, goddessMultiplierCount: 0 });
   let result = null;
   if (nap) {
     const before = stackValue(fresh);
     const stat = stackStat(fresh.id);
     let after = before * nap;
     if (stat?.cap) after = Math.min(stat.cap, after);
-    fresh = { ...fresh, bonusFlat: after - before, napMultiplier: nap };
-    result = { skill: fresh, nap, before, after: stackValue(fresh) };
+    fresh = withPower({ ...fresh, bonusFlat: after - before, ...napMark(fresh, nap) });
+    result = { skill: fresh, nap, before, after: stackValue(fresh), floored: false };
   }
   next[index] = fresh;
   return { skills: next.slice(0, 4), result };

@@ -1,3 +1,6 @@
+/** 牧師試煉【湖中女神與社恐骷髏】 time limit, in seconds. */
+export const PRIEST_TRIAL_SECONDS = 20;
+
 /**
  * Cross-class shrine: the player picks which class to steal from, and must
  * pass THAT class's trial. Pure so tests can pin the rules.
@@ -25,7 +28,7 @@ export const SHRINE_TARGETS = Object.freeze({
   priest: Object.freeze({
     name: "牧師",
     trial: "湖中女神與社恐骷髏",
-    win: "1 分鐘內找回白骨頭：邪惡力量＋暗黑技能＋隨機跨職技能",
+    win: `${PRIEST_TRIAL_SECONDS} 秒內找回白骨頭：邪惡力量＋暗黑技能＋隨機跨職技能`,
     lose: "超時：被丟出門",
   }),
   assassin: Object.freeze({

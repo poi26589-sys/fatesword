@@ -14,7 +14,9 @@ import PriestShrine from "../shrines/PriestShrine";
 import AssassinShrine from "../shrines/AssassinShrine";
 import { SKILLS } from "../../data/skills.js";
 import {
+  LIFT_LABEL,
   drawSettlementCandidates,
+  liftWeakCandidates,
   rollDice,
 } from "../../systems/diceEngine.js";
 import {
@@ -808,6 +810,12 @@ export default function ShrineFlow({
                   disabled={!rolls.length || rolling}
                   onClick={() => {
                     const drawn = drawSettlementCandidates(rolls.length);
+                    // 保底拉抬: all three weak → the best one becomes a free 6.
+                    const lift = liftWeakCandidates(rolls, drawn);
+                    if (lift.liftedIndex != null) {
+                      setRolls(lift.rolls);
+                      emitComicImpact(`✨ ${LIFT_LABEL}!!`);
+                    }
                     setCandidates(drawn);
                     setCheatIndex(drawn[drawn.length - 1] - 1);
                     setStage("selectRoll");
@@ -836,7 +844,7 @@ export default function ShrineFlow({
                   return (
                     <button
                       key={n}
-                      className={`settlement-card ${r.quality} ${blessedIndex === n - 1 ? "is-blessed" : ""} ${activeCheatIndex === n - 1 && !cheatUsed ? "is-cheat-target" : ""}`}
+                      className={`settlement-card ${r.quality} ${r.lifted ? "is-lifted" : ""} ${blessedIndex === n - 1 ? "is-blessed" : ""} ${activeCheatIndex === n - 1 && !cheatUsed ? "is-cheat-target" : ""}`}
                       onClick={() => {
                         setChosen(r);
                         setStage("skills");
@@ -853,6 +861,7 @@ export default function ShrineFlow({
                         {QUALITY[r.quality].name} · ×{r.multiplier}
                       </span>
                       <AnomalyBadge dice={r.dice} compact />
+                      {r.lifted && <em className="lift-badge">{LIFT_LABEL}</em>}
                     </button>
                   );
                 })}
