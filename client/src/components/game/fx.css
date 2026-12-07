@@ -1,0 +1,71 @@
+/* Shared comic FX: screen shake, impact flash, cartoon spring bounce. */
+
+/* 0.25s micro screen shake for comic sound-effect words. */
+.fx-shake {
+  animation: fxShake 250ms linear both;
+}
+@keyframes fxShake {
+  0% { translate: 0 0; }
+  15% { translate: -7px 3px; }
+  30% { translate: 6px -4px; }
+  45% { translate: -5px -2px; }
+  60% { translate: 4px 4px; }
+  75% { translate: -2px -3px; }
+  100% { translate: 0 0; }
+}
+
+/* White impact flash that fades out with the shake. */
+.fx-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  background: radial-gradient(circle at 50% 45%, #fffef2 0 30%, #fff6c8cc 60%, transparent 85%);
+  pointer-events: none;
+  animation: fxFlash 300ms ease-out both;
+}
+.fx-flash.is-fixed {
+  position: fixed;
+  z-index: 499;
+}
+@keyframes fxFlash {
+  0% { opacity: 0.95; }
+  100% { opacity: 0; }
+}
+
+/* Squash & stretch spring: settles at --spring-scale (default 1.06). */
+@keyframes springIn {
+  0% { scale: 0.9 1.08; }
+  35% { scale: calc(var(--spring-scale, 1.06) + 0.06) calc(var(--spring-scale, 1.06) - 0.05); }
+  60% { scale: calc(var(--spring-scale, 1.06) - 0.03) calc(var(--spring-scale, 1.06) + 0.03); }
+  80% { scale: calc(var(--spring-scale, 1.06) + 0.01); }
+  100% { scale: var(--spring-scale, 1.06); }
+}
+
+/* Manga emotion marks (replace system emoji). */
+.manga-mark {
+  display: inline-block;
+  width: 1.25em;
+  height: 1.25em;
+  vertical-align: -0.2em;
+  overflow: visible;
+  animation: markPop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.manga-mark.mark-anger {
+  animation: markPop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both,
+    angerThrob 700ms 520ms ease-in-out infinite alternate;
+}
+@keyframes markPop {
+  from { scale: 0.2; rotate: -25deg; opacity: 0; }
+  to { scale: 1; rotate: 0deg; opacity: 1; }
+}
+@keyframes angerThrob {
+  to { scale: 1.18; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-shake,
+  .fx-flash,
+  .manga-mark {
+    animation: none;
+  }
+}

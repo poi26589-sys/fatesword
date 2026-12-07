@@ -1,0 +1,104 @@
+/**
+ * 【黑市哥布林・阿財】 the travelling merchant and his shady goods.
+ * `stash` items are kept in `player.items[stashKey]` until a later system
+ * consumes them; `instant` items take effect on purchase.
+ */
+export const MERCHANT = Object.freeze({
+  name: "黑市哥布林・阿財",
+  line: "噓！別跟魔王說是我賣給你的，這批貨連機率女神都不知道！",
+  meetLine: "路邊巧遇旅行商人！",
+  byeLine: "下次見啦～記得別說出去喔！",
+});
+
+export const MERCHANT_RULES = Object.freeze({
+  meetChance: 0.35,
+  shelfSize: 3,
+  refreshCost: 15,
+  maxRefreshes: 1,
+  daifukuHeal: 35,
+  bananaSlow: 0.8,
+  bananaSeconds: 4,
+});
+
+export const MERCHANT_ITEMS = Object.freeze([
+  {
+    id: "sleepPill",
+    name: "機率女神的安眠藥",
+    icon: "💤",
+    price: 65,
+    kind: "stash",
+    stashKey: "sleepPill",
+    effect: "下一次獲得或疊加技能時，強制觸發女神睡著乘法 (×2)！",
+  },
+  {
+    id: "copyScroll",
+    name: "技能複製卷軸",
+    icon: "📜",
+    price: 55,
+    kind: "instant",
+    effect: "選一招已裝備的技能，立刻疊加強化（Lv+1、累加基礎傷害）。",
+  },
+  {
+    id: "loadedDie",
+    name: "灌鉛的幸運六面骰",
+    icon: "🎲",
+    price: 45,
+    kind: "stash",
+    stashKey: "loadedDie",
+    effect: "下一次祭壇或事件擲雙骰，強制擲出 11 或 12！",
+  },
+  {
+    id: "blindBox",
+    name: "缺一角融合盲盒",
+    icon: "🎁",
+    price: 50,
+    kind: "instant",
+    effect: "抽一張剛好能解鎖融合技的跨職業技能；全解鎖則改給隨機強效技能。",
+  },
+  {
+    id: "flyer",
+    name: "假傳單：買一送一出國旅行",
+    icon: "✈️",
+    price: 30,
+    kind: "stash",
+    stashKey: "flyerBonus",
+    effect: "下次刺客試煉多帶 1 張傳單。",
+  },
+  {
+    id: "bananaPeel",
+    name: "空手道雞專用香蕉皮",
+    icon: "🍌",
+    price: 30,
+    kind: "stash",
+    stashKey: "bananaPeel",
+    effect: "下次法師試煉，雞滑倒一次：移動慢 20%、多 4 秒。",
+  },
+  {
+    id: "daifuku",
+    name: "魔王城偷渡草莓大福",
+    icon: "🍓",
+    price: 20,
+    kind: "instant",
+    effect: "立刻回復 35 HP，順便聽一則魔王蜜月八卦。",
+  },
+]);
+
+export const MERCHANT_ITEMS_BY_ID = Object.freeze(
+  Object.fromEntries(MERCHANT_ITEMS.map(item => [item.id, item]))
+);
+
+/** Stash keys shown as badges in the top bar. */
+export const STASH_BADGES = Object.freeze(
+  MERCHANT_ITEMS.filter(item => item.kind === "stash").map(item => ({
+    key: item.stashKey,
+    icon: item.icon,
+    name: item.name,
+  }))
+);
+
+export const DAIFUKU_GOSSIP = Object.freeze([
+  "聽說魔王跟公主蜜月時，在溫泉旅館輸掉了整座城的房契。",
+  "魔王蜜月第三天就迷路了，因為他堅持不看地圖。",
+  "公主說魔王睡覺會說夢話：「機率女神…再擲一次…」",
+  "蜜月旅行團是阿財揪的，買一送一，魔王到現在還沒發現被坑。",
+]);

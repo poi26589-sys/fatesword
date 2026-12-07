@@ -1,0 +1,567 @@
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import {
+  Sword,
+  Shield,
+  Flame,
+  Snowflake,
+  Heart,
+  Sparkles,
+  Moon,
+  Wind,
+  Skull,
+  Crosshair,
+  Swords,
+  X,
+  Coins,
+  Dice5,
+  Egg,
+  Zap,
+  Info,
+  Link2,
+} from "lucide-react";
+import { SKILLS, FUSION_BY_ID } from "../../data/skills.js";
+import { ANOMALIES } from "../../data/anomalies.js";
+import { anomalyFor } from "../../systems/diceEngine.js";
+import { emitComicImpact } from "./ComicImpact";
+import { playRollResult } from "../../systems/soundEngine.js";
+import { skillPreview } from "./skillPreview";
+import { SkillArt, accentFor } from "./SkillArt";
+import {
+  fusionHintsForSkill,
+  recipeLabel,
+} from "../../systems/fusionHints.js";
+export { ASSETS, portraitFor } from "./assets";
+
+export const QUALITY: Record<string, { name: string; label: string }> = {
+  weak: { name: "弱", label: "命運欠佳 · ×0.7" },
+  normal: { name: "一般", label: "穩定發揮 · ×1.0" },
+  strong: { name: "強", label: "命運眷顧 · ×1.5" },
+};
+const SUITS: Record<string, string> = {
+  swordsman: "♠",
+  mage: "♦",
+  priest: "♥",
+  assassin: "♣",
+};
+const ICONS: Record<string, any> = {
+  sword: Sword,
+  slash: Sword,
+  shield: Shield,
+  flame: Flame,
+  fire: Flame,
+  snowflake: Snowflake,
+  ice: Snowflake,
+  heart: Heart,
+  sparkles: Sparkles,
+  moon: Moon,
+  wind: Wind,
+  skull: Skull,
+  crosshair: Crosshair,
+  swords: Swords,
+  poison: Skull,
+  dagger: Sword,
+  holy: Sparkles,
+  heal: Heart,
+  egg: Egg,
+};
+export function SkillIcon({
+  name,
+  size = 22,
+}: {
+  name?: string;
+  size?: number;
+}) {
+  const Icon = ICONS[name || ""] || Sparkles;
+  return <Icon size={size} strokeWidth={2.3} />;
+}
+
+export function Die({
+  value = 0,
+  rolling = false,
+  large = false,
+}: {
+  value?: number;
+  rolling?: boolean;
+  large?: boolean;
+}) {
+  const [face, setFace] = useState(value);
+  useEffect(() => {
+    if (!rolling) {
+      setFace(value);
+      return;
+    }
+    const timer = setInterval(() => setFace(Math.floor(Math.random() * 7)), 85);
+    return () => clearInterval(timer);
+  }, [rolling, value]);
+  const dots: Record<number, number[]> = {
+    0: [],
+    1: [5],
+    2: [1, 9],
+    3: [1, 5, 9],
+    4: [1, 3, 7, 9],
+    5: [1, 3, 5, 7, 9],
+    6: [1, 3, 4, 6, 7, 9],
+  };
+  return (
+    <span
+      className={`die ${rolling ? "rolling" : ""} ${large ? "large" : ""}`}
+      aria-label={`骰子 ${face} 點`}
+    >
+      {face === 0 ? (
+        <span className="zero-face">0</span>
+      ) : (
+        Array.from({ length: 9 }, (_, i) => (
+          <i
+            className={dots[face]?.includes(i + 1) ? "pip on" : "pip"}
+            key={i}
+          />
+        ))
+      )}
+    </span>
+  );
+}
+
+export function AnomalyBadge({
+  dice,
+  compact = false,
+}: {
+  dice?: [number, number];
+  compact?: boolean;
+}) {
+  const anomaly = dice ? anomalyFor(dice) : null;
+  if (!anomaly) return null;
+  const data = ANOMALIES[anomaly];
+  return (
+    <span
+      className={`anomaly-badge ${anomaly} ${compact ? "compact" : ""}`}
+      title={data.description}
+    >
+      {anomaly === "egg" ? (
+        <Egg size={13} />
+      ) : anomaly === "divine" ? (
+        <Sparkles size={13} />
+      ) : (
+        <Zap size={13} />
+      )}
+      {anomaly === "egg" ? "雙蛋黃大失敗" : data.name}
+    </span>
+  );
+}
+
+export function DiceResult({
+  roll,
+  rolling = false,
+}: {
+  roll: any;
+  rolling?: boolean;
+}) {
+  const shown = useRef<any>(null);
+  const anomaly = roll?.dice ? anomalyFor(roll.dice) : null;
+  useEffect(() => {
+    if (!rolling && roll && shown.current !== roll) {
+      shown.current = roll;
+      // Gold chord for 11–12; on 0+0 the 手滑大失敗!! impact plays the trombone.
+      if (anomaly === "egg") emitComicImpact("手滑大失敗!!");
+      else playRollResult(roll);
+    }
+  }, [rolling, roll, anomaly]);
+  return (
+    <div
+      className={`dice-result ${roll?.quality || ""} ${anomaly ? `anomaly-${anomaly}` : ""}`}
+    >
+      <div className="dice-pair">
+        <Die value={roll?.dice?.[0] || 0} rolling={rolling} large />
+        <span className="dice-plus">+</span>
+        <Die value={roll?.dice?.[1] || 0} rolling={rolling} large />
+      </div>
+      <div className="result-total">
+        {rolling ? (
+          "命運計算中…"
+        ) : roll ? (
+          <>
+            總和 <b>{roll.total}</b>
+            <span className={`quality-label ${roll.quality}`}>
+              {QUALITY[roll.quality]?.name}
+            </span>
+          </>
+        ) : (
+          "兩顆骰子，無限可能"
+        )}
+      </div>
+      {!rolling && roll && (
+        <>
+          {anomaly && (
+            <div className="dice-anomaly">
+              <AnomalyBadge dice={roll.dice} />
+              <p>{ANOMALIES[anomaly].description}</p>
+            </div>
+          )}
+          <p className="result-copy">
+            {anomaly === "egg"
+              ? "這招被世界惡搞成「丟生雞蛋」。"
+              : anomaly === "doublecast"
+                ? "同調暴走！連發兩次，但小心敵人照抄。"
+                : anomaly === "divine"
+                  ? "骰子界的關係戶。神明連冷卻都幫你處理。"
+                  : QUALITY[roll.quality]?.label}
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function Modal({
+  title,
+  kicker,
+  children,
+  onClose,
+  wide = false,
+}: {
+  title: string;
+  kicker?: string;
+  children: ReactNode;
+  onClose?: () => void;
+  wide?: boolean;
+}) {
+  useEffect(() => {
+    const old = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const fn = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose?.();
+    };
+    window.addEventListener("keydown", fn);
+    return () => {
+      document.body.style.overflow = old;
+      window.removeEventListener("keydown", fn);
+    };
+  }, [onClose]);
+  return (
+    <div className="modal-backdrop">
+      <section
+        className={`game-modal ${wide ? "wide" : ""}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+      >
+        {onClose && (
+          <button
+            className="modal-close icon-button"
+            onClick={onClose}
+            aria-label="關閉"
+          >
+            <X size={20} />
+          </button>
+        )}
+        <div className="modal-heading">
+          {kicker && <span className="eyebrow">{kicker}</span>}
+          <h2>{title}</h2>
+        </div>
+        {children}
+      </section>
+    </div>
+  );
+}
+
+export function SkillCard({
+  skill,
+  onClick,
+  disabled = false,
+  locked = false,
+  index,
+  selected = false,
+  compact = false,
+  player,
+  target,
+  onInspect,
+  actionLabel,
+  fusionHint = false,
+}: {
+  skill: any;
+  onClick?: () => void;
+  disabled?: boolean;
+  locked?: boolean;
+  index?: number;
+  selected?: boolean;
+  compact?: boolean;
+  player?: any;
+  target?: any;
+  onInspect?: () => void;
+  actionLabel?: string;
+  /** Show the fusion recipe line (equipped cards in the dock). */
+  fusionHint?: boolean;
+}) {
+  const data = SKILLS[skill.id] || FUSION_BY_ID[skill.id] || skill;
+  const q = skill.quality || "normal";
+  // Same-name stacking (skillStacking.js): Lv and the goddess nap multiplier.
+  const level = SKILLS[skill.id] ? Number(skill.level) || 1 : 0;
+  const nap = Number(skill.napMultiplier) || 0;
+  const anomaly = skill.dice ? anomalyFor(skill.dice) : null;
+  const name = anomaly === "egg" ? "丟生雞蛋" : skill.name || data.name;
+  const preview = skillPreview(skill, player, target);
+  if (compact) {
+    const fusionCard = data.kind === "fusion" || skill.kind === "fusion";
+    const cooling = (skill.cooldownLeft || 0) > 0;
+    const blocked = disabled || locked;
+    const ready = !blocked && !cooling;
+    const castLabel = locked
+      ? "神聖鎖定"
+      : cooling
+        ? `冷卻 ${skill.cooldownLeft}`
+        : actionLabel || "施放";
+    const EffectIcon = /傷害/.test(preview.primary)
+      ? Swords
+      : /回復/.test(preview.primary)
+        ? Heart
+        : /護盾|減傷/.test(preview.primary)
+          ? Shield
+          : Sparkles;
+    const artId = anomaly === "egg" ? "egg" : skill.id;
+    const hints =
+      fusionHint && player
+        ? fusionHintsForSkill(skill.id, player.skills ?? [], {
+            evil: Boolean(player.evil),
+          })
+        : [];
+    const resonant = hints.filter(h => h.complete);
+    const hintText = resonant.length
+      ? `已共鳴啟動【${resonant.map(h => h.name).join("／")}】`
+      : hints.map(recipeLabel).join(" / ");
+    return (
+      <article
+        className={`skill-card dock-card ${q} ${anomaly ? `anomaly-${anomaly}` : ""} ${selected ? "selected" : ""} ${locked ? "locked" : ""} ${fusionCard ? "fusion-card" : ""} ${ready ? "is-ready" : ""} ${cooling ? "is-cooling" : ""} ${blocked ? "is-blocked" : ""} ${resonant.length ? "is-resonant" : ""}`}
+        data-skill-id={skill.id}
+        aria-label={`${name}技能卡`}
+        style={{ "--skill-accent": accentFor(artId) } as CSSProperties}
+      >
+        <div className="skill-card-top">
+          <span className={`quality-label ${q}`}>
+            {locked ? "鎖定" : QUALITY[q]?.name}
+            {!locked && !fusionCard && level > 0 && (
+              <span className="skill-level"> · Lv.{level}</span>
+            )}
+          </span>
+          {nap > 1 && (
+            <span className="nap-badge" title={`機率女神睡著乘法 ×${nap}`}>
+              💤×{nap}
+            </span>
+          )}
+          <span className="dock-card-dice">
+            {skill.dice
+              ? `${skill.dice[0]}+${skill.dice[1]} · ×${skill.multiplier || 1}`
+              : `×${skill.multiplier || 1}`}
+          </span>
+          <span className="dock-card-kind">
+            {fusionCard ? "融合" : index !== undefined ? `[${index + 1}]` : SUITS[data.classId] || "✦"}
+          </span>
+          {onInspect && (
+            <button
+              className="skill-inspect"
+              onClick={onInspect}
+              aria-label={`查看${name}詳情`}
+              title="完整效果與規則"
+            >
+              <Info size={13} />
+            </button>
+          )}
+        </div>
+        <div className="dock-card-hero">
+          <SkillArt id={artId} icon={data.icon} />
+          <h3 title={name}>{name}</h3>
+          {anomaly && <AnomalyBadge dice={skill.dice} compact />}
+        </div>
+        <div
+          className="skill-estimate"
+          title={`${data.description} ${preview.detail}`}
+        >
+          <strong>
+            <EffectIcon size={12} aria-hidden="true" />
+            {preview.primary}
+          </strong>
+          <small>{preview.secondary}</small>
+        </div>
+        {hintText && (
+          <div
+            className={`dock-card-combo ${resonant.length ? "is-resonant" : ""}`}
+            title={hintText}
+          >
+            {resonant.length ? <Sparkles size={11} /> : <Link2 size={11} />}
+            <span>{hintText}</span>
+          </div>
+        )}
+        <div className="dock-card-meta">
+          <span>
+            {cooling
+              ? `冷卻 ${skill.cooldownLeft} 回合`
+              : `CD ${data.cooldown || 0} · 就緒`}
+          </span>
+        </div>
+        {(cooling || locked) && (
+          <div className="dock-card-mask" aria-hidden="true">
+            <b>{locked ? "鎖" : skill.cooldownLeft}</b>
+            <small>{locked ? "神聖鎖定" : "回合冷卻"}</small>
+          </div>
+        )}
+        <button
+          className="skill-cast"
+          onClick={onClick}
+          disabled={blocked}
+          aria-label={`${castLabel}：${name}`}
+          title={`${castLabel}${index !== undefined ? `（快捷鍵 ${index + 1}）` : ""}`}
+        >
+          <span className="sr-only">{castLabel}</span>
+        </button>
+      </article>
+    );
+  }
+  return (
+    <button
+      className={`skill-card ${q} ${anomaly ? `anomaly-${anomaly}` : ""} ${selected ? "selected" : ""} ${locked ? "locked" : ""}`}
+      onClick={onClick}
+      disabled={disabled || locked}
+    >
+      <div className="skill-card-top">
+        <span className="skill-icon">
+          <SkillIcon name={anomaly === "egg" ? "egg" : data.icon} />
+        </span>
+        <span className="skill-suit" aria-hidden="true">
+          {SUITS[data.classId] || "✦"}
+        </span>
+        <span className={`quality-label ${q}`}>
+          {locked ? "神聖鎖定" : QUALITY[q]?.name || "融合"}
+          {!locked && level > 0 && <span className="skill-level"> · Lv.{level}</span>}
+        </span>
+        {nap > 1 && <span className="nap-badge">💤×{nap}</span>}
+        {index !== undefined && <span className="skill-key">{index + 1}</span>}
+      </div>
+      <h3>{anomaly === "egg" ? "丟生雞蛋" : data.name}</h3>
+      {anomaly === "egg" && (
+        <small className="mutated-from">
+          原技能：{data.name} · 仍保留融合材料資格
+        </small>
+      )}
+      {anomaly && <AnomalyBadge dice={skill.dice} />}
+      <p>
+        {anomaly === "egg"
+          ? "每次施放僅 1 點侮辱傷害，50% 機率讓敵人腳滑暈眩 1 回合。"
+          : data.description}
+      </p>
+      {anomaly && anomaly !== "egg" && (
+        <p className="anomaly-description">{ANOMALIES[anomaly].description}</p>
+      )}
+      <div className="skill-card-bottom">
+        <span>
+          {skill.cooldownLeft > 0
+            ? `冷卻 ${skill.cooldownLeft} 回合`
+            : `冷卻 ${data.cooldown || 0}`}
+        </span>
+        <span>
+          {anomaly === "egg"
+            ? "固定傷害 1"
+            : skill.permanentMultiplier === 2
+              ? "永久傷害 ×2"
+              : skill.permanentMultiplier === 0.5
+                ? "傷害減半"
+                : `效力 ×${skill.multiplier || 1}`}
+        </span>
+      </div>
+      {skill.dice && (
+        <small className="skill-roll">
+          擲骰 {skill.dice[0]} + {skill.dice[1]} = {skill.total}
+        </small>
+      )}
+    </button>
+  );
+}
+
+export function Rules({ onClose }: { onClose: () => void }) {
+  return (
+    <Modal
+      title="命運的使用說明"
+      kicker="ADVENTURER'S HANDBOOK · v0.2"
+      onClose={onClose}
+      wide
+    >
+      <div className="rules-grid">
+        <article>
+          <Dice5 />
+          <h3>連 0 都能擲出的世界</h3>
+          <p>
+            獲得或升級技能時擲兩顆獨立 0～6 骰子。總和 0～5 弱（×0.7），6～10
+            一般（×1），11～12 強（×1.5）。共有 49 種等可能結果。
+          </p>
+        </article>
+        <article>
+          <Zap />
+          <h3>對子，就是世界的 Bug</h3>
+          <p>
+            0+0 變成「丟生雞蛋」：1 傷害、50% 暈眩。1+1～5+5
+            每次自動施放兩次，但下回合單一存活敵人有 50% 機率偷學反放一次。6+6
+            神明偏愛：每次施放回最大 HP 的 15%，30% 重置所有基礎及融合冷卻。
+          </p>
+        </article>
+        <article>
+          <Swords />
+          <h3>一次行動，就是一個回合</h3>
+          <p>
+            選敵人，再使用技能。連發兩次也只算一次玩家行動；敵人反放不攜帶異常，避免無限照抄。燃燒、劇毒、凍結與暈眩會結算。最多裝備四招，滿格可替換。鍵盤
+            1～4 使用技能。
+          </p>
+        </article>
+        <article>
+          <Sparkles />
+          <h3>祭壇不保底，也不加班</h3>
+          <p>
+            先選要偷學的職業，並通過「該職業」的試煉：劍士＝數學題迷宮、法師＝摸黑打空手道雞、牧師＝湖中女神、刺客＝超社恐派對（潛行躲開大
+            E 人的粉紅視線、摸走鑰匙再溜回門口；右鍵／空白鍵丟「買一送一出國旅行」傳單引開人群，限 2
+            張）。之後最多擲 10 次：1～3 次收手全部可選，4 次以上隨機抽 3 個；第 11
+            次強制退出。最後從該職業技能中選一招。
+          </p>
+        </article>
+        <article>
+          <Sword />
+          <h3>作弊，有代價</h3>
+          <p>
+            每次祭壇限用一次。劍士重骰一顆，30% 拍碎桌子直接退出；法師付 10 HP
+            選總和 ±1；普通牧師把較小骰改成 6。邪惡牧師改為下一擲雙骰各只有
+            0／6。刺客擲骰中把第 1 次複製到最新一次；收手時把第 1
+            次換進指定候選欄，若第 1 次已在候選中則改用歷史最高的一次。
+          </p>
+        </article>
+        <article>
+          <Flame />
+          <h3>兩招技能，一招大事</h3>
+          <p>
+            裝備指定組合自動解鎖融合技，不佔四格、冷卻三回合。重劈斬＋火球術＝烈焰魔劍；冰霜新星＋塗毒匕首＝毒爆元素陣。其餘配方見「融合圖鑑」。雞蛋變異仍保留原材料身份。
+          </p>
+        </article>
+        <article>
+          <Dice5 />
+          <h3>同名技能會疊加，女神偶爾打瞌睡</h3>
+          <p>
+            再拿到已裝備的同名技能不佔新格：等級 +1、新擲出的數值直接加上去（例：18＋14＝32），品質較高時卡框一起升級。每次疊加有
+            12% 機率「機率女神睡著了」，改成目前總值 ×2（20% 機會 ×3）。
+          </p>
+        </article>
+        <article>
+          <Coins />
+          <h3>黑市哥布林・阿財</h3>
+          <p>
+            一般戰與精英戰勝利後有 35% 機率在路邊遇到他，「奇怪旅人」節點則一定在。每次 3 件貨，可花 15
+            金刷新一次；離開後他就消失。背包道具會顯示在金幣旁，用掉即消失。
+          </p>
+        </article>
+      </div>
+      <div className="notice">
+        <Skull size={18} />
+        <p>
+          牧師取回白骨後黑化，立繪自動切換：攻擊
+          +30%、神聖全鎖，獲得兩暗黑救急技與額外跨職抽取。存檔留在此瀏覽器，重玩可重新選職。
+        </p>
+      </div>
+      <button className="primary-button centered" onClick={onClose}>
+        明白了，讓骰子決定
+      </button>
+    </Modal>
+  );
+}

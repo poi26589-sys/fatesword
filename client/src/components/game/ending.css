@@ -1,0 +1,241 @@
+/* 魔王城 true ending (test build): reuses the prologue stage, 100dvh, no scroll. */
+.prologue-stage.scene-ending::before {
+  background:
+    radial-gradient(circle, #ffffff22 1.2px, transparent 1.6px) 0 0 / 22px 22px,
+    radial-gradient(ellipse at 50% 30%, #ff8fb8, #8e2a63 55%, #2a0d26 100%);
+}
+.ending-stage .comic-burst {
+  transform-origin: 130px 150px;
+  animation: endingBurst 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+@keyframes endingBurst {
+  from { transform: scale(0.2) rotate(-20deg); opacity: 0; }
+  to { transform: scale(1) rotate(0); opacity: 1; }
+}
+.ending-stage .comic-toss {
+  animation: endingToss 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes endingToss {
+  from { transform: translate(-120px, 80px) rotate(-30deg) scale(0.5); }
+  to { transform: rotate(12deg); }
+}
+.ending-stage .comic-toss {
+  transform-origin: 140px 150px;
+}
+/* A stronger white-out for 嘭!! */
+.ending-flash {
+  background: radial-gradient(circle at 50% 45%, #ffffff 0 45%, #fffbe6ee 70%, transparent 95%);
+  animation-duration: 420ms;
+}
+/* Long SFX (嘭!! + （魔力解除!!）) stack on two lines inside the panel. */
+.ending-stage .comic-sfx {
+  max-width: 82%;
+  white-space: pre-line;
+  text-align: right;
+  line-height: 1.05;
+  font-size: clamp(18px, 5dvh, 42px);
+}
+.ending-stage .comic-sfx::first-line {
+  font-size: 1.6em;
+}
+
+/* ---- Result card ---- */
+.ending-card-wrap {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  cursor: default;
+}
+.ending-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(6px, 1.4dvh, 12px);
+  width: min(100%, 880px);
+  max-height: 100%;
+  min-height: 0;
+  padding: clamp(12px, 2.4dvh, 24px) clamp(14px, 3vw, 30px);
+  border: 4px solid #1a1a1a;
+  border-radius: 8px;
+  background:
+    radial-gradient(circle at 1px 1px, #0000000f 1px, transparent 1.4px) 0 0 / 6px 6px,
+    linear-gradient(170deg, #fff8ea, #ffe3ef);
+  color: #2a1420;
+  box-shadow: 8px 8px 0 #1a1a1a;
+  animation: endingCardIn 0.5s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  overflow: hidden;
+}
+@keyframes endingCardIn {
+  from { transform: scale(0.85) rotate(-2deg); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.ending-ribbon {
+  position: absolute;
+  top: 12px;
+  right: -36px;
+  padding: 3px 44px;
+  background: #e8463a;
+  color: #fff;
+  border-block: 3px solid #1a1a1a;
+  font: 900 12px / 1.2 "Cinzel", serif;
+  letter-spacing: 2px;
+  transform: rotate(32deg);
+}
+.ending-card h2 {
+  margin: 0;
+  padding-right: 60px;
+  font-family: "Noto Serif TC", serif;
+  font-size: clamp(17px, 3.4dvh, 28px);
+  font-weight: 900;
+  line-height: 1.25;
+  color: #b0164f;
+  text-shadow: 2px 2px 0 #ffd84a;
+}
+.ending-sub {
+  margin: 0;
+  font-size: clamp(11px, 1.8dvh, 14px);
+  font-weight: 700;
+  color: #5a3448;
+}
+.ending-stats {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.6fr);
+  gap: clamp(8px, 2vw, 18px);
+  min-height: 0;
+}
+.ending-hero,
+.ending-loadout {
+  min-height: 0;
+  padding: 10px 12px;
+  border: 3px solid #1a1a1a;
+  border-radius: 6px;
+  background: #ffffffcc;
+  box-shadow: 4px 4px 0 #1a1a1a;
+}
+.ending-hero {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.ending-hero img {
+  width: clamp(56px, 13dvh, 110px);
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: top;
+  border: 3px solid #1a1a1a;
+  border-radius: 6px;
+  background: #2a1838;
+}
+.ending-hero div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.ending-stats small {
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #8a5a72;
+}
+.ending-hero strong {
+  font-size: clamp(16px, 3dvh, 24px);
+  font-weight: 900;
+}
+.ending-evil {
+  font-style: normal;
+  font-size: 12px;
+  color: #6a2aa0;
+}
+.ending-gold,
+.ending-hp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+.ending-loadout ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  margin: 3px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.ending-loadout li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  padding: 4px 7px;
+  border: 2px solid #1a1a1a;
+  border-radius: 4px;
+  background: #fff;
+  font-size: 12px;
+}
+.ending-loadout li.q-strong {
+  background: #fff1b8;
+}
+.ending-loadout li.q-weak {
+  background: #e9e4ee;
+}
+.ending-loadout li b {
+  font-weight: 900;
+}
+.ending-loadout li span {
+  font-size: 11px;
+  font-weight: 800;
+  color: #6b4a5c;
+}
+.ending-loadout li .nap-badge {
+  color: #2a1600;
+}
+.ending-fusions {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #7a2fb8;
+}
+.ending-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ending-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+@media (max-width: 720px) {
+  .ending-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ending-loadout ul {
+    gap: 3px;
+  }
+  .ending-sub {
+    display: none;
+  }
+}
+@media (max-height: 560px) {
+  .ending-sub {
+    display: none;
+  }
+  .ending-hero img {
+    width: 52px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ending-stage .comic-burst,
+  .ending-stage .comic-toss,
+  .ending-card {
+    animation: none;
+  }
+}
+.arena-outcome-actions {
+  display: inline-flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}

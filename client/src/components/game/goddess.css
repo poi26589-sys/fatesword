@@ -1,0 +1,62 @@
+/* The mischievous goddess (GoddessArt.tsx). */
+.goddess-art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(4px 4px 0 #1a1a1a55);
+}
+.goddess-art .goddess-halo {
+  animation: goddessHalo 1.8s ease-in-out infinite alternate;
+}
+@keyframes goddessHalo {
+  from { opacity: 0.6; }
+  to { opacity: 1; }
+}
+.goddess-art .goddess-sparkle {
+  transform-origin: 150px 74px;
+  animation: goddessTwinkle 1.2s ease-in-out infinite;
+}
+@keyframes goddessTwinkle {
+  0%, 100% { transform: scale(0.7) rotate(0); }
+  50% { transform: scale(1.1) rotate(20deg); }
+}
+.goddess-art .goddess-press {
+  animation: goddessPress 0.5s ease-in-out infinite alternate;
+}
+@keyframes goddessPress {
+  to { transform: translate(-3px, -3px); }
+}
+.goddess-art .goddess-calc-text {
+  font: 900 11px / 1 "Cinzel", monospace;
+  fill: #1f5a1a;
+}
+/* Prologue act 3 frame */
+.comic-goddess .goddess-art {
+  position: relative;
+}
+/* Goddess nap impact: she peeks in from the corner, pressing ×. */
+.comic-impact-goddess {
+  position: fixed;
+  right: max(2vw, 10px);
+  bottom: calc(var(--dock-height, 0px) + 8px);
+  z-index: 501;
+  width: clamp(110px, 24dvh, 220px);
+  height: auto;
+  pointer-events: none;
+  animation: goddessPeek 1.7s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes goddessPeek {
+  0% { transform: translateY(60%) rotate(8deg); opacity: 0; }
+  18% { transform: translateY(0) rotate(-3deg); opacity: 1; }
+  82% { transform: translateY(0) rotate(0); opacity: 1; }
+  100% { transform: translateY(40%); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .goddess-art .goddess-halo,
+  .goddess-art .goddess-sparkle,
+  .goddess-art .goddess-press,
+  .comic-impact-goddess {
+    animation: none;
+  }
+}

@@ -1,0 +1,103 @@
+import { describe, expect, it } from "vitest";
+import {
+  addItem,
+  blindBoxSkill,
+  buyItem,
+  canBuy,
+  drawShelf,
+  itemCount,
+  loadedDieRoll,
+  meetsMerchant,
+  openShop,
+  refreshShop,
+  useItem,
+} from "./blackMarket.js";
+import { MERCHANT, MERCHANT_ITEMS, MERCHANT_ITEMS_BY_ID } from "../data/merchantItems.js";
+import { makeSkill } from "./combatEngine.js";
+import { diceResult } from "./diceEngine.js";
+import { fusionHintsForCandidate } from "./fusionHints.js";
+
+const seq = (...values) => {
+  let i = 0;
+  return () => values[i++ % values.length];
+};
+
+describe("黑市哥布林・阿財", () => {
+  it("七種商品與價格符合企劃", () => {
+    const prices = Object.fromEntries(MERCHANT_ITEMS.map(i => [i.id, i.price]));
+    expect(prices).toEqual({
+      sleepPill: 65,
+      copyScroll: 55,
+      loadedDie: 45,
+      blindBox: 50,
+      flyer: 30,
+      bananaPeel: 30,
+      daifuku: 20,
+    });
+    expect(MERCHANT.line).toContain("別跟魔王說");
+  });
+
+  it("戰後 35% 遇到商人", () => {
+    expect(meetsMerchant(() => 0.34)).toBe(true);
+    expect(meetsMerchant(() => 0.35)).toBe(false);
+  });
+
+  it("貨架每次 3 件不重複", () => {
+    for (let k = 0; k < 30; k++) {
+      const shelf = drawShelf(Math.random);
+      expect(shelf).toHaveLength(3);
+      expect(new Set(shelf).size).toBe(3);
+    }
+  });
+
+  it("刷新一次 15 金，只能刷一次；金幣不足不能刷", () => {
+    const shop = openShop(seq(0.1, 0.5, 0.9));
+    const once = refreshShop(shop, 40, seq(0.2, 0.3, 0.4));
+    expect(once.gold).toBe(25);
+    expect(once.shop.refreshesLeft).toBe(0);
+    expect(refreshShop(once.shop, 25).shop).toBe(once.shop);
+    expect(refreshShop(shop, 10).gold).toBe(10);
+  });
+
+  it("購買扣金、售出後不能再買；金幣不足不能買", () => {
+    const shop = { shelf: ["sleepPill", "daifuku", "flyer"], sold: [], refreshesLeft: 1 };
+    expect(canBuy(shop, "sleepPill", 64)).toBe(false);
+    const bought = buyItem(shop, "sleepPill", 100);
+    expect(bought.gold).toBe(35);
+    expect(bought.item).toBe(MERCHANT_ITEMS_BY_ID.sleepPill);
+    expect(canBuy(bought.shop, "sleepPill", 999)).toBe(false);
+    expect(buyItem(shop, "loadedDie", 999)).toBeNull(); // not on the shelf
+  });
+
+  it("持有道具計數：加入、使用後消失", () => {
+    let items = addItem({}, "sleepPill");
+    items = addItem(items, "sleepPill");
+    expect(itemCount(items, "sleepPill")).toBe(2);
+    items = useItem(useItem(items, "sleepPill"), "sleepPill");
+    expect(items).toEqual({});
+    expect(useItem(items, "loadedDie")).toEqual({});
+  });
+
+  it("灌鉛骰子一定是 11 或 12", () => {
+    expect(loadedDieRoll(() => 0.1).total).toBe(12);
+    expect(loadedDieRoll(seq(0.9, 0.2)).dice).toEqual([5, 6]);
+    expect(loadedDieRoll(seq(0.9, 0.8)).dice).toEqual([6, 5]);
+    for (let k = 0; k < 20; k++) expect(loadedDieRoll().total).toBeGreaterThanOrEqual(11);
+  });
+
+  it("融合盲盒給的技能能立刻解鎖融合；全解鎖時改給強效技能", () => {
+    const player = {
+      classId: "swordsman",
+      skills: [makeSkill("slash", diceResult(3, 4))],
+    };
+    for (let k = 0; k < 10; k++) {
+      const box = blindBoxSkill(player);
+      expect(player.skills.map(s => s.id)).not.toContain(box.id);
+      expect(box.fusionName).toBeTruthy();
+      expect(fusionHintsForCandidate(box.id, ["slash"]).ready.length).toBeGreaterThan(0);
+    }
+    const none = blindBoxSkill({ classId: "swordsman", skills: [] }, () => 0.3);
+    expect(none.fusionName).toBeNull();
+    expect(none.roll.quality).toBe("strong");
+  });
+});

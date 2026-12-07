@@ -1,0 +1,760 @@
+/* Three-act comic prologue. Fixed to the viewport (100dvh), never scrolls. */
+.prologue-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: clamp(6px, 1.4dvh, 12px);
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden;
+  padding: clamp(8px, 1.8dvh, 18px) clamp(12px, 3vw, 32px);
+  background-color: #120c1c;
+  background-position: center;
+  background-size: cover;
+  color: #fff7e6;
+  isolation: isolate;
+  cursor: pointer;
+}
+.prologue-stage::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  pointer-events: none;
+}
+.prologue-stage.scene-night::before {
+  background:
+    radial-gradient(circle at 82% 14%, #fff6c8 0 3.5%, #fff6c855 4.5%, transparent 9%),
+    linear-gradient(180deg, #0b0f2ee6, #160b26f0);
+}
+.prologue-stage.scene-throne::before {
+  background:
+    repeating-linear-gradient(90deg, #ffd25e14 0 2px, transparent 2px 64px),
+    radial-gradient(ellipse at 50% 0%, #b0313f, #3d0f24 70%);
+}
+.prologue-stage.scene-fate::before {
+  background:
+    radial-gradient(circle, #ffffff1c 1px, transparent 1.5px) 0 0 / 26px 26px,
+    radial-gradient(ellipse at 50% 40%, #5b2ba0, #150b26 75%);
+}
+
+.prologue-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.prologue-act {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 2px solid #1a1a1a;
+  background: #ffce42;
+  color: #1a1a1a;
+  font-family: "Cinzel", serif;
+  font-size: clamp(10px, 1.5dvh, 12px);
+  font-weight: 700;
+  letter-spacing: 1px;
+  box-shadow: 2px 2px 0 #1a1a1a;
+}
+.prologue-header h1 {
+  margin: 4px 0 0;
+  font-family: "Noto Serif TC", serif;
+  font-size: clamp(18px, 3.8dvh, 32px);
+  font-weight: 900;
+  line-height: 1.15;
+  text-shadow: 3px 3px 0 #1a1a1a;
+}
+.prologue-tools {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+.prologue-skip {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border: 3px solid #1a1a1a;
+  border-radius: 4px;
+  background: #fff7e6;
+  color: #1a1a1a;
+  font-weight: 800;
+  box-shadow: 3px 3px 0 #1a1a1a;
+  cursor: pointer;
+}
+.prologue-skip.prologue-mute {
+  padding: 6px 9px;
+}
+.prologue-skip:hover {
+  background: #ffce42;
+}
+
+/* --- Panels --------------------------------------------------------------- */
+.prologue-panels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 2vw, 18px);
+  min-height: 0;
+}
+.comic-panel {
+  --sx: 62%;
+  --sy: 42%;
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  border: 4px solid #1a1a1a;
+  border-radius: 3px;
+  background: #fff7e6;
+  color: #1a1a1a;
+  box-shadow: 5px 5px 0 #1a1a1a;
+  transition: filter 260ms ease;
+}
+.comic-panel:nth-child(1) {
+  rotate: -0.5deg;
+}
+.comic-panel:nth-child(2) {
+  rotate: 0.6deg;
+}
+.comic-panel.focus-left {
+  --sx: 38%;
+}
+.comic-panel.focus-center {
+  --sx: 50%;
+  --sy: 55%;
+}
+.comic-panel.is-revealed {
+  animation: panelIn 440ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.comic-panel.is-pending {
+  background: #2a1f38;
+}
+.comic-panel.is-pending > * {
+  visibility: hidden;
+}
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    translate: 0 22px;
+    scale: 0.94;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+/* Japanese manga speed lines, flickering around the focal point. */
+.speed-lines {
+  position: absolute;
+  inset: -45%;
+  z-index: 0;
+  background: repeating-conic-gradient(
+    from 0deg at 50% 50%,
+    #1a1a1a 0deg 1.1deg,
+    transparent 1.1deg 5.5deg
+  );
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 0 17%, #000 48%);
+  mask-image: radial-gradient(circle at 50% 50%, transparent 0 17%, #000 48%);
+  opacity: 0.16;
+  translate: calc(var(--sx) - 50%) calc(var(--sy) - 50%);
+  animation: speedFlicker 360ms steps(3) infinite;
+  pointer-events: none;
+}
+.comic-panel.is-speaking .speed-lines {
+  opacity: 0.3;
+}
+@keyframes speedFlicker {
+  to {
+    rotate: 5deg;
+  }
+}
+
+/* Character art fills the frame height (≥ 65% of the panel). */
+.comic-cast {
+  position: absolute;
+  bottom: 0;
+  right: -2%;
+  z-index: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  width: 74%;
+  height: 96%;
+  transform-origin: 50% 100%;
+  transition: filter 260ms ease, scale 260ms ease;
+}
+.comic-panel.focus-left .comic-cast {
+  right: auto;
+  left: -2%;
+}
+.comic-panel.focus-center .comic-cast {
+  right: 0;
+  left: 0;
+  width: 100%;
+  height: 80%;
+}
+.comic-art {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(4px 4px 0 #1a1a1a55);
+}
+/* Speaker spotlight: the talking character springs to 1.06×; others dim. */
+.comic-panel.is-speaking .comic-cast {
+  --spring-scale: 1.06;
+  scale: 1.06;
+  animation: springIn 620ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.comic-panel.is-revealed:not(.is-speaking) .comic-cast {
+  filter: brightness(0.6) saturate(0.7);
+}
+
+.comic-shards path {
+  animation: shardFly 900ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes shardFly {
+  from {
+    translate: 40px 60px;
+    scale: 0.3;
+    opacity: 0;
+  }
+}
+.comic-heart {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: heartBeat 900ms ease-in-out infinite alternate;
+}
+@keyframes heartBeat {
+  to {
+    scale: 1.25;
+    translate: 0 -6px;
+  }
+}
+.comic-tear {
+  animation: tearBlink 1.1s ease-in-out infinite alternate;
+}
+@keyframes tearBlink {
+  to {
+    translate: 0 4px;
+    opacity: 0.75;
+  }
+}
+.comic-slam-hand {
+  animation: handSlam 520ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@keyframes handSlam {
+  from {
+    translate: 0 -120px;
+    rotate: -8deg;
+  }
+}
+.comic-impact-lines {
+  animation: fxFlash 700ms 200ms reverse both;
+}
+.comic-contract-title {
+  font: 900 15px "Noto Serif TC", serif;
+  fill: #3a1d10;
+}
+.comic-contract-sign {
+  font: 700 12px "Noto Sans TC", sans-serif;
+  fill: #3a1d10;
+}
+.comic-contract-seal {
+  font: 900 17px "Noto Serif TC", serif;
+  fill: #d62839;
+}
+
+/* Act 3 art: the goddess and the party use existing portraits. */
+.comic-goddess {
+  position: relative;
+  height: 100%;
+  aspect-ratio: 3 / 4;
+  max-width: 100%;
+}
+.comic-goddess img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 15%;
+  border: 3px solid #1a1a1a;
+  border-bottom: 0;
+  border-radius: 50% 50% 0 0 / 30% 30% 0 0;
+  animation: goddessDescend 900ms cubic-bezier(0.2, 0.9, 0.3, 1.1) both;
+}
+.comic-halo {
+  position: absolute;
+  inset: -12% -20% 30%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff6c8 0 22%, #ffd84a88 40%, transparent 70%);
+  animation: haloPulse 1.6s ease-in-out infinite alternate;
+}
+@keyframes goddessDescend {
+  from {
+    translate: 0 -40%;
+    opacity: 0;
+  }
+}
+@keyframes haloPulse {
+  to {
+    scale: 1.12;
+    opacity: 0.7;
+  }
+}
+.comic-orbit-die {
+  position: absolute;
+  z-index: 2;
+  width: 26%;
+  max-width: 64px;
+  filter: drop-shadow(3px 3px 0 #1a1a1a);
+}
+.comic-orbit-die .die {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+}
+.comic-orbit-die.die-a {
+  top: 18%;
+  left: -14%;
+  animation: dieFloat 1.8s ease-in-out infinite alternate;
+}
+.comic-orbit-die.die-b {
+  top: 46%;
+  right: -12%;
+  animation: dieFloat 2.1s 300ms ease-in-out infinite alternate-reverse;
+}
+@keyframes dieFloat {
+  from {
+    translate: 0 -8px;
+    rotate: -14deg;
+  }
+  to {
+    translate: 0 10px;
+    rotate: 16deg;
+  }
+}
+.comic-party {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 1.5%;
+}
+.comic-party img {
+  width: 24%;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+  object-position: 50% 12%;
+  border: 3px solid #1a1a1a;
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  animation: partyPop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.comic-party img:nth-child(odd) {
+  height: 94%;
+}
+@keyframes partyPop {
+  from {
+    translate: 0 60%;
+    scale: 0.8 1.15;
+  }
+}
+
+/* Comic sound-effect word. */
+.comic-sfx {
+  position: absolute;
+  top: 5%;
+  right: 5%;
+  z-index: 3;
+  color: #ff4f6d;
+  font-family: "Noto Sans TC", sans-serif;
+  font-size: clamp(26px, 8dvh, 64px);
+  font-weight: 900;
+  -webkit-text-stroke: 2.5px #1a1a1a;
+  paint-order: stroke fill;
+  text-shadow: 4px 4px 0 #1a1a1a;
+  rotate: -10deg;
+  animation: comicSfx 620ms cubic-bezier(0.34, 1.8, 0.64, 1) both;
+  pointer-events: none;
+}
+.comic-panel.focus-center .comic-sfx {
+  top: auto;
+  bottom: 8%;
+  right: 4%;
+}
+@keyframes comicSfx {
+  0% {
+    scale: 0.2;
+    opacity: 0;
+  }
+  55% {
+    scale: 1.35;
+    opacity: 1;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+/* --- Caption box + speech bubble ----------------------------------------- */
+.comic-text {
+  position: absolute;
+  top: clamp(6px, 1.4dvh, 12px);
+  left: clamp(6px, 1.4dvh, 12px);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(6px, 1.6dvh, 14px);
+  width: 52%;
+}
+.comic-panel.focus-left .comic-text {
+  left: auto;
+  right: clamp(6px, 1.4dvh, 12px);
+  align-items: flex-end;
+}
+.comic-panel.focus-center .comic-text {
+  right: clamp(6px, 1.4dvh, 12px);
+  width: auto;
+  align-items: center;
+}
+.comic-caption {
+  margin: 0;
+  padding: 4px 8px;
+  border: 2.5px solid #1a1a1a;
+  background: #ffe48a;
+  box-shadow: 3px 3px 0 #1a1a1a;
+  font-size: clamp(10px, 1.85dvh, 15px);
+  font-weight: 800;
+  line-height: 1.4;
+}
+.comic-bubble {
+  position: relative;
+  max-width: 100%;
+  padding: clamp(5px, 1.2dvh, 10px) clamp(8px, 1.4vw, 13px);
+  border: 3px solid #1a1a1a;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 3px 3px 0 #1a1a1a;
+}
+/* Pointed tail aimed at the character: black wedge + white inner wedge. */
+.comic-bubble::before,
+.comic-bubble::after {
+  position: absolute;
+  top: 34%;
+  right: -22px;
+  width: 24px;
+  height: 22px;
+  content: "";
+  clip-path: polygon(0 0, 100% 62%, 0 100%);
+}
+.comic-bubble::before {
+  background: #1a1a1a;
+}
+.comic-bubble::after {
+  right: -15px;
+  width: 18px;
+  height: 14px;
+  margin-top: 4px;
+  background: #fff;
+}
+.comic-panel.focus-left .comic-bubble::before,
+.comic-panel.focus-left .comic-bubble::after {
+  right: auto;
+  left: -22px;
+  clip-path: polygon(100% 0, 0 62%, 100% 100%);
+}
+.comic-panel.focus-left .comic-bubble::after {
+  left: -15px;
+}
+.comic-speaker {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: clamp(10px, 1.6dvh, 13px);
+  font-weight: 900;
+  color: #7c2ad8;
+}
+.comic-bubble p {
+  margin: 1px 0 0;
+  font-size: clamp(11px, 2dvh, 17px);
+  font-weight: 800;
+  line-height: 1.4;
+}
+.comic-bubble small {
+  display: block;
+  margin-top: 2px;
+  color: #6b5a78;
+  font-size: clamp(9px, 1.55dvh, 13px);
+  line-height: 1.3;
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+.comic-bubble small.is-shown {
+  opacity: 1;
+}
+.type-rest {
+  visibility: hidden;
+}
+
+.prologue-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.prologue-hint {
+  flex: 1;
+  color: #fff7e6aa;
+  font-size: 12px;
+  text-align: right;
+}
+.prologue-footer .primary-button.is-ready {
+  animation: readyBounce 900ms cubic-bezier(0.34, 1.56, 0.64, 1) infinite alternate;
+}
+@keyframes readyBounce {
+  to {
+    translate: 0 -3px;
+    scale: 1.04;
+  }
+}
+.prologue-dots {
+  display: inline-flex;
+  gap: 6px;
+}
+.prologue-dots i {
+  width: 10px;
+  height: 10px;
+  border: 2px solid #1a1a1a;
+  border-radius: 50%;
+  background: #fff7e655;
+}
+.prologue-dots i.active {
+  background: #ffce42;
+}
+
+@media (max-width: 640px) {
+  .prologue-panels {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+  }
+  .comic-panel:nth-child(n) {
+    rotate: 0deg;
+  }
+  .comic-cast {
+    width: 50%;
+  }
+  .comic-text {
+    width: 60%;
+  }
+  .prologue-hint {
+    display: none;
+  }
+}
+@media (max-height: 560px) {
+  .comic-caption,
+  .comic-bubble p {
+    line-height: 1.3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .comic-panel,
+  .comic-sfx,
+  .comic-cast,
+  .speed-lines,
+  .comic-shards path,
+  .comic-heart,
+  .comic-tear,
+  .comic-slam-hand,
+  .comic-goddess img,
+  .comic-halo,
+  .comic-orbit-die,
+  .comic-party img,
+  .prologue-footer .primary-button.is-ready {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Class-select quip bubble (shown on hover / after picking a class).
+ * Absolutely positioned inside .class-art, so it never changes card height.
+ * ------------------------------------------------------------------------- */
+.class-quip {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  left: 8px;
+  z-index: 6;
+  display: block;
+  padding: 5px 8px;
+  border: 2px solid #1a1a1a;
+  border-radius: 10px;
+  background: #fffdf4;
+  color: #1a1a1a;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: left;
+  box-shadow: 3px 3px 0 #1a1a1a;
+  animation: quipPop 260ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+  pointer-events: none;
+}
+.class-quip::after {
+  position: absolute;
+  bottom: -8px;
+  left: 18px;
+  width: 11px;
+  height: 11px;
+  border-right: 2px solid #1a1a1a;
+  border-bottom: 2px solid #1a1a1a;
+  background: #fffdf4;
+  content: "";
+  transform: rotate(45deg);
+}
+.class-quip b {
+  display: block;
+  margin-bottom: 1px;
+  color: #7c2ad8;
+  font-size: 10px;
+  font-weight: 900;
+}
+@keyframes quipPop {
+  from {
+    opacity: 0;
+    scale: 0.7;
+    translate: 0 6px;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+    translate: 0 0;
+  }
+}
+@media (max-height: 640px) {
+  .class-quip {
+    top: 4px;
+    left: 22px;
+    font-size: 10px;
+    line-height: 1.25;
+    padding: 3px 6px;
+  }
+  .class-quip b {
+    font-size: 9px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Road events ("?" node).
+ * ------------------------------------------------------------------------- */
+.road-event-scene {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 6px;
+  padding: 8px 12px;
+  border: 3px solid #1a1a1a;
+  border-radius: 12px;
+  background: #ffe7f3;
+  color: #2a1530;
+  box-shadow: 4px 4px 0 #1a1a1a;
+}
+.road-event-icon {
+  display: grid;
+  flex: 0 0 auto;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border: 2px solid #1a1a1a;
+  border-radius: 50%;
+  background: #ff8bbb;
+  color: #1a1a1a;
+}
+.road-event-line {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.road-event .event-options {
+  margin-top: 12px;
+}
+.road-event .event-choice {
+  position: relative;
+  gap: 6px;
+  padding: 14px 12px 12px;
+  border: 3px solid #1a1a1a;
+  box-shadow: 3px 3px 0 #1a1a1a;
+  color: #fff7e6;
+  cursor: pointer;
+}
+.road-event .event-choice:hover:not(:disabled) {
+  translate: -1px -1px;
+  box-shadow: 4px 4px 0 #1a1a1a;
+}
+.road-event .event-choice:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.road-event .event-choice b {
+  font-size: 14px;
+  font-weight: 800;
+}
+.road-event .event-choice span {
+  font-size: 11px;
+  line-height: 1.4;
+}
+.event-choice-key {
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 2px solid #1a1a1a;
+  border-radius: 50%;
+  background: #ffce42;
+  color: #1a1a1a !important;
+  font-size: 12px !important;
+  font-weight: 900;
+}
+.road-event-roll {
+  display: flex;
+  justify-content: center;
+}
+.road-event-result {
+  margin: 10px 0 14px;
+  padding: 8px 12px;
+  border: 2px solid #1a1a1a;
+  background: #fff7e6;
+  color: #1a1a1a;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+@media (max-height: 600px) {
+  .road-event-line {
+    font-size: 12px;
+  }
+  .road-event-icon {
+    width: 40px;
+    height: 40px;
+  }
+  .road-event .event-choice {
+    padding: 10px 10px 8px;
+  }
+  .road-event .event-choice b {
+    font-size: 12px;
+  }
+}
+@media (max-width: 560px) {
+  .road-event .event-options {
+    flex-direction: column;
+  }
+}

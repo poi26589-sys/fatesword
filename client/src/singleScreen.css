@@ -1,0 +1,1319 @@
+/* v0.3: viewport-owned layout. Only optional reference/log panels may scroll internally. */
+html,
+body,
+#root {
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow: hidden !important;
+}
+.fate-app.single-screen {
+  --hud-height: clamp(58px, 11dvh, 88px);
+  --dock-height: 30dvh;
+  --route-height: 42px;
+  height: 100dvh;
+  max-height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+.single-screen .topbar {
+  flex: 0 0 var(--hud-height);
+  height: var(--hud-height);
+  min-height: 0;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 6px 12px;
+  gap: 10px;
+  position: relative;
+  z-index: 20;
+  overflow: hidden;
+}
+.single-screen .topbar nav {
+  flex-shrink: 0;
+  gap: 6px;
+  margin-left: auto;
+}
+.single-screen.adventure .brand {
+  flex: 0 0 34px;
+}
+.single-screen.adventure .brand > span:last-child {
+  display: none;
+}
+.single-screen.adventure .brand-mark {
+  width: 32px;
+  height: 32px;
+}
+.single-screen.adventure .version-tag {
+  display: none;
+}
+.single-screen .player-status {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  min-height: 0;
+  height: 100%;
+  border-radius: 0;
+}
+.single-screen .player-status > img {
+  width: 42px;
+  height: min(100%, 54px);
+  object-fit: contain;
+  object-position: center;
+  flex-shrink: 0;
+}
+.single-screen .status-name {
+  min-width: 52px;
+  max-width: 110px;
+}
+.single-screen .status-name h3 {
+  font-size: 14px;
+  margin: 0;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.single-screen .status-name > small {
+  font-size: 9px;
+}
+.single-screen .evil-tag {
+  font-size: 9px;
+  padding: 0 3px;
+  margin: 1px 0 0;
+  display: inline-block;
+}
+.single-screen .health-area {
+  min-width: 130px;
+  max-width: 290px;
+  flex: 1;
+  margin: 0;
+}
+.single-screen .health-area > div:first-child {
+  margin-bottom: 4px;
+  font-size: 11px;
+}
+.single-screen .health-area b {
+  font:
+    800 17px/1.2 "Noto Sans TC",
+    sans-serif;
+  color: #fff0ed;
+}
+.single-screen .health-track {
+  height: 11px;
+}
+.single-screen .shield-stat,
+.single-screen .gold-stat,
+.single-screen .attack-stat,
+.single-screen .progress-stat {
+  display: grid;
+  grid-template-columns: 17px auto;
+  align-items: center;
+  gap: 1px 4px;
+  padding: 0 0 0 7px;
+  border-left: 1px solid #785283;
+  flex-shrink: 0;
+}
+.single-screen .attack-stat svg,
+.single-screen .progress-stat svg {
+  grid-row: span 2;
+  color: #ffce42;
+}
+.single-screen .shield-stat strong,
+.single-screen .gold-stat strong,
+.single-screen .attack-stat strong,
+.single-screen .progress-stat strong {
+  font:
+    800 12px/1.3 "Noto Sans TC",
+    sans-serif;
+}
+.single-screen .shield-stat small,
+.single-screen .gold-stat small,
+.single-screen .attack-stat small,
+.single-screen .progress-stat small {
+  font-size: 9px;
+  color: #d0b9e2;
+  white-space: nowrap;
+}
+.single-screen .nav-button,
+.single-screen .test-button {
+  padding: 5px 8px;
+  min-height: 30px;
+  font-size: 11px;
+}
+.single-screen .icon-button {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+}
+.single-screen .adventure-page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 6px 12px 0;
+  overflow: hidden;
+}
+.single-screen .map-panel {
+  flex: 0 0 var(--route-height);
+  min-height: 0;
+  margin: 0;
+  padding: 2px 8px;
+  overflow: hidden;
+}
+.single-screen .map-heading {
+  display: none;
+}
+.single-screen .node-map {
+  height: 100%;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  align-items: center;
+  gap: 3px;
+}
+.single-screen .node-map:before {
+  top: 13px;
+}
+.single-screen .map-node {
+  min-width: 0;
+  width: 11.1%;
+  gap: 0;
+  font-size: 10px;
+}
+.single-screen .map-node > small {
+  display: none;
+}
+.single-screen .node-circle {
+  width: 21px;
+  height: 21px;
+  border-width: 2px;
+}
+.single-screen .node-circle svg {
+  width: 12px;
+  height: 12px;
+}
+.single-screen .map-node.current .node-circle {
+  border-width: 2px;
+  box-shadow: 2px 2px 0 #1a1a1a;
+}
+.single-screen .game-columns {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  position: relative;
+  overflow: hidden;
+}
+.single-screen .arena-panel {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  max-height: 100%;
+}
+.single-screen .arena-title {
+  padding: 7px 12px 3px;
+  flex: 0 0 auto;
+}
+.single-screen .arena-title .eyebrow {
+  font-size: 8px;
+  letter-spacing: 1px;
+}
+.single-screen .arena-title h2 {
+  font-size: 18px;
+  letter-spacing: 1px;
+  margin: 1px 0;
+  display: inline;
+}
+.single-screen .arena-title > p {
+  display: inline;
+  font-size: 10px;
+  margin: 0 0 0 9px;
+}
+.single-screen .arena-title .eyebrow {
+  display: block;
+}
+.single-screen .turn-badge {
+  top: 9px;
+  right: 12px;
+  padding: 3px 6px;
+}
+.single-screen .enemy-line {
+  min-height: 0;
+  padding: 6px 12px;
+  gap: 16px;
+  align-items: center;
+  overflow: hidden;
+}
+.single-screen .enemy-card {
+  width: min(25%, 220px);
+  min-width: 110px;
+  min-height: 0;
+  height: auto;
+  max-height: 100%;
+  padding: 5px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  flex-shrink: 1;
+}
+.single-screen .enemy-portrait {
+  height: clamp(26px, 9dvh, 100px);
+  min-height: 0;
+  max-height: 32vh;
+  object-fit: contain;
+  flex-shrink: 1;
+}
+.single-screen .enemy-portrait svg,
+.single-screen .enemy-portrait img {
+  height: 100%;
+  max-height: 32vh;
+  max-width: 100%;
+  object-fit: contain;
+}
+.single-screen .enemy-card h3 {
+  font-size: 12px;
+  line-height: 1.3;
+}
+.single-screen .enemy-health {
+  margin: 5px 0 2px;
+  height: 6px;
+  flex-shrink: 0;
+}
+.single-screen .enemy-hp {
+  font:
+    700 11px/1.3 "Noto Sans TC",
+    sans-serif;
+  color: #ffe2ee;
+}
+.single-screen .enemy-intent {
+  font-size: 9px;
+  margin-top: 3px;
+}
+.single-screen .status-pills {
+  min-height: 0;
+  gap: 2px;
+  margin-top: 2px;
+}
+.single-screen .status-pills span {
+  font-size: 9px;
+  padding: 0 3px;
+}
+.single-screen .combat-hint {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  min-height: 36px;
+}
+.single-screen .combat-hint > span {
+  font-size: 11px;
+}
+.single-screen .rest-scene {
+  min-height: 0;
+  padding: 8px;
+  gap: 5px;
+}
+.single-screen .rest-symbol {
+  margin: 0;
+}
+.single-screen .rest-symbol svg {
+  height: clamp(30px, 9dvh, 64px);
+}
+.single-screen .rest-scene h3 {
+  font-size: 16px;
+}
+.single-screen .rest-scene p {
+  margin: 0 0 5px;
+  font-size: 11px;
+}
+.single-screen .rest-scene .primary-button {
+  padding: 6px 12px;
+  min-height: 32px;
+  font-size: 12px;
+}
+.single-screen .arena-outcome {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  gap: 8px;
+}
+.single-screen .arena-outcome h3 {
+  font-size: 12px;
+}
+.single-screen .arena-outcome p {
+  font-size: 10px;
+  margin-top: 1px;
+  line-height: 1.4;
+}
+.single-screen .arena-outcome .primary-button {
+  min-height: 29px;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+.single-screen .journal-panel {
+  flex: 0 0 clamp(175px, 19vw, 230px);
+  min-height: 0;
+  max-height: 100%;
+}
+.single-screen .journal-title {
+  padding: 7px 9px;
+}
+.single-screen .journal-log {
+  min-height: 0;
+  max-height: none;
+  overflow: auto;
+  padding: 5px 9px;
+}
+.single-screen .journal-log p {
+  font-size: 11px;
+  line-height: 1.5;
+  padding: 4px 0;
+}
+.single-screen .journal-note {
+  display: none;
+}
+.single-screen .battle-ticker {
+  position: relative;
+  z-index: 3;
+  flex: 0 0 22px;
+  padding: 2px 10px;
+  background: #1b112a;
+  font-size: 10px;
+  color: #ebd5ff;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.single-screen .loadout-section {
+  flex: 0 0 var(--dock-height);
+  height: var(--dock-height);
+  min-height: 0;
+  max-height: var(--dock-height);
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 4px 0 8px;
+  gap: 4px;
+  overflow: hidden;
+}
+.single-screen .loadout-heading {
+  flex: 0 0 24px;
+  min-height: 0;
+  margin: 0;
+  gap: 8px;
+}
+.single-screen .loadout-heading h2 {
+  font-size: 13px;
+  letter-spacing: 0;
+  gap: 5px;
+}
+.single-screen .loadout-heading h2 span {
+  margin: 0;
+  font:
+    600 10px "Noto Sans TC",
+    sans-serif;
+  color: #d2b5e9;
+}
+.single-screen .loadout-heading .nav-button {
+  min-height: 22px;
+  font-size: 10px;
+  padding: 2px 5px;
+}
+.single-screen .dock-instruction {
+  margin-left: auto;
+  font-size: 10px;
+  color: #d4bcdf;
+}
+.single-screen .loadout-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--card-count), minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0 4px 4px 0;
+}
+.single-screen .skill-card.dock-card {
+  height: 100%;
+  min-height: 0;
+  min-width: 0;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px;
+  overflow: hidden;
+  text-align: left;
+  border-radius: 4px;
+}
+.single-screen .skill-card.dock-card:hover {
+  transform: none;
+}
+.single-screen .dock-card .skill-card-top {
+  min-height: 17px;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.single-screen .dock-card .skill-suit {
+  font-size: 16px;
+}
+.single-screen .dock-card .quality-label {
+  font-size: 9px;
+  padding: 0 3px;
+  line-height: 15px;
+  border-width: 1px;
+}
+.single-screen .dock-card-kind {
+  font-size: 9px;
+  margin-left: auto;
+  color: #dfc7f5;
+}
+.single-screen .skill-inspect {
+  display: inline-flex;
+  padding: 1px;
+  background: transparent;
+  color: #fff0d8;
+  flex-shrink: 0;
+}
+.single-screen .dock-card h3 {
+  font:
+    800 clamp(11px, 1.2vw, 15px) / 1.25 "Noto Sans TC",
+    sans-serif;
+  margin: 0;
+  letter-spacing: 0;
+  min-height: 19px;
+  flex-shrink: 0;
+}
+.single-screen .dock-card .anomaly-badge {
+  font-size: 9px;
+  line-height: 1.2;
+  padding: 1px 3px;
+  margin: 0;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.single-screen .dock-card .anomaly-badge svg {
+  width: 10px;
+  height: 10px;
+}
+.single-screen .skill-estimate {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-height: 0;
+  justify-content: center;
+}
+.single-screen .skill-estimate strong {
+  font:
+    800 clamp(10px, 1.1vw, 14px) / 1.25 "Noto Sans TC",
+    sans-serif;
+  color: #fff0db;
+}
+.single-screen .skill-estimate small {
+  font-size: 10px;
+  line-height: 1.3;
+  color: #e0c6f0;
+}
+.single-screen .dock-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 4px;
+  font-size: 9px;
+  line-height: 1.2;
+  flex-shrink: 0;
+  color: #f0d5ff;
+}
+.single-screen .skill-cast {
+  min-height: 25px;
+  flex: 0 0 25px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border: 2px solid #1a1a1a;
+  background: #bd80ff;
+  color: #20102d;
+  font-size: 11px;
+  font-weight: 800;
+  border-radius: 3px;
+}
+.single-screen .fusion-card .skill-cast {
+  background: #ffce42;
+}
+.single-screen .skill-cast:disabled {
+  opacity: 0.65;
+}
+.single-screen .empty-skill {
+  min-height: 0;
+  gap: 4px;
+  padding: 6px;
+}
+.single-screen .empty-skill > span {
+  font-size: 11px;
+}
+.single-screen .empty-skill small {
+  font-size: 9px;
+}
+.single-screen .game-footer {
+  display: none;
+}
+.single-screen .developer-panel {
+  position: fixed;
+  top: 52px;
+  right: 12px;
+  left: auto;
+  bottom: auto;
+  z-index: 50;
+  width: 340px;
+  max-width: calc(100vw - 24px);
+  margin: 0;
+  padding: 9px;
+  max-height: calc(100dvh - 52px - var(--dock-height) - 12px);
+  overflow: auto;
+  background: #271236ed;
+  backdrop-filter: blur(12px);
+  border: 3px solid #1a1a1a;
+  box-shadow: 4px 4px 0 #1a1a1a;
+}
+.single-screen .developer-panel .panel-title {
+  font-size: 12px;
+  margin-bottom: 5px;
+}
+.single-screen .developer-panel label {
+  display: block;
+  font-size: 9px;
+  margin: 5px 0 3px;
+}
+.single-screen .developer-panel .dev-buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  margin: 0;
+}
+.single-screen .developer-panel .dev-buttons:nth-of-type(2),
+.single-screen .developer-panel .dev-buttons:nth-of-type(3) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.single-screen .developer-panel .dev-buttons:nth-of-type(5) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.single-screen .developer-panel .dev-buttons button,
+.single-screen .developer-panel .dev-wide {
+  min-height: 24px;
+  padding: 3px 4px;
+  font-size: 10px;
+  line-height: 1.3;
+}
+.single-screen .developer-panel .dev-wide {
+  margin: 5px 0 0;
+}
+.single-screen .developer-panel > p {
+  font-size: 9px;
+  line-height: 1.3;
+  margin-top: 5px;
+}
+.single-screen .modal-backdrop {
+  overflow: hidden;
+  padding: 8px;
+}
+.single-screen.adventure .modal-backdrop {
+  top: calc(var(--hud-height) + var(--route-height) + 12px);
+  bottom: calc(var(--dock-height) + 6px);
+  left: 12px;
+  right: 12px;
+  z-index: 40;
+  border-radius: 5px;
+}
+.single-screen .game-modal {
+  max-height: 100%;
+  padding: 12px;
+  width: min(100%, 820px);
+  overflow: auto;
+}
+.single-screen .game-modal.wide {
+  width: min(100%, 1000px);
+}
+.single-screen .modal-heading {
+  margin-bottom: 5px;
+}
+.single-screen .modal-heading h2 {
+  font-size: 18px;
+  line-height: 1.3;
+  margin: 0;
+}
+.single-screen .modal-heading:after {
+  display: none;
+}
+.single-screen .modal-heading .eyebrow {
+  font-size: 8px;
+}
+.single-screen .modal-intro {
+  font-size: 11px;
+  line-height: 1.4;
+  margin: 5px 0;
+}
+.single-screen .modal-actions {
+  margin-top: 6px;
+  gap: 7px;
+}
+.single-screen .game-modal .primary-button,
+.single-screen .game-modal .secondary-button {
+  min-height: 30px;
+  padding: 5px 10px;
+  font-size: 11px;
+}
+.single-screen .game-modal .centered {
+  margin-top: 7px;
+}
+.single-screen .game-modal .dice-result {
+  padding: 5px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.single-screen .game-modal .dice-pair .die {
+  width: 48px;
+  height: 48px;
+  padding: 8px;
+}
+.single-screen .game-modal .result-total {
+  font-size: 12px;
+  margin: 0;
+}
+.single-screen .game-modal .result-total b {
+  font-size: 23px;
+}
+.single-screen .game-modal .dice-anomaly {
+  margin: 0;
+}
+.single-screen .game-modal .dice-anomaly p,
+.single-screen .game-modal .result-copy {
+  display: none;
+}
+.single-screen .game-modal .skill-card:not(.dock-card) {
+  min-height: 0;
+  padding: 8px;
+}
+.single-screen .game-modal .skill-card h3 {
+  margin-top: 3px;
+  font-size: 14px;
+}
+.single-screen .game-modal .skill-card p {
+  margin: 3px 0;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.single-screen .game-modal .skill-card-bottom {
+  padding-top: 4px;
+}
+.single-screen .game-modal .replace-grid {
+  /* One row of up to four cards so reward/replace choices fit without
+     scrolling inside the modal. */
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 8px;
+  margin: 6px 0;
+}
+/* Compact cards in a replace grid: the action button covers the whole card,
+   so a click anywhere works even when the button is scrolled out of view. */
+.single-screen .game-modal .replace-grid .dock-card {
+  position: relative;
+}
+.single-screen .game-modal .replace-grid .dock-card .skill-cast::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+.single-screen .game-modal .story-modal-icon {
+  margin: 0;
+}
+.single-screen .game-modal .story-modal-icon svg {
+  height: 26px;
+}
+.single-screen .game-modal .story-line {
+  font-size: 13px;
+  line-height: 1.5;
+  padding: 8px;
+  margin: 6px 0;
+}
+.single-screen .game-modal .story-progress {
+  margin: 3px;
+  font-size: 10px;
+}
+.single-screen .game-modal .event-choice {
+  padding: 7px;
+  gap: 4px;
+}
+.single-screen .game-modal .event-options {
+  gap: 8px;
+  margin-top: 6px;
+}
+.single-screen .forced-indicator {
+  top: calc(var(--hud-height) + var(--route-height) + 12px);
+  bottom: auto;
+  left: 18px;
+  right: auto;
+  z-index: 25;
+  font-size: 10px;
+  padding: 4px 7px;
+}
+.single-screen .game-toast {
+  bottom: calc(var(--dock-height) + 12px);
+  top: auto;
+  padding: 7px 12px;
+  font-size: 11px;
+  max-width: calc(100vw - 30px);
+}
+/* Opening screen also fits the same viewport; no forced clipping of the start action. */
+.single-screen .selection-page {
+  flex: 1;
+  min-height: 0;
+  max-width: none;
+  width: 100%;
+  padding: 8px 12px;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow: hidden;
+}
+.single-screen .hero {
+  flex: 0 0 24%;
+  min-height: 0;
+  max-height: 190px;
+  height: auto;
+}
+.single-screen .hero-content {
+  padding: 10px 22px;
+}
+.single-screen .hero-kicker {
+  margin-bottom: 4px;
+  font-size: 9px;
+}
+.single-screen .hero h1 {
+  font-size: clamp(26px, 3.2vw, 45px);
+  line-height: 1.15;
+}
+.single-screen .hero h2 {
+  font-size: clamp(14px, 1.8vw, 22px);
+  margin: 4px 0;
+}
+.single-screen .hero-description {
+  font-size: 11px;
+  margin: 5px 0 0;
+  line-height: 1.4;
+}
+.single-screen .hero-tags {
+  display: none;
+}
+.single-screen .hero-decoration {
+  transform: scale(0.6);
+  transform-origin: center center;
+}
+.single-screen .chapter-label {
+  bottom: 8px;
+  right: 12px;
+}
+.single-screen .commission {
+  flex: 0 0 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 5px 10px;
+  gap: 8px;
+}
+.single-screen .princess-icon {
+  width: 28px;
+  height: 28px;
+}
+.single-screen .commission p {
+  margin: 2px 0;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.single-screen .commission-content > div {
+  gap: 8px;
+}
+.single-screen .class-section {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  gap: 5px;
+}
+.single-screen .section-heading {
+  flex: 0 0 auto;
+  margin: 0;
+  min-height: 28px;
+}
+.single-screen .section-heading h2 {
+  font-size: 17px;
+  margin: 0;
+}
+.single-screen .section-heading .eyebrow {
+  font-size: 8px;
+}
+.single-screen .section-heading > p {
+  font-size: 10px;
+  line-height: 1.3;
+}
+.single-screen .class-grid {
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.single-screen .class-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+  overflow: hidden;
+}
+.single-screen .class-art {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+  max-height: 32vh;
+}
+.single-screen .class-art img {
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+}
+.single-screen .class-info {
+  padding: 6px 10px;
+  flex: 0 0 auto;
+}
+.single-screen .class-title h3 {
+  font-size: 16px;
+}
+.single-screen .class-english,
+.single-screen .class-quote {
+  display: none;
+}
+.single-screen .class-description {
+  font-size: 10px;
+  margin: 3px 0;
+}
+.single-screen .starter-skills {
+  gap: 4px;
+  padding-top: 4px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+.single-screen .starter-skills span {
+  font-size: 10px;
+}
+.single-screen .class-select-label {
+  flex: 0 0 25px;
+  padding: 4px 9px;
+  font-size: 10px;
+}
+.single-screen .class-role {
+  font-size: 9px;
+  padding: 3px;
+  bottom: 5px;
+}
+.single-screen .embark-bar {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 4px 7px;
+  min-height: 42px;
+}
+.single-screen .embark-note p {
+  font-size: 11px;
+}
+.single-screen .embark-note small {
+  font-size: 9px;
+}
+.single-screen .embark-actions .primary-button,
+.single-screen .embark-actions .secondary-button {
+  min-height: 32px;
+  padding: 5px 12px;
+  font-size: 12px;
+}
+.single-screen .selection-footer {
+  display: none;
+}
+@media (max-width: 1100px) {
+  .single-screen.adventure .brand,
+  .single-screen .gold-stat {
+    display: none;
+  }
+  .single-screen.adventure .nav-button span {
+    display: none;
+  }
+  .single-screen .topbar {
+    gap: 6px;
+  }
+  .single-screen .player-status {
+    gap: 6px;
+  }
+  .single-screen .health-area {
+    max-width: 220px;
+  }
+  .single-screen .journal-panel {
+    display: none;
+  }
+}
+@media (max-width: 820px) {
+  .single-screen .topbar nav .nav-button,
+  .single-screen .version-tag {
+    display: none;
+  }
+  .single-screen .test-button span {
+    display: none;
+  }
+  .single-screen .status-name > small {
+    display: none;
+  }
+  .single-screen .status-name h3 {
+    font-size: 12px;
+  }
+  .single-screen .health-area {
+    min-width: 100px;
+  }
+  .single-screen .health-area b {
+    font-size: 14px;
+  }
+  .single-screen .shield-stat,
+  .single-screen .attack-stat,
+  .single-screen .progress-stat {
+    padding-left: 4px;
+  }
+  .single-screen .progress-stat small {
+    display: none;
+  }
+  .single-screen .dock-card h3 {
+    font-size: 12px;
+  }
+  .single-screen .dock-card .skill-card-top {
+    gap: 2px;
+  }
+  .single-screen .dock-card-kind {
+    display: none;
+  }
+  .single-screen .dock-card-meta {
+    font-size: 9px;
+  }
+  .single-screen .dock-card-meta > span:last-child {
+    display: none;
+  }
+  .single-screen .enemy-card {
+    width: 30%;
+  }
+  .single-screen .hero-decoration {
+    display: none;
+  }
+}
+@media (max-height: 620px) and (min-width: 621px) {
+  .single-screen .skill-card.dock-card {
+    gap: 2px;
+    padding: 5px;
+  }
+  .single-screen .dock-card h3 {
+    min-height: 16px;
+    font-size: 12px;
+  }
+  .single-screen .skill-estimate strong {
+    font-size: 11px;
+  }
+  .single-screen .skill-estimate small {
+    font-size: 9px;
+  }
+  .single-screen .skill-cast {
+    flex-basis: 22px;
+    min-height: 22px;
+    font-size: 10px;
+  }
+  .single-screen .dock-card .anomaly-badge {
+    font-size: 8px;
+  }
+  .single-screen .enemy-portrait {
+    height: 6dvh;
+  }
+  .single-screen .hero-description {
+    display: none;
+  }
+  .single-screen .hero {
+    flex-basis: 22%;
+  }
+  .single-screen .commission small,
+  .single-screen .section-heading > p {
+    display: none;
+  }
+}
+@media (max-width: 620px) {
+  .fate-app.single-screen {
+    --hud-height: 90px;
+    --dock-height: 34dvh;
+    --route-height: 38px;
+  }
+  .single-screen .topbar {
+    padding: 4px 7px;
+    align-items: flex-start;
+  }
+  .single-screen.adventure .player-status {
+    display: grid;
+    grid-template-columns: 32px 60px 1fr 36px;
+    grid-template-rows: 43px 23px;
+    gap: 2px 5px;
+    align-items: center;
+  }
+  .single-screen .player-status > img {
+    width: 31px;
+    height: 42px;
+  }
+  .single-screen .health-area {
+    min-width: 0;
+    width: 100%;
+  }
+  .single-screen .attack-stat {
+    grid-column: 2 / 4;
+    padding: 0;
+    display: flex;
+    gap: 5px;
+  }
+  .single-screen .progress-stat {
+    grid-column: 4;
+    display: flex;
+    border: 0;
+    padding: 0;
+  }
+  .single-screen .progress-stat svg {
+    display: none;
+  }
+  .single-screen .topbar nav {
+    gap: 2px;
+    margin-top: 5px;
+  }
+  .single-screen .topbar nav .icon-button {
+    width: 24px;
+  }
+  .single-screen .adventure-page {
+    padding: 4px 6px 0;
+    gap: 4px;
+  }
+  .single-screen .node-map {
+    gap: 0;
+  }
+  .single-screen .map-panel {
+    padding: 2px;
+  }
+  .single-screen .map-node {
+    font-size: 8px;
+  }
+  .single-screen .map-node > span:nth-child(2) {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .single-screen .loadout-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-rows: minmax(0, 1fr);
+    grid-template-rows: none;
+    gap: 4px;
+    padding-right: 2px;
+  }
+  .single-screen .loadout-heading {
+    flex-basis: 22px;
+  }
+  .single-screen .loadout-heading h2 {
+    font-size: 11px;
+  }
+  .single-screen .dock-instruction {
+    display: none;
+  }
+  .single-screen .loadout-section:has(.fusion-card) {
+    --dock-height: 44dvh;
+    flex-basis: 44dvh;
+    height: 44dvh;
+    max-height: 44dvh;
+  }
+  .single-screen:has(.fusion-card) {
+    --dock-height: 44dvh;
+  }
+  .single-screen .skill-card.dock-card {
+    padding: 4px;
+    gap: 2px;
+  }
+  .single-screen .dock-card h3 {
+    font-size: 10px;
+    min-height: 14px;
+  }
+  .single-screen .dock-card .quality-label {
+    font-size: 8px;
+  }
+  .single-screen .dock-card .skill-suit {
+    font-size: 11px;
+  }
+  .single-screen .skill-estimate strong {
+    font-size: 9px;
+  }
+  .single-screen .skill-estimate small {
+    font-size: 8px;
+  }
+  .single-screen .skill-cast {
+    min-height: 20px;
+    flex-basis: 20px;
+    font-size: 9px;
+    gap: 1px;
+  }
+  .single-screen .skill-cast svg {
+    display: none;
+  }
+  .single-screen .enemy-line {
+    gap: 7px;
+    padding: 4px;
+  }
+  .single-screen .enemy-card {
+    min-width: 75px;
+    width: 30%;
+    padding: 4px;
+  }
+  .single-screen .enemy-portrait {
+    height: 35px;
+  }
+  .single-screen .combat-hint > span {
+    font-size: 9px;
+  }
+  .single-screen .arena-title h2 {
+    font-size: 14px;
+  }
+  .single-screen .arena-title > p {
+    display: none;
+  }
+  .single-screen .battle-ticker {
+    font-size: 8px;
+    flex-basis: 18px;
+  }
+  .single-screen .developer-panel {
+    width: min(330px, calc(100vw - 18px));
+    right: 9px;
+  }
+  .single-screen.adventure .modal-backdrop {
+    left: 6px;
+    right: 6px;
+    top: calc(var(--hud-height) + var(--route-height) + 8px);
+    bottom: calc(var(--dock-height) + 4px);
+  }
+  .single-screen .selection-page {
+    padding: 5px 7px;
+  }
+  .single-screen .hero {
+    flex-basis: 18%;
+  }
+  .single-screen .hero-content {
+    padding: 8px;
+  }
+  .single-screen .hero h1 {
+    font-size: 24px;
+  }
+  .single-screen .hero h2 {
+    font-size: 13px;
+  }
+  .single-screen .hero-description,
+  .single-screen .hero-kicker,
+  .single-screen .chapter-label {
+    display: none;
+  }
+  .single-screen .commission small,
+  .single-screen .section-heading > p {
+    display: none;
+  }
+  .single-screen .class-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .single-screen .class-card {
+    display: grid;
+    grid-template-columns: 35% 65%;
+    grid-template-rows: 1fr 21px;
+  }
+  .single-screen .class-art {
+    height: 100%;
+    max-height: none;
+    grid-row: 1 / 3;
+  }
+  .single-screen .class-info {
+    min-width: 0;
+    padding: 3px 5px;
+  }
+  .single-screen .class-title h3 {
+    font-size: 13px;
+  }
+  .single-screen .hp-label {
+    font-size: 10px;
+  }
+  .single-screen .class-description {
+    display: none;
+  }
+  .single-screen .starter-skills {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .single-screen .class-role,
+  .single-screen .card-suit {
+    display: none;
+  }
+  .single-screen .class-select-label {
+    padding: 2px 5px;
+    font-size: 8px;
+  }
+  .single-screen .embark-note {
+    display: none;
+  }
+  .single-screen .embark-bar {
+    justify-content: center;
+  }
+}
+
+/* Badges share the old .compact class, which must not impose a 30px button height. */
+.single-screen .anomaly-badge.compact {
+  min-height: 0;
+}
+.single-screen .dock-card .anomaly-badge {
+  min-height: 0;
+  height: 14px;
+}
+
+@media (max-height: 560px) and (min-width: 621px) {
+  .single-screen .dock-card-meta { flex-wrap: nowrap; }
+  .single-screen .dock-card-meta > span:last-child { display: none; }
+  .single-screen .dock-card .skill-estimate small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+@media (max-height: 560px) and (min-width: 621px) {
+  .fate-app.single-screen { --dock-height: 30dvh; }
+  .single-screen .loadout-section { padding: 2px 0 4px; }
+  .single-screen .loadout-heading { flex-basis: 22px; }
+  .single-screen .loadout-grid .skill-card.dock-card { padding: 3px; gap: 1px; }
+  .single-screen .loadout-grid .skill-card-top { height: 15px; min-height: 15px; }
+  .single-screen .loadout-grid .skill-suit { font-size: 13px; line-height: 1; }
+  .single-screen .loadout-grid .quality-label { line-height: 13px; }
+  .single-screen .loadout-grid .dock-card h3 { min-height: 14px; font-size: 11px; line-height: 14px; }
+  .single-screen .loadout-grid .anomaly-badge { height: 12px; }
+  .single-screen .loadout-grid .skill-estimate { min-height: 24px; gap: 1px; }
+  .single-screen .loadout-grid .skill-estimate strong { font-size: 11px; line-height: 1.15; }
+  .single-screen .loadout-grid .skill-estimate small { font-size: 8px; line-height: 1.2; }
+}

@@ -1,0 +1,63 @@
+import type { DiceAnomaly, DiceRoll, DiceQuality } from "./diceEngine.js";
+import type { FusionDefinition, SkillDefinition } from "../data/skills.js";
+
+export interface SkillState {
+  id: string;
+  displayName?: string;
+  quality: DiceQuality;
+  multiplier: number;
+  dice: [number, number];
+  total: number;
+  anomaly: DiceAnomaly;
+  permanentMultiplier: number;
+  cooldownLeft: number;
+  locked?: boolean;
+}
+
+export type DiceRollInput = Omit<DiceRoll, "anomaly"> & {
+  anomaly?: DiceAnomaly;
+};
+
+export interface PlayerState {
+  classId: string;
+  name: string;
+  hp: number;
+  maxHp: number;
+  shield: number;
+  skills: SkillState[];
+  pendingSkills?: SkillState[];
+  permanentMultiplier: number;
+  evil: boolean;
+  attackBonus: number;
+  statuses: Record<string, unknown>;
+  fusionCooldowns: Record<string, number>;
+  [extra: string]: unknown;
+}
+
+export function makeSkill(
+  id: string,
+  roll?: DiceRollInput | 0 | 6 | 12 | null,
+  permanentMultiplier?: number
+): SkillState;
+export function normaliseRoll(
+  roll?: DiceRollInput | 0 | 6 | 12 | null
+): DiceRoll;
+export function createPlayer(
+  classId: string,
+  initialSkills?: unknown[]
+): PlayerState;
+export function createCombat(player: PlayerState, nodeIndex?: number): any;
+export function useSkill(
+  state: any,
+  skillId: string,
+  targetId?: string,
+  forced?: 0 | 6 | 12 | null
+): any;
+export function getAvailableFusions(player: PlayerState): FusionDefinition[];
+export function corruptPriest(
+  player: PlayerState,
+  rolls?: Array<DiceRollInput | 0 | 6 | 12 | null>
+): PlayerState;
+export function resetForBattle(player: PlayerState): PlayerState;
+export type { DiceRoll, DiceQuality };
+export type { FusionDefinition, SkillDefinition };

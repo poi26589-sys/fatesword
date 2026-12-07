@@ -1,0 +1,312 @@
+/* 【黑市哥布林・阿財】 — comic panels: thick black ink, hard offset shadows. */
+.merchant-shop,
+.merchant-prompt {
+  --ink: #1a1a1a;
+  color: #fff6e0;
+}
+.goblin-art {
+  flex: 0 0 auto;
+  width: clamp(64px, 13dvh, 110px);
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(3px 3px 0 var(--ink));
+}
+.goblin-art .goblin-dice {
+  transform-origin: 98px 60px;
+  animation: goblinJiggle 1.8s ease-in-out infinite;
+}
+@keyframes goblinJiggle {
+  0%, 100% { transform: rotate(0); }
+  50% { transform: rotate(-4deg); }
+}
+.merchant-bubble {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 10px;
+  background: #fffbe8;
+  color: #221a10;
+  box-shadow: 4px 4px 0 var(--ink);
+  font-weight: 800;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+.merchant-bubble::before {
+  content: "";
+  position: absolute;
+  left: -13px;
+  top: 18px;
+  border: 7px solid transparent;
+  border-right: 9px solid var(--ink);
+}
+.merchant-bubble p,
+.merchant-bubble strong {
+  margin: 0;
+  display: block;
+}
+.merchant-bubble strong {
+  font-size: 15px;
+  color: #b0360f;
+}
+.merchant-bubble small {
+  display: block;
+  margin-top: 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #6b5b45;
+}
+
+/* ---- Roadside prompt ---- */
+.merchant-prompt {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 16px;
+  align-items: center;
+}
+.merchant-prompt-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+/* ---- Shop ---- */
+.merchant-shop {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+}
+.merchant-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.merchant-gold {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 999px;
+  background: #ffd84a;
+  color: #2a1600;
+  font-weight: 900;
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.merchant-shelf {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.merchant-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 9px 9px;
+  border: 4px solid var(--ink);
+  border-radius: 6px;
+  background:
+    radial-gradient(circle at 1px 1px, #0000001a 1px, transparent 1.4px) 0 0 / 6px 6px,
+    linear-gradient(170deg, #fff3cf, #f2d9a4);
+  color: #241a0e;
+  box-shadow: 6px 6px 0 var(--ink);
+  text-align: center;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.merchant-item:nth-child(2) {
+  transform: rotate(0.6deg);
+}
+.merchant-item:nth-child(3) {
+  transform: rotate(-0.6deg);
+}
+.merchant-item:not(.is-sold):not(.is-poor):hover {
+  transform: translate(-2px, -3px);
+  box-shadow: 8px 9px 0 var(--ink);
+}
+.merchant-item-icon {
+  display: grid;
+  place-items: center;
+  width: clamp(40px, 8dvh, 60px);
+  aspect-ratio: 1;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+  font-size: clamp(22px, 4.6dvh, 34px);
+  box-shadow: 3px 3px 0 var(--ink);
+}
+.merchant-item h3 {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 900;
+  line-height: 1.25;
+}
+.merchant-item p {
+  flex: 1;
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #4a3a24;
+}
+.merchant-item-kind {
+  font-size: 10px;
+  font-weight: 900;
+  padding: 0 6px;
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  background: #ffffffaa;
+}
+.merchant-buy,
+.merchant-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 5px 12px;
+  border: 3px solid var(--ink);
+  border-radius: 5px;
+  background: #fff;
+  color: #1a1a1a;
+  font-weight: 900;
+  font-size: 12.5px;
+  box-shadow: 3px 3px 0 var(--ink);
+  cursor: pointer;
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+.merchant-buy {
+  width: 100%;
+  background: #ffd84a;
+}
+.merchant-btn.primary {
+  background: #e8463a;
+  color: #fff;
+}
+.merchant-buy:not(:disabled):hover,
+.merchant-btn:not(:disabled):hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--ink);
+}
+.merchant-buy:not(:disabled):active,
+.merchant-btn:not(:disabled):active {
+  transform: translate(2px, 2px);
+  box-shadow: 1px 1px 0 var(--ink);
+}
+.merchant-buy:disabled,
+.merchant-btn:disabled {
+  cursor: not-allowed;
+  background: #9a9a9a;
+  color: #e6e6e6;
+  box-shadow: 2px 2px 0 #444;
+}
+.merchant-item.is-poor,
+.merchant-item.is-sold {
+  filter: grayscale(0.85);
+  opacity: 0.75;
+}
+.merchant-item.is-sold::after {
+  content: "SOLD";
+  position: absolute;
+  top: 38%;
+  left: 50%;
+  padding: 2px 12px;
+  border: 3px solid #b0160f;
+  color: #b0160f;
+  font: 900 20px / 1 "Cinzel", serif;
+  transform: translate(-50%, -50%) rotate(-14deg);
+  background: #fff8;
+}
+.merchant-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.merchant-pick {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.merchant-pick-title {
+  margin: 0;
+  font-weight: 900;
+  font-size: 13px;
+}
+.merchant-skill-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  height: clamp(130px, 24dvh, 200px);
+}
+.merchant-skill-grid .skill-card {
+  min-height: 0;
+}
+
+/* ---- Top-bar badges for held black-market items ---- */
+.item-badges {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.item-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  padding: 1px 6px;
+  border: 2px solid #1a1a1a;
+  border-radius: 999px;
+  background: #fff3c4;
+  color: #2a1600;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.3;
+  box-shadow: 2px 2px 0 #1a1a1a;
+  animation: itemBadgePop 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.item-badge small {
+  font-size: 10px;
+}
+@keyframes itemBadgePop {
+  from { transform: scale(0.3); }
+  to { transform: scale(1); }
+}
+
+@media (max-width: 720px) {
+  .merchant-shelf {
+    grid-template-columns: 1fr;
+    gap: 7px;
+  }
+  .merchant-item {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas: "icon title" "icon text" "buy buy";
+    text-align: left;
+    padding: 6px 8px;
+    gap: 2px 8px;
+  }
+  .merchant-item-icon { grid-area: icon; }
+  .merchant-item h3 { grid-area: title; font-size: 13px; }
+  .merchant-item p { grid-area: text; font-size: 10.5px; }
+  .merchant-item-kind { display: none; }
+  .merchant-buy { grid-area: buy; min-height: 28px; }
+  .merchant-skill-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); height: auto; }
+}
+@media (max-height: 620px) {
+  .merchant-item p { font-size: 10.5px; }
+  .merchant-item h3 { font-size: 12.5px; }
+  .merchant-bubble { font-size: 11.5px; padding: 5px 8px; }
+  .merchant-buy, .merchant-btn { min-height: 27px; font-size: 11.5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .goblin-art .goblin-dice,
+  .item-badge {
+    animation: none;
+  }
+}

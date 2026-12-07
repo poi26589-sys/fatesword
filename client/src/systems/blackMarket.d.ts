@@ -1,0 +1,21 @@
+import type { MerchantItem, MerchantItemId } from "../data/merchantItems.js";
+type Rng = () => number;
+import type { DiceRoll } from "./diceEngine.js";
+type Roll = DiceRoll;
+export type Shop = { shelf: MerchantItemId[]; sold: MerchantItemId[]; refreshesLeft: number };
+export type Items = Record<string, number>;
+
+export function meetsMerchant(rng?: Rng): boolean;
+export function drawShelf(rng?: Rng, size?: number): MerchantItemId[];
+export function openShop(rng?: Rng): Shop;
+export function canRefresh(shop: Shop, gold: number): boolean;
+export function refreshShop(shop: Shop, gold: number, rng?: Rng): { shop: Shop; gold: number };
+export function canBuy(shop: Shop, itemId: string, gold: number): boolean;
+export function buyItem(shop: Shop, itemId: string, gold: number): { shop: Shop; gold: number; item: MerchantItem } | null;
+export function itemCount(items: Items | undefined, key: string): number;
+export function addItem(items: Items | undefined, key: string, n?: number): Items;
+export function useItem(items: Items | undefined, key: string): Items;
+export function loadedDieRoll(rng?: Rng): Roll;
+export function blindBoxSkill(player: any, rng?: Rng): { id: string; roll: Roll; fusionName: string | null };
+export function daifukuGossip(rng?: Rng): string;
+export const FUSION_COUNT: number;
