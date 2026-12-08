@@ -1,0 +1,333 @@
+/* ---- Chapter tree map + fog of war ---------------------------------------- */
+.route-map {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  flex: 1;
+  min-height: 0;
+  margin-top: 6px;
+  overflow: hidden;
+  border: 3px solid #1a1a1a;
+  border-radius: 8px;
+  box-shadow: 4px 4px 0 #1a1a1a;
+  isolation: isolate;
+}
+.route-map-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background:
+    radial-gradient(circle at 30% 30%, #4ad1c255, transparent 55%),
+    radial-gradient(circle at 70% 70%, #ff9fd255, transparent 50%),
+    linear-gradient(135deg, #1d3a4a, #2b1d45);
+  background-size: cover;
+  background-position: center;
+}
+/* v0.5: a light vignette only, so the chapter art shows through; the
+   header / footer bands keep their own darker strip for legibility. */
+.route-map::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse at 50% 55%, transparent 55%, #120a1f8c 100%),
+    linear-gradient(180deg, #120a1fb3 0, #120a1f1f 16%, #120a1f14 80%, #120a1fb3);
+}
+.route-map.theme-onsen .route-map-bg {
+  background:
+    radial-gradient(ellipse at 20% 80%, #7fe3d4aa, transparent 45%),
+    radial-gradient(ellipse at 80% 25%, #ffb3c780, transparent 40%),
+    repeating-radial-gradient(circle at 50% 120%, #ffffff10 0 10px, transparent 10px 26px),
+    linear-gradient(160deg, #24515c, #3b2a55 60%, #1c1530);
+}
+.route-map-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 8px 12px 0;
+  color: #fff4d6;
+  text-shadow: 0 2px 0 #1a1a1a;
+}
+.route-map-head strong {
+  font-size: calc(19px * var(--fs-up));
+  font-weight: 900;
+  color: #ffd36b;
+}
+.route-map-head span {
+  font-size: calc(14px * var(--fs-up));
+  font-weight: 700;
+}
+.route-map-head em {
+  margin-left: auto;
+  font-style: normal;
+  font-size: calc(14px * var(--fs-up));
+  font-weight: 900;
+  color: #ffce42;
+}
+.route-map-field {
+  position: relative;
+  min-height: 0;
+  margin: 4px 22px 4px 28px;
+}
+.route-links {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.route-links line {
+  stroke: #e8d7ff55;
+  stroke-width: 2;
+  stroke-dasharray: 5 6;
+  vector-effect: non-scaling-stroke;
+  fill: none;
+}
+.route-links line.is-fogged {
+  stroke: #b9a6ff2a;
+}
+.route-links line.is-known {
+  stroke: #f3dfb077;
+}
+.route-links line.is-walked {
+  stroke: #ffce42;
+  stroke-width: 3.5;
+  stroke-dasharray: none;
+  filter: drop-shadow(0 0 3px #ffce42);
+}
+.route-links line.is-open {
+  stroke: #ffd36b;
+  stroke-width: 3;
+  filter: drop-shadow(0 0 4px #ffb300);
+  animation: routeMarch 0.9s linear infinite;
+}
+@keyframes routeMarch {
+  to {
+    stroke-dashoffset: -22;
+  }
+}
+
+/* Drifting mist over every layer beyond the next choices. */
+.route-fog {
+  position: absolute;
+  top: -6px;
+  right: -22px;
+  bottom: -6px;
+  z-index: 2;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 18px;
+  background: linear-gradient(90deg, transparent, #3a2a6355 8%, #2b1f4a80 30%, #1d2f3b99);
+  backdrop-filter: blur(1.5px);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 7%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 7%);
+}
+.route-fog i {
+  position: absolute;
+  width: 70%;
+  height: 70%;
+  border-radius: 50%;
+  filter: blur(30px);
+  opacity: 0.32;
+  animation: fogDrift 14s ease-in-out infinite alternate;
+}
+.route-fog i:nth-child(1) {
+  top: -10%;
+  left: 5%;
+  background: #c8a6ff;
+}
+.route-fog i:nth-child(2) {
+  top: 35%;
+  left: 35%;
+  background: #8ff0d6;
+  animation-duration: 18s;
+  animation-delay: -6s;
+}
+.route-fog i:nth-child(3) {
+  top: 10%;
+  left: 60%;
+  background: #f0b8ff;
+  animation-duration: 16s;
+  animation-delay: -3s;
+}
+@keyframes fogDrift {
+  from {
+    transform: translate(-8%, -4%) scale(1);
+  }
+  to {
+    transform: translate(10%, 6%) scale(1.15);
+  }
+}
+
+/* Nodes */
+.route-node {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  width: clamp(70px, 7.4vw, 104px);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff4d6;
+  transform: translate(-50%, -28%);
+  cursor: default;
+}
+.route-node-icon {
+  display: grid;
+  place-items: center;
+  width: clamp(34px, 6dvh, 46px);
+  aspect-ratio: 1;
+  border: 3px solid #1a1a1a;
+  border-radius: 50%;
+  background: #fff4d6;
+  box-shadow: 2px 2px 0 #1a1a1a;
+  font-size: clamp(16px, 2.8dvh, 22px);
+  line-height: 1;
+}
+.route-node-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  max-width: 100%;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #120a1fcc;
+  font-size: max(calc(13px * var(--fs-up)), var(--fs-min));
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+}
+.route-node.kind-event .route-node-icon {
+  background: #b98cff;
+}
+.route-node.kind-boss .route-node-icon {
+  width: clamp(44px, 8dvh, 60px);
+  background: #ffce42;
+  box-shadow: 0 0 0 3px #b0164f, 3px 3px 0 #1a1a1a, 0 0 18px #ffb300;
+}
+.route-node.kind-elite .route-node-icon {
+  background: #ffb4b4;
+}
+.route-node.kind-camp .route-node-icon {
+  background: #ffd6a0;
+}
+.route-node.kind-shrine .route-node-icon {
+  background: #a8e6ff;
+}
+.route-node.kind-merchant .route-node-icon {
+  background: #b8f5c4;
+}
+.route-node.is-walked .route-node-icon {
+  filter: saturate(0.5) brightness(0.85);
+}
+.route-node.is-walked .route-node-name {
+  opacity: 0.75;
+}
+.route-node.is-current .route-node-icon {
+  box-shadow: 0 0 0 4px #ffce42, 0 0 22px #ffce42;
+  animation: nodeHere 1.4s ease-in-out infinite;
+}
+@keyframes nodeHere {
+  50% {
+    transform: scale(1.1);
+  }
+}
+.route-node.is-pickable {
+  cursor: pointer;
+}
+.route-node.is-pickable .route-node-icon {
+  box-shadow: 0 0 0 3px #ffd36b, 0 0 16px #ffb300;
+  animation: nodePick 1s ease-in-out infinite;
+}
+.route-node.is-pickable:hover .route-node-icon,
+.route-node.is-pickable:focus-visible .route-node-icon {
+  transform: scale(1.15);
+  background: #ffce42;
+}
+.route-node.is-pickable .route-node-name {
+  background: #3a1d00e6;
+  color: #ffd36b;
+}
+@keyframes nodePick {
+  50% {
+    box-shadow: 0 0 0 5px #ffd36b, 0 0 26px #ffb300;
+  }
+}
+.route-map-foot {
+  padding: 4px 12px 7px;
+  overflow: hidden;
+  color: #fff4d6;
+  font-size: calc(14px * var(--fs-up));
+  font-weight: 800;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 0 #1a1a1a;
+}
+@media (prefers-reduced-motion: reduce) {
+  .route-fog i,
+  .route-links line.is-open,
+  .route-node.is-current .route-node-icon,
+  .route-node.is-pickable .route-node-icon {
+    animation: none;
+  }
+}
+/* Labels never wider than one layer column, so neighbours cannot collide. */
+.route-node {
+  width: min(104px, calc(var(--col, 8%) - 6px));
+}
+/* Forks seen earlier but not taken: readable, yet clearly in the past. */
+.route-node.is-skipped {
+  opacity: 0.55;
+  filter: saturate(0.4);
+}
+/* One line only: two-line labels ran into the icon of the lane below. The
+   full name stays in the tooltip and in the footer's choice list. */
+.route-node {
+  width: min(112px, calc(var(--col, 8%) + 2px));
+}
+.route-node-name {
+  display: block;
+  padding: 1px 3px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  letter-spacing: -0.02em;
+}
+
+/* Beyond sight: the node's kind glows through the mist, its name is ???. */
+.route-node.is-silhouette {
+  z-index: 3;
+}
+.route-node.is-silhouette .route-node-icon {
+  background: #2b1f4acc;
+  border-color: #d9c8ff88;
+  box-shadow: 0 0 12px #c8a6ffaa, inset 0 0 8px #c8a6ff66;
+  filter: grayscale(0.35) brightness(1.15) blur(0.4px);
+  opacity: 0.85;
+}
+.route-node.is-silhouette .route-node-name {
+  background: #120a1f99;
+  color: #d9c8ff;
+  letter-spacing: 0.12em;
+}
+.route-node.kind-boss.is-known .route-node-icon,
+.route-node.kind-boss.is-silhouette .route-node-icon {
+  animation: nodePick 1.6s ease-in-out infinite;
+}
+/* The fog is thinner so silhouettes and the art read through it. */
+.route-fog {
+  background: linear-gradient(90deg, transparent, #3a2a6333 10%, #2b1f4a55 40%, #1d2f3b66);
+  backdrop-filter: blur(1px);
+}
+.route-fog i {
+  opacity: 0.22;
+}
+.route-map-head,
+.route-map-foot {
+  position: relative;
+}

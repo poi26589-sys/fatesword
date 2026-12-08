@@ -3,6 +3,7 @@ import { ANOMALY_RULES, ANOMALIES } from "../data/anomalies.js";
 import { diceResult, rollDice } from "./diceEngine.js";
 import {
   GROWTH_FIELDS,
+  effectiveCooldown,
   rerollKeepingGrowth,
   stackSkill,
   stackValue,
@@ -51,7 +52,93 @@ const ENEMY_NODES = [
   ],
 ];
 
+/**
+ * Route encounters (the chapter map's battle / elite / boss nodes).
+ * Regular foes scale with the chapter; elites and bosses have fixed stats.
+ */
+const FOES = {
+  goblin: { name: "迷路哥布林", hp: 42, attack: 6, type: "beast" },
+  slime: { name: "機率史萊姆", hp: 34, attack: 5, type: "slime" },
+  wolf: { name: "暗影魔狼", hp: 38, attack: 6, type: "beast" },
+  skeleton: { name: "社恐骷髏兵", hp: 48, attack: 7, type: "undead" },
+  wraith: { name: "冷笑怨靈", hp: 52, attack: 7, type: "undead" },
+  cultist: { name: "機率邪教徒", hp: 46, attack: 7, type: "human" },
+  imp: { name: "失戀小惡魔", hp: 40, attack: 7, type: "demon" },
+};
+const foe = (kind, id, name) => ({ id, ...FOES[kind], ...(name ? { name } : {}) });
+/**
+ * Boss second phase: the first time HP drops to `at` × max, the boss gains
+ * a shield and +attack for a few of its turns (anti one-shot drama).
+ */
+export const CHICKEN_PHASE2 = Object.freeze({
+  at: 0.5,
+  shield: 25,
+  attack: 3,
+  turns: 2,
+  line: "咕咕噠！熱身結束——燃燒吧，必勝雞冠鬥氣！",
+  comic: "必勝雞冠鬥氣!!",
+});
+
+export const ENCOUNTERS = Object.freeze({
+  goblin: [foe("goblin", "goblin")],
+  slime: [foe("slime", "slime")],
+  slimes: [foe("slime", "slime-a", "史萊姆哥哥"), foe("slime", "slime-b", "史萊姆妹妹")],
+  wolf: [foe("wolf", "wolf")],
+  wolves: [foe("wolf", "wolf-a", "失戀魔狼甲"), foe("wolf", "wolf-b", "失戀魔狼乙")],
+  skeleton: [foe("skeleton", "skeleton")],
+  bones: [foe("skeleton", "skeleton-a", "泡湯骷髏甲"), foe("skeleton", "skeleton-b", "泡湯骷髏乙")],
+  boneandwolf: [foe("skeleton", "skeleton"), foe("wolf", "wolf-b", "骷髏的狗")],
+  wraith: [foe("wraith", "wraith")],
+  wraiths: [foe("wraith", "wraith-a", "冷笑怨靈甲"), foe("wraith", "wraith-b", "冷笑怨靈乙")],
+  cultist: [foe("cultist", "cultist")],
+  cultists: [foe("cultist", "cultist-a", "泡湯邪教徒甲"), foe("cultist", "cultist-b", "泡湯邪教徒乙")],
+  imps: [foe("imp", "imp-a", "失戀小惡魔甲"), foe("imp", "imp-b", "失戀小惡魔乙")],
+  gargoyle: [{ id: "gargoyle", name: "石像鬼攝影師", hp: 88, attack: 9, type: "demon", rank: "elite" }],
+  wraithlord: [{ id: "wraithlord", name: "怨靈抗議團長", hp: 82, attack: 10, type: "undead", rank: "elite" }],
+  chickenboss: [
+    {
+      id: "chickenboss",
+      name: "空手道公雞宗師",
+      hp: 135,
+      attack: 10,
+      type: "beast",
+      rank: "boss",
+      phase2: CHICKEN_PHASE2,
+    },
+  ],
+  wolfking: [{ id: "wolfking", name: "溫泉守護魔狼王", hp: 120, attack: 11, type: "beast", rank: "elite" }],
+  onsenboss: [
+    { id: "onsenboss", name: "怨靈老闆娘", hp: 145, attack: 12, type: "undead", rank: "boss" },
+  ],
+  elite: [{ id: "elite", name: "王城守門精英", hp: 135, attack: 12, type: "demon", rank: "elite" }],
+  kingguard: [
+    { id: "kingguard", name: "魔王城最後守衛", hp: 180, attack: 13, type: "undead", rank: "boss" },
+  ],
+});
+/** Chapter scaling for regular foes: [hp multiplier, attack bonus]. */
+const CHAPTER_SCALE = { 1: [1, 0], 2: [1.4, 2], 3: [1.7, 3] };
+
+/** Enemies for a route encounter key in a given chapter. */
+export function encounterEnemies(key, chapter = 1) {
+  const list = ENCOUNTERS[key] ?? ENCOUNTERS.goblin;
+  const [hpScale, attackBonus] = CHAPTER_SCALE[chapter] ?? CHAPTER_SCALE[1];
+  return list.map(enemy =>
+    enemy.rank
+      ? { ...enemy }
+      : {
+          ...enemy,
+          hp: Math.round(enemy.hp * hpScale),
+          attack: enemy.attack + attackBonus,
+        }
+  );
+}
+
 const HOLY_TAGS = new Set(["神聖", "holy"]);
+/** Road-event modifiers: first-turn clumsiness and the 紅心王后護身符 crit. */
+export const CLUMSY_PENALTY = 0.15;
+export const HEART_QUEEN_CRIT = Object.freeze({ chance: 0.2, multiplier: 1.5 });
+/** 雙面幸運硬幣 relic: even dice totals deal +20%. */
+export const LUCKY_COIN_BONUS = 0.2;
 const NEGATIVE_STATUS_KEYS = ["burn", "poison", "frozen", "freeze"];
 
 /** Build one four-card skill entry from a dice result. */
@@ -107,8 +194,12 @@ export function createPlayer(classId, initialSkills) {
   };
 }
 
-/** Create a fresh battle and copy the player's skill quality/cards. */
-export function createCombat(player, nodeIndex = 0) {
+/**
+ * Create a fresh battle and copy the player's skill quality/cards.
+ * `nodeIndex` is a legacy 0-9 index, or a route encounter key (with
+ * `chapter` for scaling), e.g. createCombat(p, "chickenboss", { chapter: 1 }).
+ */
+export function createCombat(player, nodeIndex = 0, { chapter = 1, label } = {}) {
   const battlePlayer = clone(player ?? createPlayer("swordsman"));
   battlePlayer.maxHp = Number.isFinite(battlePlayer.maxHp)
     ? battlePlayer.maxHp
@@ -155,13 +246,26 @@ export function createCombat(player, nodeIndex = 0) {
       battlePlayer.statuses.invulnerable = invulnerable;
       buffLog.push(`無敵護盾：前 ${invulnerable} 回合不受任何傷害。`);
     }
+    if (buffs.empowerFirst) {
+      battlePlayer.statuses.empower = true;
+      buffLog.push("果凍豆能量：本場第一招技能 ×2 強效！");
+    }
+    const clumsy = Math.floor(Number(buffs.clumsyTurns) || 0);
+    if (clumsy > 0) {
+      battlePlayer.statuses.clumsy = clumsy;
+      buffLog.push(`還在擔心國王：首回合手忙腳亂，傷害 -${Math.round(CLUMSY_PENALTY * 100)}%。`);
+    }
   }
 
-  const safeNode = Math.max(
-    0,
-    Math.min(ENEMY_NODES.length - 1, Math.floor(Number(nodeIndex) || 0))
-  );
-  const enemies = ENEMY_NODES[safeNode].map(enemy => ({
+  const byKey = typeof nodeIndex === "string";
+  const safeNode = byKey
+    ? 0
+    : Math.max(
+        0,
+        Math.min(ENEMY_NODES.length - 1, Math.floor(Number(nodeIndex) || 0))
+      );
+  const roster = byKey ? encounterEnemies(nodeIndex, chapter) : ENEMY_NODES[safeNode];
+  const enemies = roster.map(enemy => ({
     ...enemy,
     maxHp: enemy.hp,
     shield: 0,
@@ -174,7 +278,7 @@ export function createCombat(player, nodeIndex = 0) {
     nodeIndex: safeNode,
     turn: 1,
     log: [
-      `第 ${safeNode + 1} 區：${enemies.map(enemy => enemy.name).join("、")} 出現了！`,
+      `${label ?? `第 ${safeNode + 1} 區`}：${enemies.map(enemy => enemy.name).join("、")} 出現了！`,
       ...buffLog,
     ],
     comicEvents: [],
@@ -272,6 +376,13 @@ export function useSkill(state, skillId, targetId, forced) {
     next,
     `${next.player.name} 使用了【${displayNameFor(actionSkill, actionDefinition)}】！`
   );
+  if (skillId !== "basic" && next.player.statuses?.empower) {
+    // 果凍豆: the first real skill of the battle lands at double strength.
+    delete next.player.statuses.empower;
+    actionSkill = { ...actionSkill, multiplier: (Number(actionSkill.multiplier) || 1) * 2 };
+    addLog(next, "果凍豆能量爆發：這招效果 ×2！");
+    addComicEvent(next, "×2 強效!!");
+  }
 
   if (actionSkill.anomaly === ANOMALIES.egg.id) {
     performEggAction(next, targetId);
@@ -296,10 +407,21 @@ export function useSkill(state, skillId, targetId, forced) {
   if (isFusion) {
     setFusionCooldown(next, fusion.baseId ?? fusion.id, fusion.cooldown ?? 3);
   } else if (skillId !== "basic" && entryIndex >= 0) {
-    next.player.skills[entryIndex].cooldownLeft =
-      Number(actionDefinition.cooldown) || 0;
+    next.player.skills[entryIndex].cooldownLeft = Math.max(
+      Number(actionDefinition.cooldown) || 0,
+      effectiveCooldown(next.player.skills[entryIndex])
+    );
   }
 
+  if (next.player.statuses?.heartCrit) {
+    delete next.player.statuses.heartCrit;
+    addLog(next, "紅心王后護身符閃耀：暴擊 ×1.5！");
+    addComicEvent(next, "紅心暴擊!!");
+  }
+  if (next.player.statuses?.clumsy > 0) {
+    next.player.statuses.clumsy -= 1;
+    if (next.player.statuses.clumsy <= 0) delete next.player.statuses.clumsy;
+  }
   // Run-wide stats for the ending card (turns taken, fusions cast).
   const runStats = next.player.runStats ?? { turns: 0, fusions: 0 };
   next.player.runStats = {
@@ -318,6 +440,7 @@ export function useSkill(state, skillId, targetId, forced) {
   }
 
   maybeScheduleEnemyCopy(next, actionDefinition, actionSkill);
+  triggerBossPhases(next);
 
   enemyTurn(next);
   next.turn += 1;
@@ -1249,6 +1372,22 @@ function setFusionCooldown(state, id, cooldown) {
   state.player.fusionCooldowns = { ...state.fusionCooldowns };
 }
 
+/** Bosses with a `phase2` power up once, the first time they drop low. */
+function triggerBossPhases(state) {
+  for (const enemy of state.enemies) {
+    const phase = enemy.phase2;
+    if (!phase || enemy.phase2Done || enemy.hp <= 0) continue;
+    if (enemy.hp > enemy.maxHp * phase.at) continue;
+    enemy.phase2Done = true;
+    enemy.shield = (Number(enemy.shield) || 0) + phase.shield;
+    enemy.flatAttackBonus = (Number(enemy.flatAttackBonus) || 0) + phase.attack;
+    enemy.rageTurns = phase.turns;
+    addLog(state, `${enemy.name}：「${phase.line}」`);
+    addLog(state, `${enemy.name} 進入第二階段：護盾 +${phase.shield}，接下來 ${phase.turns} 回合攻擊 +${phase.attack}！`);
+    addComicEvent(state, phase.comic);
+  }
+}
+
 function enemyTurn(state) {
   addLog(state, "敵人回合開始。 ");
   tickPlayerStatuses(state);
@@ -1342,6 +1481,13 @@ function enemyTurn(state) {
       }
     }
     applyPlayerDamage(state.player, incoming);
+    if (enemy.rageTurns > 0) {
+      enemy.rageTurns -= 1;
+      if (enemy.rageTurns === 0) {
+        enemy.flatAttackBonus = Math.max(0, (Number(enemy.flatAttackBonus) || 0) - (enemy.phase2?.attack ?? 0));
+        addLog(state, `${enemy.name} 的鬥氣消退了。`);
+      }
+    }
 
     const guard = state.player.statuses.guard;
     if (guard?.reflect > 0) {
@@ -1511,7 +1657,22 @@ function damageAmount(player, base, actionSkill, permanentMultiplier = 1) {
     (Number(player.attackBonus) || 0) +
     (Number(player.battleAttackBonus) || 0);
   const flatBonus = Number(player.flatAttackBonus) || 0;
-  return Math.max(0, base * quality * permanent * percentageBonus + flatBonus);
+  let amount = base * quality * permanent * percentageBonus + flatBonus;
+  if (player.statuses?.clumsy > 0) amount *= 1 - CLUMSY_PENALTY;
+  // 雙面幸運硬幣 (relic): skills whose dice total is even hit 20% harder.
+  if (
+    (Number(player.items?.luckyCoin) || 0) > 0 &&
+    actionSkill?.id && actionSkill.id !== "basic" &&
+    Number.isFinite(Number(actionSkill.total)) &&
+    Number(actionSkill.total) % 2 === 0
+  ) {
+    amount *= 1 + LUCKY_COIN_BONUS;
+  }
+  if ((Number(player.items?.heartQueen) || 0) > 0 && Math.random() < HEART_QUEEN_CRIT.chance) {
+    amount *= HEART_QUEEN_CRIT.multiplier;
+    if (player.statuses) player.statuses.heartCrit = true;
+  }
+  return Math.max(0, amount);
 }
 
 function utilityAmount(base, qualityMultiplier) {

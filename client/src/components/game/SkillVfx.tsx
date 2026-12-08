@@ -83,7 +83,14 @@ export default function SkillVfx({
       if (p) hits[h.id] = p;
     }
     setGeo({
-      origin: { x: a.width * 0.5, y: a.height - 8, w: 0, h: 0 },
+      // Spells fly from the hero on the right (left-vs-right standoff); without
+      // a hero card they rise from the skill dock below.
+      origin: centerOf(arena, arena.querySelector("[data-hero-card]")) ?? {
+        x: a.width * 0.5,
+        y: a.height - 8,
+        w: 0,
+        h: 0,
+      },
       target: find(plan.targetId),
       hits,
     });

@@ -74,6 +74,16 @@ export const PROLOGUE_ACTS = Object.freeze([
         line: "凡人啊～從今天起，你們的命運一律擲骰決定喔。售後服務？嘻嘻，不存在的～（托腮看戲）",
       },
       {
+        narration:
+          "【命運雙骰】兩顆 0～6 骰子共 7×7＝49 種樣本空間；天然擲出 11～12 點神技只有 3/49 ≈ 6.12%。",
+        cast: "dicerules",
+        voice: "goddess",
+        focus: "right",
+        speaker: "機率女神",
+        emote: "🎲",
+        line: "不過嘛～到祭壇闖『職業專屬試煉』，或向黑市買『灌鉛魔骰』改寫樣本空間，P(神技｜作弊) 就是 100%！不同職業的招式還能合成【跨職融合終極技】喔～",
+      },
+      {
         narration: "於是，四位（不太情願的）冒險者，看到了公主的懸賞單。",
         cast: "party",
         voice: "narrator",

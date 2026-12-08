@@ -22,6 +22,7 @@ import {
 import { SKILLS, FUSION_BY_ID } from "../../data/skills.js";
 import { ANOMALIES } from "../../data/anomalies.js";
 import { anomalyFor } from "../../systems/diceEngine.js";
+import { effectiveCooldown } from "../../systems/skillStacking.js";
 import { emitComicImpact } from "./ComicImpact";
 import { playRollResult, playSfx } from "../../systems/soundEngine.js";
 import { ASSETS } from "./assets";
@@ -461,7 +462,7 @@ export function SkillCard({
           <span>
             {cooling
               ? `冷卻 ${skill.cooldownLeft} 回合`
-              : `CD ${data.cooldown || 0} · 就緒`}
+              : `CD ${SKILLS[skill.id] ? effectiveCooldown(skill) : data.cooldown || 0} · 就緒`}
           </span>
         </div>
         {(cooling || locked) && (
@@ -607,15 +608,14 @@ export function Rules({ onClose }: { onClose: () => void }) {
           <Dice5 />
           <h3>同名技能會疊加，女神偶爾打瞌睡</h3>
           <p>
-            再拿到已裝備的同名技能不佔新格：等級 +1、新擲出的數值直接加上去（例：18＋14＝32），品質較高時卡框一起升級。每次疊加有
-            12% 機率「機率女神睡著了」，改成目前總值 ×2（20% 機會 ×3）。
+            再拿到已裝備的同名技能不佔新格：等級 +1，威力溫和成長（弱 +4／一般 +5／強 +6），品質較高時卡框一起升級。同招技能每章有等級上限（第一章 Lv.3、第二章 Lv.4、第三章 Lv.5），單發傷害 ≥ 28 的招式冷卻至少 1 回合。「機率女神睡著了」×2（20% 機會 ×3）每章最多出現一次。
           </p>
         </article>
         <article>
           <Coins />
-          <h3>黑市哥布林・阿財</h3>
+          <h3>黑市商人・阿財</h3>
           <p>
-            一般戰與精英戰勝利後有 35% 機率在路邊遇到他，「奇怪旅人」節點則一定在。每次 3 件貨，可花 15
+            只在地圖的 🛒「黑市商人・阿財」節點擺攤。每次 3 件貨＋1 件 75 金的永久改運遺物，可花 15
             金刷新一次；離開後他就消失。背包道具會顯示在金幣旁，用掉即消失。【黑市灌鉛魔骰】（30 金）可重複購買、無限堆疊，是祭壇禁忌改運的唯一門票。
           </p>
         </article>

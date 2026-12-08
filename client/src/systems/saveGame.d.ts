@@ -1,12 +1,11 @@
 export const SAVE_KEY: "fatesword_save_v1";
 export const LEGACY_SAVE_KEYS: readonly string[];
-export const SAVE_VERSION: 1;
-export const LAST_NODE: 8;
+export const SAVE_VERSION: 2;
 export const FUSION_IDS: readonly string[];
 export type SaveStorage = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 export interface RunState {
   player: any;
-  node: number;
+  route: import("./routeMap").RouteState;
   completed: boolean;
   combat: any;
   gold: number;
@@ -14,7 +13,7 @@ export interface RunState {
   pity?: { mageShrineFailCount: number; assassinShrineFailCount: number } | null;
 }
 export interface SaveData extends RunState {
-  version: 1;
+  version: 2;
   savedAt: number;
   classId: string;
   hp: number;

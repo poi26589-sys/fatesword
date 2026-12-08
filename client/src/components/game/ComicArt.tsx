@@ -641,6 +641,7 @@ export const SCENES = {
   princess: PrincessFakeCry,
   scroll: ContractSlam,
   goddess: GoddessDescends,
+  dicerules: GoddessDescends, // fallback for the dice-rules panel
   party: PartyLineup,
   human: DemonTurnsHuman,
   hug: KingHug,

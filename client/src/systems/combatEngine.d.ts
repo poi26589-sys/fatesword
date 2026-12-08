@@ -48,7 +48,21 @@ export function createPlayer(
   classId: string,
   initialSkills?: unknown[]
 ): PlayerState;
-export function createCombat(player: PlayerState, nodeIndex?: number): any;
+export interface EnemyDef {
+  id: string;
+  name: string;
+  hp: number;
+  attack: number;
+  type: string;
+  rank?: "elite" | "boss";
+}
+export const ENCOUNTERS: Readonly<Record<string, EnemyDef[]>>;
+export function encounterEnemies(key: string, chapter?: number): EnemyDef[];
+export function createCombat(
+  player: PlayerState,
+  nodeIndex?: number | string,
+  options?: { chapter?: number; label?: string }
+): any;
 export function useSkill(
   state: any,
   skillId: string,

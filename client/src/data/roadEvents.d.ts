@@ -8,7 +8,7 @@ export interface RoadEventChoice {
 export interface RoadEvent {
   readonly id: string;
   readonly title: string;
-  readonly icon: "book" | "bag" | "mail" | "dice";
+  readonly icon: "book" | "bag" | "mail" | "dice" | "crown" | "glasses" | "cards" | "jelly";
   readonly line: string;
   readonly note: string;
   readonly choices: readonly [RoadEventChoice, RoadEventChoice];
@@ -27,4 +27,22 @@ export const ROAD_EVENT_RULES: Readonly<{
   prayThreshold: number;
   vendingCost: number;
   bowHeal: number;
+  kingGold: number;
+  kingClumsy: number;
+  kingHeal: number;
+  sunglassesCost: number;
+  teaseGold: number;
+  teaseDamage: number;
+  sunglassesShield: number;
+  insightTarget: number;
+  ambushDamage: number;
+  snackShield: number;
+  betCost: number;
+  heartQueenCrit: number;
+  slimeHeal: number;
+  guessGold: number;
+  snackHeal: number;
+  snackGoldLoss: number;
+  tipGold: number;
+  tipAttack: number;
 }>;

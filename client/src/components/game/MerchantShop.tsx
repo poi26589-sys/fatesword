@@ -5,12 +5,24 @@ import {
   MERCHANT_RULES,
 } from "../../data/merchantItems.js";
 import { SKILLS } from "../../data/skills.js";
-import { canBuy, canRefresh, type Shop } from "../../systems/blackMarket.js";
+import { canBuy, canRefresh, itemCount, priceFor, type Shop } from "../../systems/blackMarket.js";
 import { SkillCard } from "./GameUI";
 import "./merchant.css";
+import { useState } from "react";
+import { MERCHANT_PORTRAIT } from "./assets";
 
-/** 阿財: sunglasses, a grin, and a backpack bursting with dice and flyers. */
+/** 阿財's portrait; falls back to the hand-drawn SVG goblin if it fails. */
 export function GoblinArt() {
+  const [broken, setBroken] = useState(false);
+  if (!broken)
+    return (
+      <img
+        className="goblin-art goblin-portrait"
+        src={MERCHANT_PORTRAIT}
+        alt="黑市商人・阿財"
+        onError={() => setBroken(true)}
+      />
+    );
   return (
     <svg className="goblin-art" viewBox="0 0 120 120" aria-hidden="true">
       {/* backpack */}
@@ -164,12 +176,16 @@ export default function MerchantShop({
         <section className="merchant-shelf" aria-label="黑市貨架">
           {shop.shelf.map(id => {
             const item = MERCHANT_ITEMS_BY_ID[id];
-            const sold = !item.repeatable && shop.sold.includes(id);
-            const affordable = canBuy(shop, id, gold);
+            const items = player?.items ?? {};
+            const relic = item.kind === "relic";
+            const owned = relic && itemCount(items, item.stashKey ?? "") > 0;
+            const sold = owned || (!item.repeatable && shop.sold.includes(id));
+            const affordable = canBuy(shop, id, gold, items);
+            const price = priceFor(id, items);
             return (
               <article
                 key={id}
-                className={`merchant-item ${sold ? "is-sold" : ""} ${!sold && !affordable ? "is-poor" : ""}`}
+                className={`merchant-item ${relic ? "is-relic" : ""} ${sold ? "is-sold" : ""} ${!sold && !affordable ? "is-poor" : ""}`}
                 data-item={id}
               >
                 <span className="merchant-item-icon" aria-hidden="true">
@@ -178,14 +194,14 @@ export default function MerchantShop({
                 <h3>【{item.name}】</h3>
                 <p>{item.effect}</p>
                 <span className="merchant-item-kind">
-                  {item.kind === "stash" ? "收進背包" : "立即生效"}
+                  {relic ? "✨ 永久被動遺物" : item.kind === "stash" ? "收進背包" : "立即生效"}
                 </span>
                 <button
                   className="merchant-buy"
                   disabled={sold || !affordable || busy}
                   onClick={() => onBuy(id)}
                 >
-                  {sold ? "已售出" : affordable ? `購買 ${item.price} 金` : `金幣不足（${item.price}）`}
+                  {sold ? (owned ? "已擁有" : "已售出") : affordable ? `購買 ${price} 金` : `金幣不足（${price}）`}
                 </button>
               </article>
             );

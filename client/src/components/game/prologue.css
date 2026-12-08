@@ -832,3 +832,14 @@
   top: auto;
   bottom: clamp(6px, 1.4dvh, 12px);
 }
+
+/* 第三幕：女神登場＋命運雙骰規則＋冒險者集結，三格並排。 */
+.prologue-stage.scene-fate .prologue-panels {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 640px) {
+  .prologue-stage.scene-fate .prologue-panels {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+  }
+}

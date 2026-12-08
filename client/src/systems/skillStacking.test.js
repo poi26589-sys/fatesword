@@ -23,31 +23,31 @@ const normal = () => makeSkill("slash", diceResult(3, 4));
 const weak = () => makeSkill("slash", diceResult(1, 2));
 
 describe("同名技能疊加強化", () => {
-  it("等級 +1、數值相加（18 + 12 = 30），不升級品質時保留原本骰面", () => {
+  it("等級 +1、溫和成長（18 + 5 = 23），不升級品質時保留原本骰面", () => {
     const { skill, before, after, nap } = stackSkill(strong(), normal());
     expect(nap).toBeNull();
     expect(before).toBe(18);
-    expect(after).toBe(30);
+    expect(after).toBe(23);
     expect(skill.level).toBe(2);
     expect(skill.quality).toBe("strong");
-    expect(stackValue(skill)).toBe(30);
+    expect(stackValue(skill)).toBe(23);
   });
 
-  it("新品質較高時卡框升級，總值仍然是相加", () => {
+  it("新品質較高時卡框升級，總值取新卡面與溫和成長的較高者", () => {
     const { skill, after } = stackSkill(weak(), strong());
     expect(skill.quality).toBe("strong");
     expect(skill.dice).toEqual([5, 6]);
-    expect(after).toBeCloseTo(8.4 + 18);
+    expect(after).toBeCloseTo(18);
     expect(skill.level).toBe(2);
   });
 
   it("女神睡著：不是相加，而是當前總值 ×2 / ×3", () => {
-    const lv2 = stackSkill(strong(), normal()).skill; // 30
+    const lv2 = stackSkill(strong(), normal()).skill; // 23
     const x2 = stackSkill(lv2, weak(), 2);
-    expect(x2.after).toBe(60);
+    expect(x2.after).toBe(46);
     expect(x2.skill.level).toBe(3);
     expect(x2.skill.napMultiplier).toBe(2);
-    expect(stackSkill(lv2, weak(), 3).after).toBe(90);
+    expect(stackSkill(lv2, weak(), 3).after).toBe(69);
   });
 
   it("goddessNap：12% 睡著，睡著時 80% ×2、20% ×3；安眠藥強制", () => {
@@ -66,15 +66,15 @@ describe("同名技能疊加強化", () => {
   });
 
   it("疊加後的數值實際進入戰鬥與預估", () => {
-    const stacked = stackSkill(strong(), normal()).skill; // 30 per hit
-    expect(stackedDefinition(SKILLS.slash, stacked).damage).toBeCloseTo(20);
-    expect(skillPreview(stacked).primary).toBe("預估傷害 30");
+    const stacked = stackSkill(strong(), normal()).skill; // 23 per hit
+    expect(stackedDefinition(SKILLS.slash, stacked).damage).toBeCloseTo(23 / 1.5);
+    expect(skillPreview(stacked).primary).toBe("預估傷害 23");
 
     const plain = createCombat(createPlayer("swordsman", [normal()]), 1);
     const boosted = createCombat(createPlayer("swordsman", [stacked]), 1);
     const id = plain.enemies[0].id;
     const hit = s => s.enemies[0].maxHp - useSkill(s, "slash", id, null).enemies[0].hp;
-    expect(hit(boosted)).toBeGreaterThan(hit(plain) * 2);
+    expect(hit(boosted)).toBeGreaterThan(hit(plain) * 1.5);
   });
 
   it("未疊加的技能定義不變", () => {
@@ -88,7 +88,7 @@ describe("learnInto：獲得技能時自動疊加", () => {
     const { skills, result } = learnInto(bar, normal());
     expect(skills).toHaveLength(2);
     expect(skills[0].level).toBe(2);
-    expect(result.after).toBe(30);
+    expect(result.after).toBe(23);
   });
   it("指定欄位是別的技能時照常替換；新技能從 Lv.1 開始", () => {
     const bar = [strong(), makeSkill("guard", diceResult(3, 4))];

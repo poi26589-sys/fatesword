@@ -10,7 +10,8 @@ export type PrologueCast =
   | "hug"
   | "toss"
   | "purify"
-  | "coronation";
+  | "coronation"
+  | "dicerules";
 
 export interface ProloguePanel {
   narration?: string;

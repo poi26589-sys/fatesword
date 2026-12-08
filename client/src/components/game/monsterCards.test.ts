@@ -26,10 +26,10 @@ describe("monster sheet mapping", () => {
     }
   });
 
-  it("builds 300% background positions on a 0/50/100 grid", () => {
-    expect(monsterSprite(0)).toEqual({ size: "300% 300%", position: "0% 0%" });
-    expect(monsterSprite(4)).toEqual({ size: "300% 300%", position: "50% 50%" });
-    expect(monsterSprite(8)).toEqual({ size: "300% 300%", position: "100% 100%" });
+  it("zooms each 3×3 tile 1.1× so the painted card frame is cropped away", () => {
+    expect(monsterSprite(0)).toEqual({ size: "330% 330%", position: "2.17% 2.17%" });
+    expect(monsterSprite(4)).toEqual({ size: "330% 330%", position: "50.00% 50.00%" });
+    expect(monsterSprite(8)).toEqual({ size: "330% 330%", position: "97.83% 97.83%" });
   });
 });
 

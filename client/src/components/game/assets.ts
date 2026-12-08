@@ -44,6 +44,8 @@ export const STORY_ART: Record<string, { src: string; position: string; alt: str
   princess: { src: image("story/intro-2a-fakecry.png"), position: "0% 0%", alt: "公主用蕾絲手帕擦假眼淚" },
   scroll: { src: image("story/intro-2b-slam.webp"), position: "56% 50%", alt: "公主把王位放棄契約書拍在桌上" },
   goddess: { src: image("story/goddess-smug.webp"), position: "24% 25%", alt: "腹黑機率女神托腮擲骰偷笑" },
+  // 序章第三幕：命運雙骰規則說明（祭壇上的兩個骰槽）
+  dicerules: { src: image("shrine-dice-altar.png"), position: "50% 40%", alt: "命運祭壇上兩個發光的骰槽，旁邊散落水晶骰子" },
   // True ending 第一幕左格：惡魔角化光消散、魔力解除的瞬間
   purify: { src: image("story/ending-1a-purify.png"), position: "15% 0%", alt: "猛男魔王的惡魔角化作光點消散，魔力解除" },
   // True ending (魔王城) — one 16:9 picture, each panel frames a different part.
@@ -117,6 +119,12 @@ const MONSTER_TILE_BY_ID: Record<string, number> = {
   elite: 7,
   kingguard: 8,
   kingnapper: 8,
+  wolf: 3,
+  wolfking: 3,
+  gargoyle: 6,
+  wraithlord: 5,
+  chickenboss: 4,
+  onsenboss: 5,
 };
 const MONSTER_TILE_BY_TYPE: Record<string, number> = {
   slime: 1,
@@ -127,13 +135,49 @@ const MONSTER_TILE_BY_TYPE: Record<string, number> = {
 };
 /** Which tile of the monster sheet an enemy uses (by id, then by type). */
 export function monsterTile(enemy: { id?: string; type?: string }): number {
-  const id = String(enemy?.id ?? "");
+  const raw = String(enemy?.id ?? "");
+  if (raw in MONSTER_TILE_BY_ID) return MONSTER_TILE_BY_ID[raw];
+  // Pairs like "wolf-a" / "slime-b" share their base monster tile.
+  const id = raw.replace(/-[ab]$/, "");
   if (id in MONSTER_TILE_BY_ID) return MONSTER_TILE_BY_ID[id];
   return MONSTER_TILE_BY_TYPE[String(enemy?.type ?? "")] ?? 0;
 }
-/** background-size / background-position for a 3×3 tile. */
+/** The second of a pair faces the other way so the two read as different foes. */
+export function isMirroredEnemy(id: string) {
+  return /-b$/.test(String(id));
+}
+
+/** 2×2 battle sheet: swordsman, mage / priest, assassin — all facing left. */
+export const HERO_BATTLE_SHEET = image("heroes-battle-sheet.webp");
+const HERO_TILE: Record<string, number> = { swordsman: 0, mage: 1, priest: 2, assassin: 3 };
+/**
+ * background-size / -position for tile (col,row) of an n×n sheet, zoomed in
+ * by `zoom` so the gold frame painted around every tile is cropped away.
+ */
+function croppedTile(col: number, row: number, n: number, zoom: number) {
+  const at = (i: number) => ((i * zoom + (zoom - 1) / 2) / (n * zoom - 1)) * 100;
+  const size = `${n * zoom * 100}% ${n * zoom * 100}%`;
+  return { size, position: `${at(col).toFixed(2)}% ${at(row).toFixed(2)}%` };
+}
+/** How much the battle tiles are zoomed to hide their painted frames. */
+export const HERO_TILE_ZOOM = 1.12;
+export const MONSTER_TILE_ZOOM = 1.1;
+export function heroSprite(classId: string) {
+  const tile = HERO_TILE[classId] ?? 0;
+  return { tile, ...croppedTile(tile % 2, Math.floor(tile / 2), 2, HERO_TILE_ZOOM) };
+}
+/** 黑市商人・阿財 portrait (the SVG goblin is the fallback). */
+export const MERCHANT_PORTRAIT = image("merchant-goblin.webp");
+
+export const CHAPTER_MAP_BG: Record<number, string | null> = {
+  1: image("map-ch1-forest.webp"),
+  2: image("map-ch2-onsen.webp"),
+  3: image("castle.webp"),
+};
+
+/** background-size / background-position for a 3×3 tile (frame cropped). */
 export function monsterSprite(tile: number) {
   const col = ((tile % 3) + 3) % 3;
   const row = Math.max(0, Math.min(2, Math.floor(tile / 3)));
-  return { size: "300% 300%", position: `${col * 50}% ${row * 50}%` };
+  return croppedTile(col, row, 3, MONSTER_TILE_ZOOM);
 }

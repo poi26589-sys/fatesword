@@ -8,31 +8,56 @@ import {
   MERCHANT_ITEMS,
   MERCHANT_ITEMS_BY_ID,
   MERCHANT_RULES,
+  RELICS,
 } from "../data/merchantItems.js";
 import { diceResult } from "./diceEngine.js";
 import { fusionHintsForCandidate } from "./fusionHints.js";
 
 const pick = (list, rng) => list[Math.floor(rng() * list.length) % list.length];
 
-/** 35% after a normal / elite win. */
-export function meetsMerchant(rng = Math.random) {
-  return rng() < MERCHANT_RULES.meetChance;
-}
-
-/** `size` distinct random items (default 3). */
-export function drawShelf(rng = Math.random, size = MERCHANT_RULES.shelfSize) {
+/**
+ * `size` distinct random goods (default 3), plus — in the 4th slot — one
+ * random relic the player does not own yet (none once all are owned).
+ */
+export function drawShelf(rng = Math.random, size = MERCHANT_RULES.shelfSize, items = {}) {
   const pool = MERCHANT_ITEMS.map(item => item.id);
   const shelf = [];
   while (shelf.length < size && pool.length) {
     const index = Math.floor(rng() * pool.length) % pool.length;
     shelf.push(pool.splice(index, 1)[0]);
   }
+  const relics = RELICS.filter(relic => !itemCount(items, relic.stashKey));
+  if (relics.length) shelf.push(pick(relics, rng).id);
   return shelf;
 }
 
 /** A fresh visit: shelf, nothing sold yet, one refresh available. */
-export function openShop(rng = Math.random) {
-  return { shelf: drawShelf(rng), sold: [], refreshesLeft: MERCHANT_RULES.maxRefreshes };
+export function openShop(rng = Math.random, items = {}) {
+  return {
+    shelf: drawShelf(rng, MERCHANT_RULES.shelfSize, items),
+    sold: [],
+    refreshesLeft: MERCHANT_RULES.maxRefreshes,
+  };
+}
+
+export function isRelic(itemId) {
+  return MERCHANT_ITEMS_BY_ID[itemId]?.kind === "relic";
+}
+
+/** Price after the 皇家 VIP 折扣卡 (relics are never discounted). */
+export function priceFor(itemId, items = {}) {
+  const item = MERCHANT_ITEMS_BY_ID[itemId];
+  if (!item) return Infinity;
+  if (item.kind === "relic" || !itemCount(items, "vipCard")) return item.price;
+  return Math.round(item.price * (1 - MERCHANT_RULES.vipDiscount));
+}
+
+/** 四葉草胸針: a natural roll's 0 faces become 1 (forced rolls untouched). */
+export function relicRoll(roll, items = {}) {
+  if (!roll || !itemCount(items, "cloverBrooch")) return roll;
+  const [a, b] = roll.dice ?? [];
+  if (a !== 0 && b !== 0) return roll;
+  return diceResult(Math.max(1, a), Math.max(1, b));
 }
 
 export function canRefresh(shop, gold) {
@@ -40,21 +65,26 @@ export function canRefresh(shop, gold) {
 }
 
 /** Pay 15 gold for a new shelf. Returns { shop, gold } (unchanged if not allowed). */
-export function refreshShop(shop, gold, rng = Math.random) {
+export function refreshShop(shop, gold, rng = Math.random, items = {}) {
   if (!canRefresh(shop, gold)) return { shop, gold };
   return {
-    shop: { shelf: drawShelf(rng), sold: [], refreshesLeft: shop.refreshesLeft - 1 },
+    shop: {
+      shelf: drawShelf(rng, MERCHANT_RULES.shelfSize, items),
+      sold: [],
+      refreshesLeft: shop.refreshesLeft - 1,
+    },
     gold: gold - MERCHANT_RULES.refreshCost,
   };
 }
 
-export function canBuy(shop, itemId, gold) {
+export function canBuy(shop, itemId, gold, items = {}) {
   const item = MERCHANT_ITEMS_BY_ID[itemId];
   return Boolean(
     item &&
       shop.shelf.includes(itemId) &&
       (item.repeatable || !shop.sold.includes(itemId)) &&
-      gold >= item.price
+      !(item.kind === "relic" && itemCount(items, item.stashKey)) &&
+      gold >= priceFor(itemId, items)
   );
 }
 
@@ -62,11 +92,11 @@ export function canBuy(shop, itemId, gold) {
  * Pay and mark sold. Returns { shop, gold, item } or null when not allowed.
  * Repeatable goods (【黑市灌鉛魔骰】) stay on the shelf so they can stack.
  */
-export function buyItem(shop, itemId, gold) {
-  if (!canBuy(shop, itemId, gold)) return null;
+export function buyItem(shop, itemId, gold, items = {}) {
+  if (!canBuy(shop, itemId, gold, items)) return null;
   const item = MERCHANT_ITEMS_BY_ID[itemId];
   const sold = item.repeatable ? shop.sold : [...shop.sold, itemId];
-  return { shop: { ...shop, sold }, gold: gold - item.price, item };
+  return { shop: { ...shop, sold }, gold: gold - priceFor(itemId, items), item };
 }
 
 /** Held-item counts helpers (player.items). */

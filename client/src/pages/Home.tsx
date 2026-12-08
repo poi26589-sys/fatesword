@@ -10,7 +10,10 @@ import {
   DoorOpen,
   Flame,
   Gift,
+  Glasses,
   Heart,
+  Candy,
+  Spade,
   Mail,
   Map,
   Moon,
@@ -31,7 +34,7 @@ import {
   LIFT_LABEL,
   diceResult,
   ensureStarterRoll,
-  rollDice,
+  rollDice as rawRollDice,
 } from "../systems/diceEngine.js";
 import {
   createCombat,
@@ -53,7 +56,14 @@ import {
   portraitFor,
 } from "../components/game/GameUI";
 import ShrineFlow from "../components/game/ShrineFlow";
-import { MONSTER_SHEET, monsterSprite, monsterTile } from "../components/game/assets";
+import {
+  HERO_BATTLE_SHEET,
+  MONSTER_SHEET,
+  heroSprite,
+  isMirroredEnemy,
+  monsterSprite,
+  monsterTile,
+} from "../components/game/assets";
 import { enemyTaunt } from "../data/enemyTaunts.js";
 import { SkillArt } from "../components/game/SkillArt";
 import SkillVfx, { SupportAura } from "../components/game/SkillVfx";
@@ -71,6 +81,7 @@ import {
   GODDESS_LINE,
   GROWTH_FLOOR,
   formatStack,
+  chapterLevelCap,
   goddessNap,
   faceFromRoll,
   learnInto,
@@ -78,12 +89,12 @@ import {
 } from "../systems/skillStacking.js";
 import {
   addItem,
+  relicRoll,
   blindBoxSkill,
   buyItem,
   daifukuGossip,
   itemCount,
   loadedDieRoll,
-  meetsMerchant,
   openShop,
   refreshShop,
   useItem as consumeItem,
@@ -94,7 +105,7 @@ import {
   MERCHANT_RULES,
   STASH_BADGES,
 } from "../data/merchantItems.js";
-import MerchantShop, { MerchantPrompt } from "../components/game/MerchantShop";
+import MerchantShop from "../components/game/MerchantShop";
 import {
   MAX_PITY_LAYERS,
   readPity,
@@ -127,19 +138,57 @@ import {
 import { MangaMark, markFor } from "../components/game/ComicArt";
 import TypeText from "../components/game/TypeText";
 import { defeatRoast } from "../data/defeatRoasts.js";
+import RouteMap from "../components/game/RouteMap";
+import {
+  NODE_KINDS,
+  chapterInfo,
+  chapterSteps,
+  isChapterBoss,
+  isFinalNode,
+  moveTo,
+  nextChapterRoute,
+  overallProgress,
+  ROUTE_NODES_BY_ID,
+  routeNode,
+  routeStep,
+  startRoute,
+  type RouteState,
+} from "../systems/routeMap.js";
+import {
+  ACHIEVEMENTS,
+  ACHIEVEMENTS_BY_ID,
+  readAchievements,
+  rollAchievements,
+  unlockAchievements,
+} from "../systems/achievements.js";
 import "../singleScreen.css";
 import "../selection.css";
 import "../components/game/fx.css";
 import "../components/game/skillDock.css";
 import "../components/game/merchant.css";
 import "../desktopType.css";
+import "../adventure.css";
 
-const EVENT_ICONS = { book: BookOpen, bag: Gift, mail: Mail, dice: Dice5 };
+const EVENT_ICONS = {
+  book: BookOpen,
+  bag: Gift,
+  mail: Mail,
+  dice: Dice5,
+  crown: Crown,
+  glasses: Glasses,
+  cards: Spade,
+  jelly: Candy,
+};
 const DEV_EVENT_LABELS: Record<string, string> = {
   diary: "日記",
   goblins: "伴手禮",
   pigeon: "信鴿",
   vending: "販賣機",
+  kingWatch: "國王委託",
+  sunglasses: "墨鏡",
+  cardsharp: "老千",
+  slimeCombo: "C(5,3)",
+  pigeonExpress: "飛鴿快遞",
 };
 /** The 開發者測試 button is hidden for players: add ?debug=1 or tap the title 5×. */
 export const DEBUG_TAPS = 5;
@@ -194,17 +243,14 @@ const CLASS_EXTRA: Record<
     stats: "劇毒 · 閃避反擊",
   },
 };
-const NODES = [
-  { name: "王宮", type: "start", subtitle: "委託的開始" },
-  { name: "迷霧森林", type: "battle", subtitle: "哥布林攔路打劫" },
-  { name: "古老祭壇", type: "shrine", subtitle: "第一場荒謬試煉" },
-  { name: "骸骨小徑", type: "battle", subtitle: "不死系加班中" },
-  { name: "奇怪旅人", type: "event", subtitle: "一份不太正經的機遇" },
-  { name: "月影祭壇", type: "shrine", subtitle: "命運再一次眨眼" },
-  { name: "惡魔前哨", type: "battle", subtitle: "魔王城員工宿舍" },
-  { name: "城門守衛", type: "elite", subtitle: "守門精英：不准打擾蜜月" },
-  { name: "魔王城", type: "boss", subtitle: "拯救，還是打擾？" },
-];
+/** Gold from a won fight, by node kind. */
+const BATTLE_GOLD: Record<string, number> = { battle: 30, elite: 60, boss: 80 };
+/** 營火休整站: heal share of max HP. */
+const CAMP_HEAL = 0.35;
+/** Gold given instead when a stack would pass the chapter level cap. */
+const CAP_REFUND_GOLD = 10;
+/** Post-battle mending: a scratch after normal fights, more after elites / bosses. */
+const BATTLE_HEAL: Record<string, number> = { battle: 6, elite: 15, boss: 15 };
 const FUSION_PAIRS = [
   ["slash", "fireball"],
   ["slash", "smite"],
@@ -266,7 +312,7 @@ export default function Home() {
   const [muted, setMuted] = useState(isMuted);
   const [forced, setForced] = useState<0 | 6 | 12 | null>(null);
   const [player, setPlayer] = useState<any>(null);
-  const [node, setNode] = useState(0);
+  const [route, setRoute] = useState<RouteState>(() => startRoute());
   const [completed, setCompleted] = useState(true);
   const [combat, setCombat] = useState<any>(null);
   const [gold, setGold] = useState(0);
@@ -302,7 +348,6 @@ export default function Home() {
     null
   );
   // 【黑市哥布林・阿財】: roadside prompt, the open shop and its sub-steps.
-  const [merchantPrompt, setMerchantPrompt] = useState(false);
   const [shop, setShop] = useState<Shop | null>(null);
   const [merchantNote, setMerchantNote] = useState("");
   const [merchantPicking, setMerchantPicking] = useState(false);
@@ -313,6 +358,13 @@ export default function Home() {
   const [skillDetail, setSkillDetail] = useState<any>(null);
   const [resetConfirm, setResetConfirm] = useState(false);
   const [toast, setToast] = useState("");
+  // 營火休整站 choice, chapter-clear banner, the medal wall and its toasts.
+  const [camp, setCamp] = useState(false);
+  const [chapterClear, setChapterClear] = useState<number | null>(null);
+  const [medals, setMedals] = useState(false);
+  const [medalToast, setMedalToast] = useState<string[]>([]);
+  // Enemy turn: the foes pounce and the hero takes red damage numbers.
+  const [enemyStrike, setEnemyStrike] = useState<{ amount: number; key: number } | null>(null);
   const [savedRun, setSavedRun] = useState<SaveData | null>(() => readSave());
   const [pity, setPity] = useState(() => readPity());
   // Real trial runs also change the counts; re-read whenever the panel opens.
@@ -321,6 +373,9 @@ export default function Home() {
   }, [dev]);
   const actionRef = useRef<(id: string) => void>(() => {});
   const playerRef = useRef<any>(null);
+  /** Every natural roll passes the 🍀 四葉草胸針 (forced dev rolls stay exact). */
+  const rollDice = (value?: Parameters<typeof rawRollDice>[0]) =>
+    value != null ? rawRollDice(value) : relicRoll(rawRollDice(value), playerRef.current?.items ?? {});
   playerRef.current = player;
   const modalOpen = !!(
     init ||
@@ -328,13 +383,15 @@ export default function Home() {
     reward ||
     rules ||
     eventOpen ||
-    merchantPrompt ||
     shop ||
     ending ||
     (prologue && mode === "selection") ||
     fusionBook ||
     skillDetail ||
-    resetConfirm
+    resetConfirm ||
+    camp ||
+    chapterClear != null ||
+    medals
   );
   const spotlightClass = hoveredClass ?? quipClass;
   const heroRollTone =
@@ -349,14 +406,24 @@ export default function Home() {
     CLASSES.find((c: any) => c.id === (player?.classId || selected)) ||
     CLASSES[0];
   const fusions = player ? getAvailableFusions(player) : [];
-  const active = NODES[node];
+  const here = routeNode(route);
+  const chapter = chapterInfo(route.chapter);
+  // Standing at a chapter entrance reads like the old 王宮 start node.
+  const active = here ?? {
+    type: "start" as const,
+    name: route.chapter === 1 ? "王宮・出發" : chapter.title,
+    subtitle: route.chapter === 1 ? "委託的開始" : chapter.tagline,
+  };
+  const isFinal = isFinalNode(here);
+  const levelCap = chapterLevelCap(route.chapter);
+  const step = routeStep(route);
 
   useEffect(() => {
     if (mode !== "adventure" || !player) return;
     // Auto-save on every change; a dead or finished run clears itself.
     const kept = writeSave({
       player,
-      node,
+      route,
       completed,
       combat,
       gold,
@@ -364,7 +431,27 @@ export default function Home() {
       pity: readPity(),
     });
     setSavedRun(kept ? readSave() : null);
-  }, [player, node, completed, combat, gold, eventId, mode]);
+  }, [player, route, completed, combat, gold, eventId, mode]);
+  /** Unlock medals (permanent) and pop the gold toast for the new ones. */
+  function award(ids: readonly string[]) {
+    const fresh = unlockAchievements(ids);
+    if (!fresh.length) return;
+    setMedalToast(t => [...t, ...fresh]);
+    playSfx("win");
+  }
+  useEffect(() => {
+    if (!medalToast.length) return;
+    const t = setTimeout(() => setMedalToast(list => list.slice(1)), 3600);
+    return () => clearTimeout(t);
+  }, [medalToast]);
+  // 【完美（？）結局】 when the true ending plays.
+  useEffect(() => {
+    if (ending) award(["trueEnding"]);
+  }, [ending]);
+  // 【跨職融合宗師】: three or more fusions unlocked at the same time.
+  useEffect(() => {
+    if (fusions.length >= 3) award(["fusionMaster"]);
+  }, [fusions.length]);
   // The 魔王城 true ending closes the run for good.
   useEffect(() => {
     if (!ending) return;
@@ -430,6 +517,7 @@ export default function Home() {
       rollDice(forced)
     );
     setInit({ ...init, roll: r });
+    if (forced == null && !r.lifted) setTimeout(() => award(rollAchievements(r)), 900);
     if (r.lifted)
       setTimeout(() => {
         emitComicImpact(`✨ ${LIFT_LABEL}!!`);
@@ -452,7 +540,7 @@ export default function Home() {
       const p = createPlayer(selected, skills);
       setPlayer(p);
       setCombat(null);
-      setNode(0);
+      setRoute(startRoute());
       setCompleted(true);
       setGold(0);
       setInit(null);
@@ -470,20 +558,23 @@ export default function Home() {
     setPrologue(false);
     setPlayer(s.player);
     setSelected(s.player.classId);
-    setNode(s.node);
+    setRoute(s.route);
     setCompleted(s.completed);
     setCombat(s.combat);
     setGold(s.gold);
     setMode("adventure");
     setEventId(s.eventId ?? null);
-    if (!s.completed && NODES[s.node].type === "shrine") {
+    const at = routeNode(s.route);
+    if (!s.completed && at?.type === "shrine") {
       setShrineTarget(null);
       setShrine(s.player.classId);
     }
-    if (!s.completed && NODES[s.node].type === "event")
+    if (!s.completed && at?.type === "event")
       openRoadEvent(
         s.eventId && ROAD_EVENTS_BY_ID[s.eventId] ? s.eventId : drawRoadEvent().id
       );
+    if (!s.completed && at?.type === "camp") setCamp(true);
+    if (!s.completed && at?.type === "merchant") setTimeout(openMerchant, 250);
   }
   function openRoadEvent(id: string) {
     setEventId(id);
@@ -496,6 +587,7 @@ export default function Home() {
     let leadDieUsed = false;
     const leadDie = itemCount(player.items, "loadedDie") > 0;
     const outcome = applyRoadEventChoice(player, eventId, choiceId, {
+      gold,
       roll: () => {
         if (leadDie && !leadDieUsed) {
           leadDieUsed = true;
@@ -521,6 +613,8 @@ export default function Home() {
       setToast(`🛡️ ${FLOOR_LINE}`);
     }
     setPlayer(outcome.player);
+    if (outcome.goldDelta) setGold(g => Math.max(0, g + outcome.goldDelta!));
+    if (outcome.achievements?.length) setTimeout(() => award(outcome.achievements!), 400);
     setEventOutcome(outcome);
     // The node is done as soon as a choice lands, so a reload can't re-pick.
     setCompleted(true);
@@ -538,30 +632,28 @@ export default function Home() {
   function closeRoadEvent() {
     setEventOpen(false);
     setEventOutcome(null);
-    // The 「奇怪旅人」 node always has the merchant waiting after its event.
-    if (eventOpen && NODES[node]?.name === "奇怪旅人") setTimeout(openMerchant, 250);
   }
 
   // ---------------- 【黑市哥布林・阿財】 ----------------
   function openMerchant() {
-    setMerchantPrompt(false);
     setMerchantNote("");
     setMerchantPicking(false);
     setMerchantPending(null);
-    setShop(openShop());
+    setShop(openShop(Math.random, playerRef.current?.items ?? {}));
     playSfx("gold");
   }
   function leaveMerchant() {
     // Once you walk away the goblin vanishes with his backpack.
     setShop(null);
-    setMerchantPrompt(false);
     setMerchantPicking(false);
     setMerchantPending(null);
     setToast(MERCHANT.byeLine);
+    // A 🛒 奇怪旅人 map node is done once you walk away from the stall.
+    if (here?.type === "merchant") setCompleted(true);
   }
   function refreshMerchant() {
     if (!shop) return;
-    const next = refreshShop(shop, gold);
+    const next = refreshShop(shop, gold, Math.random, player?.items ?? {});
     if (next.shop === shop) return;
     setShop(next.shop);
     setGold(next.gold);
@@ -575,17 +667,21 @@ export default function Home() {
       let items = p.items || {};
       do items = consumeItem(items, key);
       while (all && itemCount(items, key) > 0);
-      return { ...p, items };
+      if (key !== "bloodDie") return { ...p, items };
+      // 【條件機率大師】: two or more loaded dice in one run.
+      const bloodDice = (Number(p.runStats?.bloodDice) || 0) + 1;
+      if (bloodDice >= 2) setTimeout(() => award(["conditional"]), 600);
+      return { ...p, items, runStats: { ...(p.runStats ?? {}), bloodDice } };
     });
   }
   function buyMerchant(id: string) {
     if (!shop) return;
     // The copy scroll is paid once a skill is picked.
     if (id === "copyScroll") {
-      if (buyItem(shop, id, gold)) setMerchantPicking(true);
+      if (buyItem(shop, id, gold, player?.items ?? {})) setMerchantPicking(true);
       return;
     }
-    const sale = buyItem(shop, id, gold);
+    const sale = buyItem(shop, id, gold, player?.items ?? {});
     if (!sale) return;
     setShop(sale.shop);
     setGold(sale.gold);
@@ -599,6 +695,14 @@ export default function Home() {
         items: addItem(playerRef.current.items, key),
       };
       setMerchantNote(`【${item.name}】收進背包了。噓～用的時候自然會生效。`);
+      return;
+    }
+    if (item.kind === "relic" && item.stashKey) {
+      const key = item.stashKey;
+      setPlayer((p: any) => ({ ...p, items: addItem(p.items, key) }));
+      playerRef.current = { ...playerRef.current, items: addItem(playerRef.current.items, key) };
+      setMerchantNote(`${item.icon}【${item.name}】永久生效！阿財：「這可是傳家寶，別說是我賣的。」`);
+      emitComicImpact(`${item.icon} 永久改運遺物!!`);
       return;
     }
     if (id === "daifuku") {
@@ -630,7 +734,7 @@ export default function Home() {
   }
   function pickCopyScroll(index: number) {
     if (!shop) return;
-    const sale = buyItem(shop, "copyScroll", gold);
+    const sale = buyItem(shop, "copyScroll", gold, player?.items ?? {});
     const target = playerRef.current.skills[index];
     if (!sale || !target) return;
     setShop(sale.shop);
@@ -649,25 +753,77 @@ export default function Home() {
     learn({ ...merchantPending, replaceIndex: index });
     setMerchantPending(null);
   }
-  function advance() {
-    if (!completed || node >= 8 || player.hp <= 0) return;
+  /** Walk to a node on the chapter map and start what waits there. */
+  function goTo(id: string) {
+    if (!completed || player.hp <= 0 || combat?.phase === "player") return;
+    const nextRoute = moveTo(route, id);
+    if (nextRoute === route) return;
+    const target = ROUTE_NODES_BY_ID[id];
     play();
-    const next = node + 1;
-    setNode(next);
+    setRoute(nextRoute);
     setCompleted(false);
     setCombat(null);
-    const type = NODES[next].type;
-    if (["battle", "elite", "boss"].includes(type)) {
-      const c = createCombat(player, next);
+    if (target.type === "battle" && player.escort) {
+      // 抗閃光墨鏡: the sunglasses gang waves you through one minor fight.
+      const toll = BATTLE_GOLD.battle;
+      setPlayer((p: any) => ({ ...p, escort: false }));
+      setGold(g => g + toll);
+      setCompleted(true);
+      setToast(`🕶️ 戴墨鏡的魔物們護送你通過【${target.name}】！免戰通行，照領 ${toll} 金幣。`);
+      emitComicImpact("🕶️ 墨鏡護送!!");
+      return;
+    }
+    if (["battle", "elite", "boss"].includes(target.type)) {
+      const c = createCombat(player, target.encounter ?? "goblin", {
+        chapter: target.chapter,
+        label: `第 ${target.layer} 步・${target.name}`,
+      });
       setCombat(c);
       setPlayer(c.player);
       setTarget(c.enemies[0]?.id);
-    } else if (type === "shrine") {
+    } else if (target.type === "shrine") {
       setShrineTarget(null);
       setShrine(player.classId);
+    } else if (target.type === "camp") {
+      setCamp(true);
+    } else if (target.type === "merchant") {
+      setTimeout(openMerchant, 200);
     } else {
       openRoadEvent(drawRoadEvent().id);
     }
+  }
+  /** After a won fight's loot: back to the map, or the chapter-clear banner. */
+  function leaveBattle() {
+    if (isChapterBoss(here) && !isFinal) {
+      setToast("");
+      setChapterClear(route.chapter);
+      if (route.chapter === 1) award(["chapterOne"]);
+      return;
+    }
+    setCombat(null);
+  }
+  function enterNextChapter() {
+    setChapterClear(null);
+    setCombat(null);
+    setRoute(nextChapterRoute(route));
+    setCompleted(true);
+    setToast(`踏入【${chapterInfo(route.chapter + 1).title}】！等級、血量、金幣與道具全數繼承。`);
+  }
+  /** 營火休整站: heal, or sharpen one skill (Lv+1). */
+  function campRest() {
+    const healed = Math.min(player.maxHp - player.hp, Math.round(player.maxHp * CAMP_HEAL));
+    setPlayer((p: any) => ({ ...p, hp: Math.min(p.maxHp, p.hp + healed) }));
+    setCamp(false);
+    setCompleted(true);
+    setToast(healed > 0 ? `🔥 烤棉花糖時間：回復 ${healed} HP。` : "🔥 HP 已滿，你只是單純烤了棉花糖。");
+  }
+  function campTrain(id: string) {
+    const old = player.skills.find((s: any) => s.id === id);
+    if (!old) return;
+    play("dice");
+    learn(makeSkill(id, rollDice(forced), old.permanentMultiplier || 1));
+    setCamp(false);
+    setCompleted(true);
   }
   function act(id: string) {
     if (!combat || combat.phase !== "player" || busy || modalOpen) return;
@@ -710,13 +866,21 @@ export default function Home() {
       setVfx(v => (v?.key === key ? null : v));
       setAura(a => (a?.key === key ? null : a));
     }, hitAt + 1100);
+    const hpBefore = combat.player.hp;
     setTimeout(() => {
       setCombat(next);
       setPlayer(next.player);
       setImpact(false);
       setBusy(false);
+      // Enemy turn: the foes pounce from the left and the hero takes the hit.
+      const taken = hpBefore - next.player.hp;
+      if (next.phase !== "won" && taken > 0) {
+        const strikeKey = Date.now();
+        setEnemyStrike({ amount: taken, key: strikeKey });
+        setTimeout(() => setEnemyStrike(s => (s?.key === strikeKey ? null : s)), 900);
+      }
       if (next.phase === "won") play("win");
-      if (next.phase === "won" && node === 8) setTimeout(() => setEnding(true), 900);
+      if (next.phase === "won" && isFinal) setTimeout(() => setEnding(true), 900);
       (next.comicEvents || []).forEach((text: string) => emitComicImpact(text));
     }, done);
   }
@@ -729,7 +893,9 @@ export default function Home() {
   function rollReward(id: string) {
     setRewardId(id);
     setDiceBusy(true);
-    setRewardRoll(rollDice(forced));
+    const r = rollDice(forced);
+    setRewardRoll(r);
+    if (forced == null) setTimeout(() => award(rollAchievements(r)), 900);
     play("dice");
     setTimeout(() => setDiceBusy(false), 850);
   }
@@ -745,12 +911,18 @@ export default function Home() {
       (skill.replaceIndex == null ||
         current.skills[skill.replaceIndex]?.id === skill.id);
     const pill = itemCount(current?.items, "sleepPill") > 0;
-    const nap =
-      forceNap ?? (stacking || pill ? goddessNap(Math.random, { forced: pill }) : null);
-    const { skills, result } = learnInto(current.skills, skill, nap);
+    // 女神睡著 is a once-per-chapter treat (the 安眠藥 still forces it).
+    const napReady = current?.napChapter !== route.chapter;
+    const owned = current?.skills?.find((s: any) => s.id === skill.id);
+    const capped = stacking && (Number(owned?.level) || 1) >= levelCap;
+    const nap = capped
+      ? null
+      : forceNap ?? (pill ? goddessNap(Math.random, { forced: true }) : stacking && napReady ? goddessNap(Math.random) : null);
+    const { skills, result } = learnInto(current.skills, skill, nap, { cap: levelCap });
     const next = {
       ...current,
       skills,
+      ...(nap && result ? { napChapter: route.chapter } : {}),
       items: nap && pill ? consumeItem(current.items, "sleepPill") : current.items,
       pendingSkills: (current.pendingSkills || []).filter(
         (gift: any) => gift.id !== skill.id
@@ -758,7 +930,12 @@ export default function Home() {
     };
     playerRef.current = next;
     setPlayer(next);
-    if (nap && result) {
+    if (result?.capped) {
+      setGold(g => g + CAP_REFUND_GOLD);
+      setToast(
+        `📏 【${SKILLS[skill.id]?.name}】已達本章上限 Lv.${levelCap}，改換成 ${CAP_REFUND_GOLD} 金幣。`
+      );
+    } else if (nap && result) {
       // ComicImpact plays the gold chord for 女神睡著 lines.
       setTimeout(() => emitComicImpact(`💤 ${GODDESS_LINE(nap)}`), 120);
       setToast(
@@ -778,15 +955,14 @@ export default function Home() {
     return result;
   }
   function finishReward() {
-    setPlayer((p: any) => ({ ...p, hp: Math.min(p.maxHp, p.hp + 15) }));
-    setGold(g => g + (node === 7 ? 60 : 30));
+    const mend = BATTLE_HEAL[active.type] ?? BATTLE_HEAL.battle;
+    setPlayer((p: any) => ({ ...p, hp: Math.min(p.maxHp, p.hp + mend) }));
+    setGold(g => g + (BATTLE_GOLD[active.type] ?? 30));
     setReward(false);
     setPendingSkill(null);
     setCompleted(true);
-    setToast("戰利品已收下，恢復 15 HP。");
-    // 35% after a normal / elite win (never after the boss).
-    if (["battle", "elite"].includes(NODES[node]?.type) && meetsMerchant())
-      setTimeout(() => setMerchantPrompt(true), 350);
+    // v0.5: no random roadside merchant — shopping happens on 🛒 map nodes.
+    setToast(`戰利品已收下，恢復 ${mend} HP。`);
   }
   function takeReward() {
     const old = player.skills.find((s: any) => s.id === rewardId);
@@ -846,13 +1022,15 @@ export default function Home() {
       );
       setPlayer(p);
     }
-    const eventNode = NODES.findIndex(n => n.type === "event");
+    const eventNode = Object.values(ROUTE_NODES_BY_ID).find(
+      n => n.chapter === route.chapter && n.type === "event"
+    )!;
     setMode("adventure");
     setPrologue(false);
     setCombat(null);
     setShrine(null);
     setReward(false);
-    setNode(eventNode);
+    setRoute({ chapter: eventNode.chapter, at: eventNode.id, visited: [eventNode.id] });
     setCompleted(false);
     setDev(false);
     openRoadEvent(id ?? drawRoadEvent().id);
@@ -901,31 +1079,34 @@ export default function Home() {
     };
     setPlayer(next);
     setMode("adventure");
-    setCombat(createCombat(next, 1));
-    setNode(1);
+    setCombat(createCombat(next, "goblin", { chapter: 1, label: `第 1 步・${ROUTE_NODES_BY_ID["c1-1-1"].name}` }));
+    setRoute({ chapter: 1, at: "c1-1-1", visited: ["c1-1-1"] });
     setCompleted(false);
     setDev(false);
   }
-  /** Dev: jump straight into a battle node (e.g. 6 小惡魔, 7 精英, 8 魔王城). */
-  function devBattle(at: number) {
+  /** Dev: jump straight into a route battle node (e.g. "c3-4-1" 魔王城). */
+  function devBattle(id: string) {
+    const target = ROUTE_NODES_BY_ID[id];
     const base = playerRef.current ?? createPlayer(selected || "swordsman");
-    const c = createCombat(base, at);
+    const c = createCombat(base, target.encounter ?? "goblin", {
+      chapter: target.chapter,
+      label: `第 ${target.layer} 步・${target.name}`,
+    });
     setPlayer(c.player);
     setCombat(c);
     setMode("adventure");
-    setNode(at);
+    setRoute({ chapter: target.chapter, at: id, visited: [id] });
     setCompleted(false);
     setShrine(null);
     setReward(false);
     setShop(null);
-    setMerchantPrompt(false);
     setEventOpen(false);
     setDev(false);
   }
   /** Dev: jump to 魔王城 with the boss already beaten and play the ending. */
   function devEnding() {
     const base = playerRef.current ?? createPlayer(selected || "swordsman");
-    const c = createCombat(base, 8);
+    const c = createCombat(base, "kingguard", { chapter: 3, label: "最終戰・魔王城核心大廳" });
     setPlayer(c.player);
     setCombat({
       ...c,
@@ -933,12 +1114,11 @@ export default function Home() {
       enemies: c.enemies.map((e: any) => ({ ...e, hp: 0 })),
     });
     setMode("adventure");
-    setNode(8);
+    setRoute({ chapter: 3, at: "c3-4-1", visited: ["c3-4-1"] });
     setCompleted(true);
     setShrine(null);
     setReward(false);
     setShop(null);
-    setMerchantPrompt(false);
     setEventOpen(false);
     setDev(false);
     setEnding(true);
@@ -947,9 +1127,11 @@ export default function Home() {
     setMode("selection");
     setPlayer(null);
     setCombat(null);
-    setNode(0);
+    setRoute(startRoute());
     setCompleted(true);
     setGold(0);
+    setCamp(false);
+    setChapterClear(null);
     setShrine(null);
     setReward(false);
     closeRoadEvent();
@@ -994,7 +1176,7 @@ export default function Home() {
 
         {player && mode === "adventure" && (
           <section className="player-status" aria-label="角色即時狀態">
-            {aura && <SupportAura key={aura.key} kind={aura.kind} amount={aura.amount} />}
+            {aura && !combat && <SupportAura key={aura.key} kind={aura.kind} amount={aura.amount} />}
             <img src={portraitFor(player)} alt={player.name} />
             <div className="status-name">
               <small>冒險者</small>
@@ -1043,7 +1225,9 @@ export default function Home() {
             </div>
             <div className="progress-stat">
               <Map size={16} />
-              <strong>{node + 1}/9</strong>
+              <strong>
+                第{route.chapter}章 {step}/{chapterSteps(route.chapter)}
+              </strong>
               <small>{active.name}</small>
             </div>
             <div className="gold-stat">
@@ -1071,10 +1255,17 @@ export default function Home() {
           </section>
         )}
         <nav>
-          <span className="version-tag">AMERIME · v0.3</span>
+          <span className="version-tag">AMERIME · v0.5</span>
           <button className="nav-button" onClick={() => setRules(true)}>
             <BookOpen size={16} />
             <span>冒險指南</span>
+          </button>
+          <button
+            className="nav-button medal-button"
+            onClick={() => setMedals(true)}
+            data-testid="open-medals"
+          >
+            <span>🏆 成就勳章</span>
           </button>
           {mode === "selection" && !player && (
             <button
@@ -1209,7 +1400,7 @@ export default function Home() {
                 openMerchant();
               }}
             >
-              💰 立即召喚旅行商人
+              💰 立即開啟黑市
             </button>
             <button onClick={() => setGold(g => g + 100)}>金幣 +100</button>
             <button
@@ -1229,18 +1420,20 @@ export default function Home() {
           <label>結局</label>
           <div className="dev-buttons">
             <button onClick={devEnding}>👑 直接跳轉魔王城結局測試</button>
-            <button onClick={() => devBattle(6)}>😈 雙小惡魔戰</button>
-            <button onClick={() => devBattle(7)}>🛡 城門精英戰</button>
-            <button onClick={() => devBattle(8)}>⚔ 魔王城守衛戰</button>
+            <button onClick={() => devBattle("c1-12-1")}>🐔 第一章 Boss</button>
+            <button onClick={() => devBattle("c1-8-1")}>📸 石像鬼精英</button>
+            <button onClick={() => devBattle("c3-1-1")}>😈 雙小惡魔戰</button>
+            <button onClick={() => devBattle("c3-3-1")}>🛡 城門精英戰</button>
+            <button onClick={() => devBattle("c3-4-1")}>⚔ 魔王城守衛戰</button>
             <button
               onClick={() => {
                 const base = playerRef.current ?? createPlayer(selected || "swordsman");
-                const c = createCombat(base, 3);
+                const c = createCombat(base, "skeleton");
                 const dead = { ...c.player, hp: 0 };
                 setPlayer(dead);
                 setCombat({ ...c, player: dead, phase: "lost" });
                 setMode("adventure");
-                setNode(3);
+                setRoute({ chapter: 1, at: "c1-4-3", visited: ["c1-4-3"] });
                 setCompleted(false);
                 setDev(false);
               }}
@@ -1456,47 +1649,32 @@ export default function Home() {
         </main>
       ) : (
         <main className="adventure-page" data-layout-region="game-body">
-          <section className="map-panel">
-            <div className="map-heading">
-              <span>
-                <Map size={15} />
-                冒險路線
-              </span>
-              <small>第 {node + 1} / 9 個節點</small>
-            </div>
+          <section className="map-panel chapter-strip" data-testid="chapter-strip">
             <div className="node-map">
-              {NODES.map((n, i) => {
-                const Icon =
-                  n.type === "start"
-                    ? Crown
-                    : n.type === "shrine"
-                      ? Sparkles
-                      : n.type === "event"
-                        ? BookOpen
-                        : n.type === "boss"
-                          ? Skull
-                          : n.type === "elite"
-                            ? Shield
-                            : Swords;
+              {[1, 2, 3].map(ch => {
+                const info = chapterInfo(ch);
+                const steps = chapterSteps(ch);
+                const done = ch < route.chapter ? steps : ch === route.chapter ? step : 0;
                 return (
                   <div
-                    className={`map-node ${i === node ? "current" : ""} ${i < node || (i === node && completed) ? "done" : ""}`}
-                    key={i}
+                    key={ch}
+                    className={`chapter-chip ${ch === route.chapter ? "current" : ""} ${ch < route.chapter ? "done" : ""}`}
                   >
-                    <span className="node-circle">
-                      {i < node ? <Check size={17} /> : <Icon size={18} />}
+                    <span className="chapter-chip-name">
+                      {ch < route.chapter ? <Check size={15} /> : <Map size={15} />}
+                      {info.title}
                     </span>
-                    <span>{n.name}</span>
-                    <small>
-                      {i === node
-                        ? "目前位置"
-                        : i < node
-                          ? "已完成"
-                          : String(i + 1).padStart(2, "0")}
-                    </small>
+                    <span className="chapter-pips" aria-label={`${done} / ${steps} 步`}>
+                      {Array.from({ length: steps }, (_, i) => (
+                        <i key={i} className={i < done ? "on" : i === done && ch === route.chapter ? "next" : ""} />
+                      ))}
+                    </span>
                   </div>
                 );
               })}
+              <small className="chapter-total">
+                總進度 {overallProgress(route).done}/{overallProgress(route).total}
+              </small>
             </div>
           </section>
           <div
@@ -1505,7 +1683,7 @@ export default function Home() {
           >
             {shrine ? (
               <ShrineFlow
-                key={`${shrine}-${node}-${shrineVisit}`}
+                key={`${shrine}-${route.at}-${shrineVisit}`}
                 classId={shrine}
                 initialTarget={shrineTarget}
                 player={player}
@@ -1515,6 +1693,7 @@ export default function Home() {
                 onLearn={learn}
                 onFinish={finishShrine}
                 onUseItem={useHeldItem}
+                onNaturalRoll={(r: any) => setTimeout(() => award(rollAchievements(r)), 900)}
               />
             ) : (
               <section
@@ -1525,12 +1704,14 @@ export default function Home() {
                 <div className="arena-title">
                   <span className="eyebrow">
                     {active.type === "boss"
-                      ? "THE FINAL INTERRUPTION"
+                      ? isFinal
+                        ? "THE FINAL INTERRUPTION"
+                        : `CHAPTER ${route.chapter} BOSS`
                       : active.type === "elite"
                         ? "ELITE ENCOUNTER"
                         : combat
                           ? "BATTLE ENCOUNTER"
-                          : "ADVENTURE"}
+                          : `CHAPTER ${route.chapter} · STEP ${step}`}
                   </span>
                   <h2>{active.name}</h2>
                   <p>{active.subtitle}</p>
@@ -1544,9 +1725,10 @@ export default function Home() {
                 />
                 {combat ? (
                   <>
-                    <div className="enemy-line">
+                    <div className="battle-field" data-testid="battle-field">
+                    <div className={`enemy-line ${combat.enemies.length > 1 ? "is-multi" : ""}`}>
                       {combat.enemies.map((e: any, ei: number) => {
-                        const rank = e.id === "kingguard" || e.id === "kingnapper" ? "boss" : e.id === "elite" ? "elite" : "";
+                        const rank = e.rank ?? (e.id === "kingguard" || e.id === "kingnapper" ? "boss" : e.id === "elite" ? "elite" : "");
                         const sprite = monsterSprite(monsterTile(e));
                         const tauntSide = combat.enemies.length > 1 && ei === 0 ? "left" : "right";
                         return (
@@ -1555,7 +1737,7 @@ export default function Home() {
                           onClick={() => setTarget(e.id)}
                           disabled={e.hp <= 0 || busy}
                           data-enemy-id={e.id}
-                          className={`enemy-card ${rank ? `is-${rank}` : ""} ${target === e.id ? "targeted" : ""} ${e.hp <= 0 ? "dead" : ""} ${hitIds.includes(e.id) ? "fx-hit" : ""} ${frosted.includes(e.id) ? "fx-frost" : ""}`}
+                          className={`enemy-card ${rank ? `is-${rank}` : ""} ${target === e.id ? "targeted" : ""} ${e.hp <= 0 ? "dead" : ""} ${hitIds.includes(e.id) ? "fx-hit" : ""} ${frosted.includes(e.id) ? "fx-frost" : ""} ${enemyStrike && e.hp > 0 ? "fx-pounce" : ""}`}
                         >
                           <span className="enemy-type">
                             {e.type === "undead"
@@ -1565,10 +1747,24 @@ export default function Home() {
                                 : "魔物"}
                           </span>
                           {rank === "boss" && (
-                            <span className="enemy-rank-badge boss">👑 FINAL GUARD · 護主狂魔</span>
+                            <span className="enemy-rank-badge boss">
+                              {e.id === "kingguard"
+                                ? "👑 FINAL GUARD · 護主狂魔"
+                                : e.id === "chickenboss"
+                                  ? "👑 BOSS · 蜜月保全總隊長"
+                                  : "👑 CHAPTER BOSS"}
+                            </span>
                           )}
                           {rank === "elite" && (
-                            <span className="enemy-rank-badge elite">🛡 ELITE · 城門重裝騎士</span>
+                            <span className="enemy-rank-badge elite">
+                              {e.id === "elite"
+                                ? "🛡 ELITE · 城門重裝騎士"
+                                : e.id === "gargoyle"
+                                  ? "📸 ELITE · 蜜月狗仔"
+                                  : e.id === "wraithlord"
+                                    ? "👻 ELITE · 抗議團長"
+                                    : "🛡 ELITE"}
+                            </span>
                           )}
                           {e.hp > 0 && (
                             <span className={`enemy-taunt side-${tauntSide}`} role="note" data-testid="enemy-taunt">
@@ -1577,7 +1773,7 @@ export default function Home() {
                           )}
                           <div className="enemy-portrait">
                             <span
-                              className={`enemy-art ${e.id === "imp-b" ? "is-mirrored" : ""}`}
+                              className={`enemy-art ${isMirroredEnemy(e.id) ? "is-mirrored" : ""}`}
                               data-monster-tile={monsterTile(e)}
                               style={{
                                 backgroundImage: `url(${MONSTER_SHEET})`,
@@ -1627,28 +1823,89 @@ export default function Home() {
                               ))}
                           </div>
                           <span className="enemy-intent">
-                            <Sword size={12} /> 下次攻擊 {e.attack}
+                            <Sword size={12} /> 下次攻擊{" "}
+                            {Math.round(e.attack * (1 + (Number(e.attackBonus) || 0)) + (Number(e.flatAttackBonus) || 0))}
+                            {e.rageTurns > 0 && " 🔥"}
                           </span>
                         </button>
                         );
                       })}
+                    </div>
+                    <div className="versus" aria-hidden="true">
+                      <b>VS</b>
+                      <small>回合 {combat.turn}</small>
+                    </div>
+                    <div
+                      className={`hero-card hero-${player.classId} ${vfx && !vfx.support ? "fx-lunge" : ""} ${enemyStrike ? "fx-struck" : ""} ${player.evil ? "is-evil" : ""} ${player.hp <= 0 ? "dead" : ""}`}
+                      data-hero-card
+                      data-testid="hero-card"
+                    >
+                      {aura && <SupportAura key={aura.key} kind={aura.kind} amount={aura.amount} />}
+                      {enemyStrike && (
+                        <b className="hero-damage" key={enemyStrike.key}>
+                          -{enemyStrike.amount}
+                        </b>
+                      )}
+                      <div className="hero-portrait">
+                        <span
+                          className="hero-art"
+                          data-hero-tile={heroSprite(player.classId).tile}
+                          style={{
+                            backgroundImage: `url(${HERO_BATTLE_SHEET})`,
+                            backgroundSize: heroSprite(player.classId).size,
+                            backgroundPosition: heroSprite(player.classId).position,
+                          }}
+                          role="img"
+                          aria-label={`${player.name}的戰鬥立繪`}
+                        />
+                      </div>
+                      <h3>
+                        {player.name}
+                        {player.evil && <em>（暗黑覺醒）</em>}
+                      </h3>
+                      <div className="hero-health">
+                        <i style={{ width: `${(Math.max(0, player.hp) / player.maxHp) * 100}%` }} />
+                      </div>
+                      <span className="hero-hp">
+                        {Math.max(0, player.hp)} / {player.maxHp} HP
+                        {player.shield > 0 && <em className="hero-shield"> 🛡 {player.shield}</em>}
+                      </span>
+                      <div className="status-pills">
+                        {Object.entries(player.statuses || {})
+                          .filter(([, v]: any) => v && ((typeof v === "number" && v > 0) || typeof v === "object"))
+                          .map(([k]: any) => (
+                            <span key={k}>
+                              {({
+                                burn: "燃燒",
+                                poison: "劇毒",
+                                guard: "鐵壁",
+                                invulnerable: "無敵",
+                                clumsy: "手忙腳亂",
+                                meteorCharge: "蓄力中",
+                              } as Record<string, string>)[k] ?? k}
+                            </span>
+                          ))}
+                      </div>
+                    </div>
                     </div>
                     {combat.phase === "won" ? (
                       <div className="arena-outcome">
                         <Trophy size={25} />
                         <div>
                           <h3>
-                            {node === 8
+                            {isFinal
                               ? "魔王倒下了。國王：「你們先出去一下。」"
-                              : "戰鬥勝利"}
+                              : isChapterBoss(here)
+                                ? `🎉 ${chapter.short}的關底 Boss 倒下了！`
+                                : "戰鬥勝利"}
                           </h3>
                           <p>
-                            {node === 8
+                            {isFinal
                               ? "公主收到父王的平安信，和一份全新的王位繼承權切結書。"
-                              : "拾取戰利品，獲得或升級一招技能並恢復 15 HP。"}
+                              : `拾取戰利品，獲得或升級一招技能並恢復 ${BATTLE_HEAL[active.type] ?? BATTLE_HEAL.battle} HP。`}
                           </p>
                         </div>
-                        {node === 8 ? (
+                        {isFinal ? (
                           <span className="arena-outcome-actions">
                             <button
                               className="secondary-button"
@@ -1671,8 +1928,8 @@ export default function Home() {
                             收下戰利品 <ArrowRight size={16} />
                           </button>
                         ) : (
-                          <button className="primary-button" onClick={advance}>
-                            繼續前進 <ArrowRight size={16} />
+                          <button className="primary-button" onClick={leaveBattle}>
+                            {isChapterBoss(here) ? "🎉 章節結算" : "回到地圖"} <ArrowRight size={16} />
                           </button>
                         )}
                       </div>
@@ -1682,7 +1939,7 @@ export default function Home() {
                         <div className="defeat-copy">
                           <h3>你倒下了，但蜜月還在繼續。</h3>
                           {(() => {
-                            const roast = defeatRoast(node, combat.turn);
+                            const roast = defeatRoast(step, combat.turn);
                             return (
                               <p className="defeat-roast">
                                 <b>{roast.speaker}：</b>「{roast.line}」
@@ -1726,44 +1983,20 @@ export default function Home() {
                     )}
                   </>
                 ) : (
-                  <div className="rest-scene">
-                    <span className="rest-symbol">
-                      {active.type === "start" ? (
-                        <Crown size={58} />
-                      ) : active.type === "shrine" ? (
-                        <Sparkles size={58} />
-                      ) : (
-                        <Moon size={58} />
-                      )}
-                    </span>
-                    <h3>
-                      {node === 0
-                        ? "公主的委託，正式生效。"
-                        : "這一站，命運已結算。"}
-                    </h3>
-                    <p>
-                      {node === 0
-                        ? "賞金還沒入帳，危險倒是先來了。前方是迷霧森林。"
-                        : "整頓一下技能，繼續往魔王城前進。"}
-                    </p>
-                    {player.hp <= 0 ? (
-                      <button
-                        className="primary-button"
-                        onClick={() => setResetConfirm(true)}
-                      >
-                        重新冒險
-                      </button>
-                    ) : (
-                      <button
-                        className="primary-button"
-                        disabled={!completed || node >= 8}
-                        onClick={advance}
-                      >
-                        前往 {NODES[node + 1]?.name || "結局"}{" "}
-                        <ArrowRight size={17} />
-                      </button>
-                    )}
-                  </div>
+                  <RouteMap
+                    route={route}
+                    canPick={completed && player.hp > 0 && !modalOpen}
+                    onPick={goTo}
+                    headline={
+                      player.hp <= 0
+                        ? "你倒下了……"
+                        : completed
+                          ? !here
+                            ? "點擊發光的節點出發！"
+                            : "這一站完成，選擇下一步！"
+                          : `${NODE_KINDS[here?.type ?? "battle"]?.icon ?? ""} 進行中：${active.name}`
+                    }
+                  />
                 )}
                 <div
                   className="battle-ticker"
@@ -1798,7 +2031,7 @@ export default function Home() {
                       </p>
                       <p>
                         <span>›</span>
-                        {node === 0
+                        {!here
                           ? "國王的位置：魔王城的豪華套房。"
                           : "跨職技能可能解鎖額外融合技。"}
                       </p>
@@ -1842,7 +2075,9 @@ export default function Home() {
               {player.skills.map((s: any, i: number) => (
                 <SkillCard
                   key={s.id}
-                  skill={s}
+                  // Off the battlefield (map, events, shops, shrine, camp) the
+                  // dock is a read-only loadout: no cooldown masks.
+                  skill={combat && !completed ? s : { ...s, cooldownLeft: 0 }}
                   index={i}
                   compact
                   player={player}
@@ -1932,6 +2167,95 @@ export default function Home() {
             <X size={13} />
           </button>
         </div>
+      )}
+      {medalToast[0] && ACHIEVEMENTS_BY_ID[medalToast[0]] && (
+        <div className="medal-toast" role="status" key={medalToast[0]} data-testid="medal-toast">
+          <span className="medal-toast-icon">{ACHIEVEMENTS_BY_ID[medalToast[0]].icon}</span>
+          <span>
+            <small>🏅 成就解鎖！</small>
+            <b>【{ACHIEVEMENTS_BY_ID[medalToast[0]].title}】</b>
+            <em>{ACHIEVEMENTS_BY_ID[medalToast[0]].formula}</em>
+          </span>
+        </div>
+      )}
+      {camp && player && (
+        <Modal title={`🔥 ${here?.name ?? "營火"}`} kicker="CAMPFIRE · 國王留下的野餐墊">
+          <p className="modal-intro">
+            營火旁還有國王吃剩的棉花糖。休息一下，或把一招技能磨得更鋒利（Lv+1，擲骰決定增加多少）。
+          </p>
+          <div className="camp-options">
+            <button className="event-choice" onClick={campRest} data-testid="camp-rest">
+              <span className="event-choice-key">A</span>
+              <b>烤棉花糖休息</b>
+              <span>
+                回復 {Math.round(CAMP_HEAL * 100)}% 最大 HP（{Math.min(player.maxHp - player.hp, Math.round(player.maxHp * CAMP_HEAL))} HP）
+              </span>
+            </button>
+          </div>
+          <p className="modal-intro camp-train-title">B · 磨技能：選一招升級（本章上限 Lv.{levelCap}）</p>
+          <div className="replace-grid">
+            {player.skills.map((s: any) => (
+              <SkillCard
+                key={s.id}
+                skill={{ ...s, cooldownLeft: 0 }}
+                compact
+                player={player}
+                actionLabel={(Number(s.level) || 1) >= levelCap ? `已達 Lv.${levelCap} 上限` : "升級"}
+                disabled={(Number(s.level) || 1) >= levelCap}
+                locked={isLocked(s)}
+                onClick={() => campTrain(s.id)}
+              />
+            ))}
+          </div>
+        </Modal>
+      )}
+      {chapterClear != null && (
+        <div className="chapter-clear" role="dialog" aria-modal="true" data-testid="chapter-clear">
+          <div className="chapter-clear-card">
+            <span className="chapter-clear-burst" aria-hidden="true">🎉</span>
+            <h2>
+              第{chapterClear === 1 ? "一" : "二"}章《{chapterInfo(chapterClear).short}》通關！
+            </h2>
+            <p className="chapter-clear-next">
+              踏入【{chapterInfo(chapterClear + 1).title}】
+            </p>
+            <p className="chapter-clear-sub">{chapterInfo(chapterClear + 1).tagline}</p>
+            <ul className="chapter-clear-carry">
+              <li>❤️ HP {player?.hp} / {player?.maxHp}</li>
+              <li>🪙 金幣 {gold}</li>
+              <li>🩸 灌鉛魔骰 ×{itemCount(player?.items, "bloodDie")}</li>
+              <li>⚔️ 技能 {player?.skills?.length} 招 · 融合 {fusions.length} 招</li>
+            </ul>
+            <button className="primary-button" onClick={enterNextChapter} data-testid="enter-next-chapter">
+              全部繼承，前往下一章 <ArrowRight size={18} />
+            </button>
+          </div>
+        </div>
+      )}
+      {medals && (
+        <Modal
+          title="🏆 皇家冒險者勳章牆"
+          kicker={`ACHIEVEMENTS · ${readAchievements().length} / ${ACHIEVEMENTS.length}`}
+          onClose={() => setMedals(false)}
+          wide
+        >
+          <div className="medal-wall" data-testid="medal-wall">
+            {ACHIEVEMENTS.map(a => {
+              const got = readAchievements().includes(a.id);
+              return (
+                <div key={a.id} className={`medal ${got ? "is-unlocked" : ""}`}>
+                  <span className="medal-icon">{got ? a.icon : "🔒"}</span>
+                  <b>【{a.title}】</b>
+                  <em>{a.formula}</em>
+                  <small>{a.hint}</small>
+                </div>
+              );
+            })}
+          </div>
+          <button className="primary-button centered" onClick={() => setMedals(false)}>
+            關閉勳章牆
+          </button>
+        </Modal>
       )}
       {toast && (
         <div className="game-toast">
@@ -2065,20 +2389,29 @@ export default function Home() {
           ) : (
             <>
               <p className="modal-intro">
-                選擇一招本職技能學習或重擲升級。另獲得 {node === 7 ? 60 : 30}{" "}
-                金幣，恢復 15 HP。
+                選擇一招本職技能學習或重擲升級。另獲得 {BATTLE_GOLD[active.type] ?? 30}{" "}
+                金幣，恢復 {BATTLE_HEAL[active.type] ?? BATTLE_HEAL.battle} HP。同招技能本章最多 Lv.{levelCap}。
               </p>
               <div className="replace-grid">
                 {(player.evil
                   ? ["shadowlash", "siphon"]
                   : character.skills
-                ).map((id: string) => (
-                  <SkillCard
-                    key={id}
-                    skill={makeSkill(id, diceResult(2, 4))}
-                    onClick={() => rollReward(id)}
-                  />
-                ))}
+                ).map((id: string) => {
+                  const owned = player.skills.find((s: any) => s.id === id);
+                  const capped = !!owned && (Number(owned.level) || 1) >= levelCap;
+                  return (
+                    <div className="reward-pick" key={id}>
+                      <SkillCard
+                        skill={{ ...makeSkill(id, diceResult(2, 4)), level: owned?.level ?? 1 }}
+                        onClick={() => rollReward(id)}
+                        disabled={capped}
+                      />
+                      {capped && (
+                        <span className="reward-capped">📏 已達本章上限 Lv.{levelCap}</span>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
               <button
                 className="secondary-button centered"
@@ -2088,17 +2421,6 @@ export default function Home() {
               </button>
             </>
           )}
-        </Modal>
-      )}
-      {merchantPrompt && !shop && (
-        <Modal title="路邊巧遇旅行商人！" kicker="BLACK MARKET · 限時出沒">
-          <MerchantPrompt
-            onVisit={openMerchant}
-            onSkip={() => {
-              setMerchantPrompt(false);
-              setToast("你假裝沒看到阿財，直接趕路。");
-            }}
-          />
         </Modal>
       )}
       {shop && (

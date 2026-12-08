@@ -310,3 +310,26 @@
     animation: none;
   }
 }
+/* 阿財 portrait (merchant-goblin.webp) */
+img.goblin-portrait {
+  aspect-ratio: 1;
+  object-fit: cover;
+  border: 3px solid #1a1a1a;
+  border-radius: 12px;
+  box-shadow: 3px 3px 0 #1a1a1a;
+  background: #2b1d45;
+}
+/* v0.5: 3 goods + 1 permanent relic slot. */
+@media (min-width: 761px) {
+  .merchant-shelf {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  }
+}
+.merchant-item.is-relic {
+  border-color: #c98a12;
+  background: linear-gradient(170deg, #3a1d4f, #22123a 70%);
+  box-shadow: 0 0 0 2px #ffce42, 4px 4px 0 #1a1a1a, 0 0 18px #ffb30066;
+}
+.merchant-item.is-relic h3 {
+  color: #ffd36b;
+}

@@ -10,7 +10,8 @@ export function pickRoadEvent(
 export function roadChoiceAvailability(
   player: PlayerState | null | undefined,
   eventId: string,
-  choiceId: string
+  choiceId: string,
+  gold?: number
 ): { ok: boolean; reason: string };
 
 export interface RoadEventOutcome {
@@ -23,11 +24,15 @@ export interface RoadEventOutcome {
   newSkill?: SkillState;
   needsReplace?: boolean;
   disabled?: boolean;
+  /** Gold won (+) or spent (−) by the choice. */
+  goldDelta?: number;
+  /** Achievement ids this choice unlocks. */
+  achievements?: string[];
 }
 
 export function applyRoadEventChoice(
   player: PlayerState,
   eventId: string,
   choiceId: string,
-  options?: { rng?: () => number; roll?: () => DiceRoll }
+  options?: { rng?: () => number; roll?: () => DiceRoll; gold?: number }
 ): RoadEventOutcome;

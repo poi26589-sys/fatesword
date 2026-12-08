@@ -44,8 +44,17 @@ export function pickRoadEvent(seen = [], rng = Math.random) {
   return { event, seen: [...cycle, event.id] };
 }
 
+/** Gold each paid choice costs. */
+const GOLD_COSTS = {
+  "sunglasses/buy": R.sunglassesCost,
+  "cardsharp/bet": R.betCost,
+};
+
 /** Whether a choice can be taken right now (e.g. the vending machine costs HP). */
-export function roadChoiceAvailability(player, eventId, choiceId) {
+export function roadChoiceAvailability(player, eventId, choiceId, gold = Infinity) {
+  const cost = GOLD_COSTS[`${eventId}/${choiceId}`];
+  if (cost && (Number(gold) || 0) < cost)
+    return { ok: false, reason: `需要 ${cost} 金幣才能選這個。` };
   if (eventId === "vending" && choiceId === "smack") {
     if (!player || player.hp <= R.vendingCost)
       return {
@@ -106,13 +115,13 @@ export function applyRoadEventChoice(
   inputPlayer,
   eventId,
   choiceId,
-  { rng = Math.random, roll = () => rollDice() } = {}
+  { rng = Math.random, roll = () => rollDice(), gold = Infinity } = {}
 ) {
   const event = ROAD_EVENTS_BY_ID[eventId];
   if (!event || !event.choices.some(choice => choice.id === choiceId)) {
     throw new Error(`Unknown road event choice: ${eventId}/${choiceId}`);
   }
-  const availability = roadChoiceAvailability(inputPlayer, eventId, choiceId);
+  const availability = roadChoiceAvailability(inputPlayer, eventId, choiceId, gold);
   if (!availability.ok) {
     return { player: inputPlayer, message: availability.reason, disabled: true };
   }
@@ -210,6 +219,108 @@ export function applyRoadEventChoice(
       upgradedSkillId: target.skill.id,
       floored: up.floored,
       message: `擲出 ${result.total}！信鴿降下祝福：「${skillName(target.skill)}」升為強效（6+5 · ×1.5）。${floorNote(up)}`,
+    };
+  }
+
+  // ---- 機率 × 蜜月喜劇 side events (gold / items / achievements) ----
+  if (key === "kingWatch/home") {
+    addBattleBuff(player, "clumsyTurns", 1);
+    return {
+      player,
+      goldDelta: R.kingGold,
+      message: `你把國王哄回套房，國王塞給你 ${R.kingGold} 金幣封口費。不過你一路擔心國王，下場戰鬥首回合手忙腳亂（傷害 -${R.kingClumsy * 100}%）。`,
+    };
+  }
+  if (key === "kingWatch/spy") {
+    const healed = heal(player, R.kingHeal);
+    player.items = { ...(player.items ?? {}), bloodDie: (Number(player.items?.bloodDie) || 0) + 1 };
+    return {
+      player,
+      achievements: ["loveAdvisor"],
+      message: `真相：魔王在背《甜蜜情話 100 句》，還在縫加大版貓咪抱枕！國王感動到哭，賞你 1 顆【黑市灌鉛魔骰】，${healText(healed)}。`,
+    };
+  }
+  if (key === "sunglasses/buy") {
+    player.escort = true;
+    addBattleBuff(player, "shield", R.sunglassesShield);
+    return {
+      player,
+      goldDelta: -R.sunglassesCost,
+      achievements: ["monsterSaviour"],
+      message: `魔物們戴上墨鏡酷到不行，答應護送你：下一場小怪戰鬥直接放行（金幣照領），下場開打時再送你 ${R.sunglassesShield} 點護盾！`,
+    };
+  }
+  if (key === "sunglasses/tease") {
+    player.hp = Math.max(1, player.hp - R.teaseDamage);
+    return {
+      player,
+      goldDelta: R.teaseGold,
+      message: `「前面溫泉鄉更閃喔～」魔物們尖叫著逃走，掉了 ${R.teaseGold} 金幣——但逃跑前丟石頭砸你，-${R.teaseDamage} HP。`,
+    };
+  }
+  if (key === "cardsharp/bet") {
+    return {
+      player,
+      goldDelta: -R.betCost,
+      achievements: ["mathTeacherCries"],
+      message: `你翻開——黑桃。再翻——還是黑桃。紅心根本不在桌上，P(A) = 0。${R.betCost} 金幣就這樣沒了。`,
+    };
+  }
+  if (key === "cardsharp/flip") {
+    const insight = roll();
+    if (insight.total >= R.insightTarget) {
+      player.items = { ...(player.items ?? {}), heartQueen: 1 };
+      return {
+        player,
+        roll: insight,
+        achievements: ["mathWhiz"],
+        message: `洞察擲骰 ${insight.total} ≥ ${R.insightTarget}，識破！你一把掀桌，從骷髏袖口抽出紅心王后：獲得【紅心王后護身符】，本局攻擊有 ${R.heartQueenCrit * 100}% 機率暴擊 ×1.5。`,
+      };
+    }
+    player.hp = Math.max(1, player.hp - R.ambushDamage);
+    return {
+      player,
+      roll: insight,
+      message: `洞察擲骰 ${insight.total} < ${R.insightTarget}……你看漏了袖口！老千趁亂偷襲，-${R.ambushDamage} HP，然後捲走折疊桌跑了。`,
+    };
+  }
+  if (key === "slimeCombo/answer") {
+    const healed = heal(player, R.slimeHeal);
+    addBattleBuff(player, "empowerFirst", 1);
+    return {
+      player,
+      achievements: ["mathWhiz"],
+      message: `「C(5,3) = 5×4×3 ÷ 3! = 10 種！」史萊姆情侶感動到融化，送你一包果凍豆：${healText(healed)}，下一場戰鬥第一招技能 ×2 強效！`,
+    };
+  }
+  if (key === "slimeCombo/guess") {
+    return {
+      player,
+      goldDelta: R.guessGold,
+      message: `「120 種？那是排列 P(5,3)…不對那是 60…」史萊姆算到當機，你撿走地上的 ${R.guessGold} 金幣溜了。`,
+    };
+  }
+  if (key === "pigeonExpress/snack") {
+    if (player.hp >= player.maxHp) {
+      addBattleBuff(player, "shield", R.snackShield);
+      return {
+        player,
+        message: `你已經滿血，馬卡龍的糖分直接化成鬥志：下場戰鬥開場護盾 +${R.snackShield}！信鴿看你吃得開心，這次沒啄你。`,
+      };
+    }
+    const healed = heal(player, R.snackHeal);
+    return {
+      player,
+      goldDelta: -R.snackGoldLoss,
+      message: `馬卡龍好好吃，${healText(healed)}！信鴿氣得啄走你 ${R.snackGoldLoss} 金幣當賠償。`,
+    };
+  }
+  if (key === "pigeonExpress/tip") {
+    addBattleBuff(player, "attackBonus", R.tipAttack);
+    return {
+      player,
+      goldDelta: R.tipGold,
+      message: `你收下 ${R.tipGold} 金幣小費，成為「催簽工具人」：下場戰鬥攻擊 +${R.tipAttack * 100}%。`,
     };
   }
 

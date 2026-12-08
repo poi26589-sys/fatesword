@@ -1,18 +1,21 @@
 /**
- * 【黑市哥布林・阿財】 the travelling merchant and his shady goods.
+ * 【黑市商人・阿財】 the travelling merchant and his shady goods.
  * `stash` items are kept in `player.items[stashKey]` until a later system
  * consumes them; `instant` items take effect on purchase.
  */
 export const MERCHANT = Object.freeze({
-  name: "黑市哥布林・阿財",
+  name: "黑市商人・阿財",
   line: "噓！別跟魔王說是我賣給你的，這批貨連機率女神都不知道！",
   meetLine: "路邊巧遇旅行商人！",
   byeLine: "下次見啦～記得別說出去喔！",
 });
 
 export const MERCHANT_RULES = Object.freeze({
-  meetChance: 0.35,
   shelfSize: 3,
+  /** v0.5: one extra slot for a permanent relic. */
+  relicPrice: 75,
+  vipDiscount: 0.2,
+  luckyCoinBonus: 0.2,
   refreshCost: 15,
   maxRefreshes: 1,
   daifukuHeal: 35,
@@ -94,18 +97,55 @@ export const MERCHANT_ITEMS = Object.freeze([
   },
 ]);
 
+/**
+ * 永久被動改運遺物 (75 金): one per visit in the 4th slot, never twice.
+ * Kept forever in `player.items[stashKey]`.
+ */
+export const RELICS = Object.freeze([
+  {
+    id: "cloverBrooch",
+    name: "四葉草胸針",
+    icon: "🍀",
+    price: 75,
+    kind: "relic",
+    stashKey: "cloverBrooch",
+    effect: "永久：擲出 0 點的骰子自動變成 1 點（再也不會丟生雞蛋）。",
+  },
+  {
+    id: "luckyCoin",
+    name: "雙面幸運硬幣",
+    icon: "🪙",
+    price: 75,
+    kind: "relic",
+    stashKey: "luckyCoin",
+    effect: "永久：骰面總和為偶數的技能，傷害 +20%。",
+  },
+  {
+    id: "vipCard",
+    name: "皇家 VIP 折扣卡",
+    icon: "💳",
+    price: 75,
+    kind: "relic",
+    stashKey: "vipCard",
+    effect: "永久：之後阿財的所有商品打 8 折（遺物本身除外）。",
+  },
+]);
+
 export const MERCHANT_ITEMS_BY_ID = Object.freeze(
-  Object.fromEntries(MERCHANT_ITEMS.map(item => [item.id, item]))
+  Object.fromEntries([...MERCHANT_ITEMS, ...RELICS].map(item => [item.id, item]))
 );
 
 /** Stash keys shown as badges in the top bar. */
-export const STASH_BADGES = Object.freeze(
-  MERCHANT_ITEMS.filter(item => item.kind === "stash").map(item => ({
+export const STASH_BADGES = Object.freeze([
+  ...MERCHANT_ITEMS.filter(item => item.kind === "stash").map(item => ({
     key: item.stashKey,
     icon: item.icon,
     name: item.name,
-  }))
-);
+  })),
+  ...RELICS.map(item => ({ key: item.stashKey, icon: item.icon, name: item.name })),
+  // Not sold: won from the cardsharp side event.
+  { key: "heartQueen", icon: "♥️", name: "紅心王后護身符" },
+]);
 
 export const DAIFUKU_GOSSIP = Object.freeze([
   "聽說魔王跟公主蜜月時，在溫泉旅館輸掉了整座城的房契。",

@@ -1,7 +1,7 @@
 /**
  * Auto-save / 繼續上次冒險. Pure helpers: Home.tsx decides when to call them.
  *
- * A save holds the whole run: map node, class, HP / max HP / shield, gold,
+ * A save holds the whole run: route (chapter, node, walked path), class, HP / max HP / shield, gold,
  * every equipped skill with its growth fields (level, bonusFlat, goddess
  * marks, quality, finalPower), unlocked fusions, the black-market bag, the
  * trial pity counters, plus the battle in progress.
@@ -10,12 +10,20 @@ import { CLASSES, FUSIONS } from "../data/skills.js";
 import { diceResult } from "./diceEngine.js";
 import { getAvailableFusions } from "./combatEngine.js";
 import { GROWTH_FIELDS, withPower } from "./skillStacking.js";
+import {
+  chapterInfo,
+  chapterSteps,
+  isFinalNode,
+  isValidRoute,
+  routeNode,
+  routeStep,
+} from "./routeMap.js";
 
 export const SAVE_KEY = "fatesword_save_v1";
 /** Earlier builds wrote here; read once, then moved to SAVE_KEY. */
 export const LEGACY_SAVE_KEYS = Object.freeze(["fatesword-save-v1"]);
-export const SAVE_VERSION = 1;
-export const LAST_NODE = 8;
+/** v2: the linear 9-node route became the three-chapter branching map. */
+export const SAVE_VERSION = 2;
 
 function storageOrNull(storage) {
   if (storage !== undefined) return storage;
@@ -32,14 +40,16 @@ export function persistSkill(skill) {
 }
 
 /** Snapshot of a run, safe to JSON.stringify. */
-export function buildSave({ player, node, completed, combat, gold, eventId, pity }) {
+export function buildSave({ player, route, completed, combat, gold, eventId, pity }) {
   const skills = (player?.skills ?? []).map(persistSkill);
   const savedPlayer = { ...player, skills };
   return {
     version: SAVE_VERSION,
     savedAt: Date.now(),
     classId: player?.classId,
-    node,
+    route: route
+      ? { chapter: route.chapter, at: route.at ?? null, visited: [...(route.visited ?? [])] }
+      : null,
     completed: Boolean(completed),
     gold: Math.max(0, Number(gold) || 0),
     eventId: eventId ?? null,
@@ -59,7 +69,10 @@ export function isFinishedRun(save) {
   if (!save?.player) return true;
   if ((Number(save.player.hp) || 0) <= 0) return true;
   if (save.combat?.phase === "lost") return true;
-  return save.node >= LAST_NODE && (save.completed || save.combat?.phase === "won");
+  return (
+    isFinalNode(routeNode(save.route)) &&
+    (save.completed || save.combat?.phase === "won")
+  );
 }
 
 function restoreSkill(skill) {
@@ -91,9 +104,7 @@ export function parseSave(raw) {
     !s ||
     s.version !== SAVE_VERSION ||
     !s.player ||
-    !Number.isInteger(s.node) ||
-    s.node < 0 ||
-    s.node > LAST_NODE ||
+    !isValidRoute(s.route) ||
     !CLASSES.some(c => c.id === s.player.classId) ||
     !Array.isArray(s.player.skills)
   )
@@ -151,13 +162,14 @@ export function clearSave(storage) {
   }
 }
 
-/** 「第 X 區 · 職業名」 for the continue button. */
+/** 「初入迷霧森林 3/12 · 職業名」 for the continue button. */
 export function saveSummary(save) {
   if (!save) return "";
   const className =
     CLASSES.find(c => c.id === save.player?.classId)?.name ?? save.player?.name ?? "冒險者";
   const evil = save.player?.evil ? "（黑化）" : "";
-  return `第 ${save.node + 1} 區 · ${className}${evil}`;
+  const ch = save.route?.chapter ?? 1;
+  return `${chapterInfo(ch).short} ${routeStep(save.route)}/${chapterSteps(ch)} · ${className}${evil}`;
 }
 
 export const FUSION_IDS = Object.freeze(FUSIONS.map(f => f.id));

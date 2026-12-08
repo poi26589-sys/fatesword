@@ -51,28 +51,34 @@ describe("prologue and class quips", () => {
 });
 
 describe("road event draw", () => {
-  it("has four events with exactly two choices each", () => {
+  it("has nine events with exactly two choices each", () => {
     expect(ROAD_EVENTS.map(e => e.id)).toEqual([
       "diary",
       "goblins",
       "pigeon",
       "vending",
+      "kingWatch",
+      "sunglasses",
+      "cardsharp",
+      "slimeCombo",
+      "pigeonExpress",
     ]);
     for (const event of ROAD_EVENTS) expect(event.choices).toHaveLength(2);
   });
 
-  it("never repeats until all four have appeared, then restarts without an immediate repeat", () => {
+  it("never repeats until every event has appeared, then restarts without an immediate repeat", () => {
+    const count = ROAD_EVENTS.length;
     let seen = [];
     const order = [];
-    for (let i = 0; i < 4; i += 1) {
+    for (let i = 0; i < count; i += 1) {
       const next = pickRoadEvent(seen, Math.random);
       order.push(next.event.id);
       seen = next.seen;
     }
-    expect(new Set(order).size).toBe(4);
+    expect(new Set(order).size).toBe(count);
     for (let trial = 0; trial < 50; trial += 1) {
       const next = pickRoadEvent(seen, Math.random);
-      expect(next.event.id).not.toBe(order[3]);
+      expect(next.event.id).not.toBe(order[count - 1]);
       expect(next.seen).toEqual([next.event.id]);
     }
     // Unknown ids in a stored cycle are ignored.

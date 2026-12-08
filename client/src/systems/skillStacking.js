@@ -23,6 +23,31 @@ export const GODDESS_TRIPLE_CHANCE = 0.2;
  * percentage skills get +4%).
  */
 export const GROWTH_FLOOR = 4;
+
+/**
+ * v0.5 anti-snowball: a stacked copy adds a gentle step (weak +4, normal +5,
+ * strong +6; percentage skills +4/5/6%) instead of its whole value, and the
+ * level is capped per chapter (ch1 Lv.3, ch2 Lv.4, ch3+ Lv.5).
+ */
+export const STACK_STEP = Object.freeze({ weak: 4, normal: 5, strong: 6 });
+export const MAX_SKILL_LEVEL = 5;
+export function chapterLevelCap(chapter = 1) {
+  return Math.min(MAX_SKILL_LEVEL, Math.max(1, Number(chapter) || 1) + 2);
+}
+function stackStep(id, quality) {
+  const step = STACK_STEP[quality] ?? STACK_STEP.normal;
+  return stackStat(id)?.kind === "pct" ? step / 100 : step;
+}
+
+/** Damage skills hitting this hard (per hit, after stacking) need CD ≥ 1. */
+export const HIGH_POWER_DAMAGE = 28;
+/** Cooldown after a cast: the skill's own CD, at least 1 for big hitters. */
+export function effectiveCooldown(entry) {
+  const def = SKILLS[entry?.id];
+  const base = Number(def?.cooldown) || 0;
+  if (stackStat(entry?.id)?.kind !== "damage") return base;
+  return stackValue(entry) >= HIGH_POWER_DAMAGE ? Math.max(1, base) : base;
+}
 export const FLOOR_LINE = "雖然骰子很臉黑，但看在你這麼努力的份上，保底 +4 威力！";
 
 function floorStep(id) {
@@ -128,11 +153,14 @@ export function goddessNap(rng = Math.random, { forced = false } = {}) {
  * the old value, it becomes old value + GROWTH_FLOOR (`floored: true`).
  * Returns { skill, nap, before, after, floored }.
  */
-export function stackSkill(existing, incoming, nap = null) {
+export function stackSkill(existing, incoming, nap = null, { cap = MAX_SKILL_LEVEL } = {}) {
   const stat = stackStat(existing.id);
   const before = stackValue(existing);
-  const added = stackValue({ ...incoming, bonusFlat: 0 });
-  let after = nap ? before * nap : before + added;
+  if ((Number(existing.level) || 1) >= cap) {
+    // Level cap reached for this chapter: nothing grows.
+    return { skill: withPower(existing), nap: null, before, after: before, floored: false, capped: true };
+  }
+  let after = nap ? before * nap : before + stackStep(existing.id, incoming.quality);
   if (stat?.cap) after = Math.min(stat.cap, after);
 
   const upgrade =
@@ -167,7 +195,7 @@ export function stackSkill(existing, incoming, nap = null) {
  * floor kicks in: old value + GROWTH_FLOOR and Lv.+1.
  * Returns { skill, before, after, floored, keptQuality }.
  */
-export function upgradeSkill(existing, roll) {
+export function upgradeSkill(existing, roll, { cap = MAX_SKILL_LEVEL } = {}) {
   const keptQuality =
     (QUALITY_RANK[roll.quality] ?? 0) < (QUALITY_RANK[existing.quality] ?? 0);
   const merged = keptQuality ? { ...existing } : { ...existing, ...faceFromRoll(existing.id, roll, existing) };
@@ -177,6 +205,9 @@ export function upgradeSkill(existing, roll) {
   let after = own + (Number(existing.bonusFlat) || 0);
   if (stat?.cap) after = Math.min(stat.cap, after);
   const [target, floored] = guardGrowth(existing.id, before, after);
+  if (floored && (Number(existing.level) || 1) >= cap) {
+    return { skill: withPower(existing), before, after: before, floored: false, keptQuality, capped: true };
+  }
   const level = (Number(existing.level) || 1) + (floored ? 1 : 0);
   const skill = withPower({ ...merged, level, bonusFlat: Math.max(0, target - own) });
   return { skill, before, after: stackValue(skill), floored, keptQuality };
@@ -270,14 +301,14 @@ export const GODDESS_LINE = nap => `機率女神睡著了!! 偷塞乘法小沙�
  * goddess result for this gain; on a brand-new skill it multiplies its value.
  * Returns { skills, result } where result is null for a plain insert.
  */
-export function learnInto(skills, skill, nap = null) {
+export function learnInto(skills, skill, nap = null, { cap = MAX_SKILL_LEVEL } = {}) {
   const { replaceIndex, ...clean } = skill;
   const next = [...skills];
   const existing = next.findIndex(s => s.id === clean.id);
   const index = replaceIndex ?? (existing >= 0 ? existing : next.length);
   const prev = next[index];
   if (prev && prev.id === clean.id) {
-    const result = stackSkill(prev, clean, nap);
+    const result = stackSkill(prev, clean, nap, { cap });
     next[index] = { ...result.skill, cooldownLeft: prev.cooldownLeft ?? 0 };
     return { skills: next.slice(0, 4), result };
   }
@@ -306,8 +337,8 @@ export function stackLabel(id) {
 }
 
 /** Shrine banner preview: what stacking `incoming` on the owned copy gives. */
-export function stackPreview(owned, incoming) {
-  const { skill, before, after } = stackSkill(owned, incoming);
+export function stackPreview(owned, incoming, { cap = MAX_SKILL_LEVEL } = {}) {
+  const { skill, before, after } = stackSkill(owned, incoming, null, { cap });
   return {
     from: Number(owned.level) || 1,
     to: skill.level,

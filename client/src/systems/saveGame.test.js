@@ -106,7 +106,7 @@ describe("技能成長欄位：疊加、事件、祭壇都不會被洗掉", () =
 describe("自動存檔與續關", () => {
   const run = () => ({
     player: { ...createPlayer("mage"), skills: grownSlash(), hp: 55, items: { sleepPill: 1 } },
-    node: 4,
+    route: { chapter: 1, at: "c1-3-2", visited: ["c1-1-1", "c1-2-1", "c1-3-2"] },
     completed: false,
     combat: null,
     gold: 87,
@@ -118,7 +118,7 @@ describe("自動存檔與續關", () => {
     const save = buildSave(run());
     expect(save).toMatchObject({
       classId: "mage",
-      node: 4,
+      route: { chapter: 1, at: "c1-3-2" },
       gold: 87,
       hp: 55,
       shield: 0,
@@ -140,7 +140,7 @@ describe("自動存檔與續關", () => {
     expect(back.player.skills[0].bonusFlat).toBeCloseTo(original.bonusFlat, 9);
     expect(back.player.skills[0].finalPower).toBeCloseTo(original.finalPower, 9);
     expect(back.gold).toBe(87);
-    expect(saveSummary(back)).toBe("第 5 區 · 法師");
+    expect(saveSummary(back)).toBe("初入迷霧森林 3/12 · 法師");
   });
 
   it("陣亡或抵達魔王城結局時清除存檔，也不會被當成可續關", () => {
@@ -149,19 +149,24 @@ describe("自動存檔與續關", () => {
     expect(writeSave({ ...run(), player: { ...run().player, hp: 0 } }, store)).toBe(false);
     expect(store.map.has(SAVE_KEY)).toBe(false);
     writeSave(run(), store);
-    expect(writeSave({ ...run(), node: 8, completed: true }, store)).toBe(false);
+    expect(
+      writeSave({ ...run(), route: { chapter: 3, at: "c3-4-1", visited: [] }, completed: true }, store)
+    ).toBe(false);
     expect(readSave(store)).toBeNull();
   });
 
   it("舊版存檔 key 會搬到新 key；clearSave 全部清掉；壞資料回傳 null", () => {
     const store = memoryStorage();
     store.setItem(LEGACY_SAVE_KEYS[0], JSON.stringify(buildSave(run())));
-    expect(readSave(store)?.node).toBe(4);
+    expect(readSave(store)?.route?.at).toBe("c1-3-2");
     expect(store.map.has(SAVE_KEY)).toBe(true);
     expect(store.map.has(LEGACY_SAVE_KEYS[0])).toBe(false);
     clearSave(store);
     expect(readSave(store)).toBeNull();
     expect(parseSave("{not json")).toBeNull();
     expect(parseSave({ version: 1, node: 3 })).toBeNull();
+    // A v1 (linear map) save is not offered after the chapter-map update.
+    expect(parseSave({ ...buildSave(run()), version: 1 })).toBeNull();
+    expect(parseSave({ ...buildSave(run()), route: { chapter: 9, at: null, visited: [] } })).toBeNull();
   });
 });

@@ -4,10 +4,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import Home, { DEBUG_TAPS, debugFromUrl } from "./Home";
 
 // Node render intentionally has no browser storage or DOM. Effects do not run.
-describe("v0.3 一屏首頁整合", () => {
+describe("v0.5 一屏首頁整合", () => {
   it("四職業與開發面板入口可無瀏覽器安全渲染", () => {
     const page = renderToStaticMarkup(createElement(Home));
-    expect(page).toContain("AMERIME · v0.3");
+    expect(page).toContain("AMERIME · v0.5");
     expect(page).toContain('data-testid="single-screen"');
     expect(page).toContain('data-layout-region="hud"');
     // Hidden for players; ?debug=1 or 5 title taps unlock it.

@@ -5,33 +5,43 @@ export function stackStat(id: string): StackStat | null;
 export function stackValue(entry: any): number;
 export function stackedDefinition<T>(definition: T, entry: any): T;
 export function goddessNap(rng?: () => number, opts?: { forced?: boolean }): 2 | 3 | null;
-export function stackSkill(existing: any, incoming: any, nap?: number | null): {
+type CapOpt = { cap?: number };
+export const STACK_STEP: Readonly<Record<"weak" | "normal" | "strong", number>>;
+export const MAX_SKILL_LEVEL: number;
+export function chapterLevelCap(chapter?: number): number;
+export const HIGH_POWER_DAMAGE: number;
+export function effectiveCooldown(entry: any): number;
+export function stackSkill(existing: any, incoming: any, nap?: number | null, opts?: CapOpt): {
   skill: any;
   nap: number | null;
   before: number;
   after: number;
   /** The result would not have beaten `before`, so the +4 floor was used. */
   floored: boolean;
+  /** The chapter level cap was reached: nothing changed. */
+  capped?: boolean;
 };
 export const GROWTH_FLOOR: 4;
 export const FLOOR_LINE: string;
-export function upgradeSkill(existing: any, roll: any): {
+export function upgradeSkill(existing: any, roll: any, opts?: CapOpt): {
   skill: any;
   before: number;
   after: number;
   floored: boolean;
   /** The new roll's quality was lower, so the old frame stayed. */
   keptQuality: boolean;
+  capped?: boolean;
 };
 export function formatStack(id: string, value: number): string;
 export const GODDESS_LINE: (nap: number) => string;
 export function learnInto(
   skills: any[],
   skill: any,
-  nap?: number | null
+  nap?: number | null,
+  opts?: CapOpt
 ): { skills: any[]; result: ReturnType<typeof stackSkill> | null };
 export function stackLabel(id: string): string;
-export function stackPreview(owned: any, incoming: any): {
+export function stackPreview(owned: any, incoming: any, opts?: CapOpt): {
   from: number;
   to: number;
   label: string;

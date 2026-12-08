@@ -53,6 +53,36 @@ export const ENEMY_TAUNTS = Object.freeze({
     hurt: "護主狂魔是不會倒下的！…大概！",
     low: "可惡，加班費根本沒給這麼多啊！",
   },
+  wolf: {
+    open: "嗷嗚～單身狼的怨念你承受得起嗎？",
+    hurt: "連你也要欺負單身狼嗎？！",
+    low: "嗚…我只是想找個伴而已…",
+  },
+  gargoyle: {
+    open: "別動！這張蜜月獨家照能賣三百金幣！",
+    hurt: "我的鏡頭！這可是分期付款的！",
+    low: "好啦好啦，底片全送你，饒了我…",
+  },
+  wraithlord: {
+    open: "反蜜月！反放閃！全體怨靈，舉牌抗議！",
+    hurt: "你、你打抗議群眾？！我要投訴！",
+    low: "抗議…暫停…先讓我回去補個妝…",
+  },
+  chickenboss: {
+    open: "咕咕咕！蜜月路線由本宗師清場，閒人退散！",
+    hurt: "這招是…你也練過空手道？！",
+    low: "咕咕噠！熱身結束——燃燒吧，必勝雞冠鬥氣！",
+  },
+  wolfking: {
+    open: "國王正在泡湯，偷看者一律咬！",
+    hurt: "可惡，泡太久頭好暈…",
+    low: "我…我只是想一起泡湯嘛…",
+  },
+  onsenboss: {
+    open: "歡迎光臨～本館今日被魔王包場了喔，呵呵呵～",
+    hurt: "竟敢在本館的溫泉裡撒野？！",
+    low: "退…退房時間到了嗎…",
+  },
   kingnapper: {
     open: "誰敢打擾本王和國王的蜜月？！",
     hurt: "等等，國王在看，讓我帥一點地輸！",
@@ -68,7 +98,8 @@ const FALLBACK = {
 
 /** Pick the taunt for an enemy at its current HP. */
 export function enemyTaunt(enemy) {
-  const lines = ENEMY_TAUNTS[enemy?.id] ?? FALLBACK;
+  const id = String(enemy?.id ?? "");
+  const lines = ENEMY_TAUNTS[id] ?? ENEMY_TAUNTS[id.replace(/-[ab]$/, "")] ?? FALLBACK;
   const max = Number(enemy?.maxHp) || 1;
   const ratio = Math.max(0, Number(enemy?.hp) || 0) / max;
   if (ratio <= 0.3) return lines.low;

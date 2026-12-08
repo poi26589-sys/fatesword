@@ -6,8 +6,10 @@ import {
   canBuy,
   drawShelf,
   itemCount,
+  isRelic,
   loadedDieRoll,
-  meetsMerchant,
+  priceFor,
+  relicRoll,
   openShop,
   refreshShop,
   useItem,
@@ -38,16 +40,13 @@ describe("黑市哥布林・阿財", () => {
     expect(MERCHANT.line).toContain("別跟魔王說");
   });
 
-  it("戰後 35% 遇到商人", () => {
-    expect(meetsMerchant(() => 0.34)).toBe(true);
-    expect(meetsMerchant(() => 0.35)).toBe(false);
-  });
-
-  it("貨架每次 3 件不重複", () => {
+  it("貨架每次 3 件道具不重複 + 第 4 格永久遺物", () => {
     for (let k = 0; k < 30; k++) {
       const shelf = drawShelf(Math.random);
-      expect(shelf).toHaveLength(3);
-      expect(new Set(shelf).size).toBe(3);
+      expect(shelf).toHaveLength(4);
+      expect(new Set(shelf).size).toBe(4);
+      expect(shelf.slice(0, 3).some(isRelic)).toBe(false);
+      expect(isRelic(shelf[3])).toBe(true);
     }
   });
 
@@ -123,5 +122,31 @@ describe("黑市灌鉛魔骰 bloodDie", () => {
     expect(gold).toBe(100 - 3 * item.price);
     expect(itemCount(items, "bloodDie")).toBe(3);
     expect(canBuy(shop, "bloodDie", item.price - 1)).toBe(false);
+  });
+});
+
+describe("v0.5 永久遺物", () => {
+  it("遺物 75 金、只能買一次；擁有後不再上架", () => {
+    const shop = { shelf: ["daifuku", "flyer", "bananaPeel", "cloverBrooch"], sold: [], refreshesLeft: 1 };
+    const sale = buyItem(shop, "cloverBrooch", 100);
+    expect(sale.gold).toBe(25);
+    const owned = addItem({}, sale.item.stashKey);
+    expect(canBuy({ ...shop, sold: [] }, "cloverBrooch", 999, owned)).toBe(false);
+    for (let k = 0; k < 20; k++) expect(drawShelf(Math.random, 3, owned)).not.toContain("cloverBrooch");
+  });
+
+  it("皇家 VIP 折扣卡：道具 8 折，遺物不打折", () => {
+    const vip = addItem({}, "vipCard");
+    expect(priceFor("sleepPill", vip)).toBe(52);
+    expect(priceFor("sleepPill", {})).toBe(65);
+    expect(priceFor("luckyCoin", vip)).toBe(75);
+  });
+
+  it("四葉草胸針：0 點骰面變成 1", () => {
+    const clover = addItem({}, "cloverBrooch");
+    expect(relicRoll(diceResult(0, 4), clover).dice).toEqual([1, 4]);
+    expect(relicRoll(diceResult(0, 4), {}).dice).toEqual([0, 4]);
+    const plain = diceResult(3, 4);
+    expect(relicRoll(plain, clover)).toBe(plain);
   });
 });

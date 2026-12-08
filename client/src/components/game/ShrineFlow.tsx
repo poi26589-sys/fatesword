@@ -111,6 +111,7 @@ export default function ShrineFlow({
   onLearn,
   onFinish,
   onUseItem,
+  onNaturalRoll,
   initialTarget = null,
 }: {
   /** The player's own class: decides the cheat, never the trial. */
@@ -125,6 +126,8 @@ export default function ShrineFlow({
   onFinish: () => void;
   /** Consume a held black-market item (loaded die, flyer, banana peel). */
   onUseItem?: (key: string) => void;
+  /** An honest roll (no cheat, no loaded die, no forced pair): for achievements. */
+  onNaturalRoll?: (roll: any) => void;
 }) {
   // Which class to steal from; its trial is the one played.
   const [target, setTarget] = useState<string | null>(initialTarget);
@@ -250,6 +253,7 @@ export default function ShrineFlow({
     const leadDie = !cheat && (Number(player?.items?.loadedDie) || 0) > 0;
     const r = cheat ? rollLoadedDice() : leadDie ? loadedDieRoll() : rollDice(forced);
     if (cheat) setLoadedNext(false);
+    if (!cheat && !leadDie && forced == null) onNaturalRoll?.(r);
     if (leadDie) {
       onUseItem?.("loadedDie");
       emitComicImpact("🎲 灌鉛骰子發威!!");
@@ -428,7 +432,7 @@ export default function ShrineFlow({
     });
     const bloodLocked = bloodDice <= 0 && !bloodUsed;
     const bloodReason = bloodLocked
-      ? "背包沒有【黑市灌鉛魔骰】，請向黑市哥布林阿財購買。"
+      ? "背包沒有【黑市灌鉛魔骰】，請向黑市商人・阿財購買。"
       : bloodUsed
         ? "本次祭壇已使用過灌鉛魔骰（1 / 1）。"
         : rolling
