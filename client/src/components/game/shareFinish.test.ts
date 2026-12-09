@@ -14,13 +14,14 @@ describe("通關戰績統計", () => {
     let state = createCombat(player, 1);
     state = useSkill(state, "slash", state.enemies[0].id, null);
     state = useSkill(state, "flameblade", state.enemies[0].id, null);
-    expect(state.player.runStats).toEqual({ turns: 2, fusions: 1 });
+    expect(state.player.combatStats).toEqual({ turns: 2, fusions: 1 });
+    expect(state.player.runStats).toBeUndefined();
   });
 
   it("分享文字含職業、總回合、最終等級、融合技次數與網址", () => {
     const player = {
       skills: [{ level: 2 }, { level: 4 }],
-      runStats: { turns: 37, fusions: 5 },
+      combatStats: { turns: 37, fusions: 5 },
     };
     expect(runSummary(player)).toEqual({ turns: 37, fusions: 5, level: 4 });
     const text = shareText({ className: "劍士", evil: true, player, url: "https://x/fatesword/" });

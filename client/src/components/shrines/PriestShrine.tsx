@@ -85,6 +85,12 @@ const DARK_RESULT: ShrineResult = {
   message:
     "連續吐槽答對！骷髏取回骨頭，並把邪惡力量塞進你的祈禱書。牧師將轉為【牧師（邪惡）】。",
 };
+/** Non-priests: the lake teaches a priest skill; no corruption, no class change. */
+const LEARN_RESULT: ShrineResult = {
+  success: true,
+  message:
+    "骷髏把骨頭裝回去，感動得當場跳起勝利舞。湖中女神：「謝謝你，外行的冒險者。作為謝禮，挑一招牧師絕學帶走吧——放心，不會黑化。」",
+};
 const HOLY_RESULT: ShrineResult = {
   success: true,
   holy: true,
@@ -147,11 +153,11 @@ export default function PriestShrine({ onComplete, faithChoice = false }: Shrine
     }
     if (finishedRef.current) return;
     finishedRef.current = true;
-    setPendingResult(DARK_RESULT);
+    setPendingResult(faithChoice ? DARK_RESULT : LEARN_RESULT);
     setMessage(
       faithChoice
         ? "骷髏遞來邪惡祈禱書，湖中女神同時舉起一盞聖光。你的信仰要往哪邊走？"
-        : "骷髏把骨頭裝回去，立刻開始跳一支不太神聖的勝利舞。接受邪惡力量嗎？"
+        : LEARN_RESULT.message
     );
     setPhase("reward");
   };
@@ -403,18 +409,13 @@ export default function PriestShrine({ onComplete, faithChoice = false }: Shrine
         {phase === "reward" && pendingResult && !faithChoice && (
           <div className="shrine-inline-result">
             <div className="shrine-result success">
-              <img
-                className="shrine-npc-preview evil-preview"
-                src={ASSETS.priestevil}
-                alt="光環裂成惡魔角、計畫通狂笑的邪惡牧師"
-              />
               <h3>
-                <Sparkles size={18} /> 邪惡力量已在湖面簽收
+                <Sparkles size={18} /> 白骨頭物歸原主
               </h3>
               <p>{message}</p>
               <div className="shrine-dialogue">
                 <strong>骷髏：</strong>
-                「神聖技能會鎖死，但我免費送你兩招暗黑攻擊技，這很划算吧？」
+                「黑化？那是牧師同行才有的福利啦。你就安心偷學一招吧！」
               </div>
               <div className="shrine-action-row">
                 <button
@@ -422,7 +423,7 @@ export default function PriestShrine({ onComplete, faithChoice = false }: Shrine
                   type="button"
                   onClick={() => confirmReward()}
                 >
-                  接受腐化並結算
+                  收下謝禮，偷學牧師絕學
                 </button>
               </div>
             </div>
@@ -436,7 +437,11 @@ export default function PriestShrine({ onComplete, faithChoice = false }: Shrine
             >
               <h3>
                 {finalResult.success ? (
-                  finalResult.holy ? "牧師試煉完成：大聖女覺醒" : "牧師試煉完成：邪惡誕生"
+                  finalResult.holy
+                    ? "牧師試煉完成：大聖女覺醒"
+                    : finalResult.corrupt
+                      ? "牧師試煉完成：邪惡誕生"
+                      : "牧師試煉完成：偷學成功"
                 ) : finalResult.closed ? (
                   "祭壇關閉"
                 ) : (

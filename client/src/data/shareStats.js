@@ -6,8 +6,8 @@ export function runSummary(player) {
   const skills = Array.isArray(player?.skills) ? player.skills : [];
   const level = skills.reduce((m, s) => Math.max(m, Number(s?.level) || 1), 1);
   return {
-    turns: Number(player?.runStats?.turns) || 0,
-    fusions: Number(player?.runStats?.fusions) || 0,
+    turns: Number(player?.combatStats?.turns) || 0,
+    fusions: Number(player?.combatStats?.fusions) || 0,
     level,
   };
 }

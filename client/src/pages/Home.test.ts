@@ -7,7 +7,7 @@ import Home, { DEBUG_TAPS, debugFromUrl } from "./Home";
 describe("v0.5 一屏首頁整合", () => {
   it("四職業與開發面板入口可無瀏覽器安全渲染", () => {
     const page = renderToStaticMarkup(createElement(Home));
-    expect(page).toContain("AMERIME · v1.0");
+    expect(page).toContain("AMERIME · v1.1");
     // v1.0: 皇家設定集 entry and the adventurer name field.
     expect(page).toContain('data-testid="open-codex"');
     expect(page).toContain('data-testid="hero-name"');

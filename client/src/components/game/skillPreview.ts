@@ -1,9 +1,17 @@
 import { SKILLS, FUSION_BY_ID } from "../../data/skills.js";
 import { anomalyFor } from "../../systems/diceEngine.js";
 import { stackedDefinition } from "../../systems/skillStacking.js";
+import { LUCKY_COIN_BONUS } from "../../systems/combatEngine.js";
 
-/** Display-only estimates. Does not advance combat or consume random numbers. */
-export function skillPreview(skill: any, player: any = {}, target: any = {}) {
+/**
+ * Display-only estimates. Does not advance combat or consume random numbers.
+ * Same formula as combat's damageAmount: base × 品質 (弱 ×0.7／一般 ×1／強 ×1.5)
+ * × 永久倍率 × (1 + 攻擊加成) + 固定加成, then 雙面幸運硬幣.
+ * `planning` (獎勵卡、祭壇、黑市): out of battle, only the permanent attack
+ * bonus applies — in-battle buffs from the last fight do not carry over.
+ */
+export function skillPreview(skill: any, player: any = {}, target: any = {}, planning = false) {
+  player = player || {};
   const data: any = SKILLS[skill.id]
     ? stackedDefinition(SKILLS[skill.id], skill)
     : FUSION_BY_ID[skill.id] || skill;
@@ -18,16 +26,24 @@ export function skillPreview(skill: any, player: any = {}, target: any = {}) {
   const strong = skill.quality === "strong";
   const casts = anomaly === "doublecast" ? 2 : 1;
   const utility = (base: number) => Math.max(0, Math.round(base * q));
-  const bonus =
-    1 +
-    (Number(player.attackBonus) || 0) +
-    (Number(player.battleAttackBonus) || 0);
+  const bonus = planning
+    ? 1 + (Number(player.baseAttackBonus) || (player.evil ? 0.3 : 0))
+    : 1 + (Number(player.attackBonus) || 0) + (Number(player.battleAttackBonus) || 0);
+  const flat = planning ? 0 : Number(player.flatAttackBonus) || 0;
+  const coin =
+    (Number(player.items?.luckyCoin) || 0) > 0 &&
+    Number.isFinite(Number(skill.total)) &&
+    Number(skill.total) % 2 === 0
+      ? 1 + LUCKY_COIN_BONUS
+      : 1;
+  const clumsy = !planning && player.statuses?.clumsy > 0 ? 0.85 : 1;
   const damage = (base: number, extra = 1) =>
     Math.max(
       0,
       Math.round(
-        (base * q * (Number(skill.permanentMultiplier) || 1) * bonus +
-          (Number(player.flatAttackBonus) || 0)) *
+        (base * q * (Number(skill.permanentMultiplier) || 1) * bonus + flat) *
+          clumsy *
+          coin *
           extra
       )
     );

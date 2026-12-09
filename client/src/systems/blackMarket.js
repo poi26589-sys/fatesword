@@ -12,6 +12,7 @@ import {
   MERCHANT_ITEMS_BY_ID,
   MERCHANT_RULES,
   RELICS,
+  PREMIUM_ITEMS,
 } from "../data/merchantItems.js";
 import { diceResult } from "./diceEngine.js";
 import { HOLY_RULES } from "./combatEngine.js";
@@ -32,6 +33,8 @@ export function drawShelf(rng = Math.random, size = MERCHANT_RULES.shelfSize, it
   }
   const relics = RELICS.filter(relic => !itemCount(items, relic.stashKey));
   if (relics.length) shelf.push(pick(relics, rng).id);
+  // v1.1 金幣去化: one 高級補給 per stall.
+  shelf.push(pick(PREMIUM_ITEMS, rng).id);
   return shelf;
 }
 
@@ -59,6 +62,37 @@ export function openShop(rng = Math.random, items = {}, { romance = null, surcha
     refreshesLeft: MERCHANT_RULES.maxRefreshes,
     gifts: giftShelf(romance, items),
     surcharge: Math.max(0, Number(surcharge) || 0),
+  };
+}
+
+/** 吃醋連鎖 items: always on sale while the chain still needs them. */
+export const CHAIN_ITEMS = Object.freeze([LOVE_BOOK.id, SUNGLASSES.id]);
+
+/**
+ * Re-check the gift shelf against the current romance (e.g. jealousy fired
+ * during this very visit): newly needed chain items appear at once, and
+ * gifts already bought this visit stay listed as sold.
+ */
+export function restockGifts(shop, romance = null, items = {}) {
+  if (!shop) return shop;
+  const wanted = giftShelf(romance, items);
+  const kept = (shop.gifts ?? []).filter(id => wanted.includes(id) || shop.sold.includes(id));
+  const gifts = [...kept, ...wanted.filter(id => !kept.includes(id))];
+  return { ...shop, gifts };
+}
+
+/**
+ * 阿財緊急外送窗口: jealousy fired with no black market left on the road.
+ * Only the chain items, no refresh.
+ */
+export function emergencyShop(romance = null, items = {}, surcharge = 0) {
+  return {
+    shelf: [],
+    sold: [],
+    refreshesLeft: 0,
+    gifts: giftShelf(romance, items).filter(id => CHAIN_ITEMS.includes(id)),
+    surcharge: Math.max(0, Number(surcharge) || 0),
+    emergency: true,
   };
 }
 
@@ -107,7 +141,8 @@ export function refreshShop(shop, gold, rng = Math.random, items = {}) {
     shop: {
       ...shop,
       shelf: drawShelf(rng, MERCHANT_RULES.shelfSize, items),
-      // Gifts bought this visit stay sold.
+      // Gifts (incl. the locked 108 本 / 墨鏡) stay; bought ones stay sold.
+      gifts: [...(shop.gifts ?? [])],
       sold: shop.sold.filter(id => shop.gifts?.includes(id)),
       refreshesLeft: shop.refreshesLeft - 1,
     },

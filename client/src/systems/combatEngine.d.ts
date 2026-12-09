@@ -31,8 +31,10 @@ export interface PlayerState {
   attackBonus: number;
   statuses: Record<string, unknown>;
   fusionCooldowns: Record<string, number>;
-  /** Whole-run counters: player actions taken and fusions cast. */
-  runStats?: { turns: number; fusions: number };
+  /** Whole-run combat counters: player actions taken and fusions cast. */
+  combatStats?: { turns: number; fusions: number };
+  /** Route / medal bookkeeping owned by the page (never written by the engine). */
+  runStats?: Record<string, unknown>;
   [extra: string]: unknown;
 }
 
@@ -79,6 +81,9 @@ export function sanctifyPriest(
   player: PlayerState,
   roll?: DiceRollInput | 0 | 6 | 12 | null
 ): PlayerState;
+export const LUCKY_COIN_BONUS: number;
+export const CHAPTER_SCALE: Readonly<Record<number, readonly number[]>>;
+export const RANKED_SCALE: Readonly<Record<number, readonly number[]>>;
 export const HOLY_RULES: { readonly healBonus: number; readonly pairChance: number };
 export function holyAmount(player: { holy?: boolean } | null | undefined, amount: number): number;
 export function resetForBattle(player: PlayerState): PlayerState;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   ArrowRight,
   BookOpen,
@@ -85,6 +85,7 @@ import {
 import {
   SUNGLASSES_KEY,
   applyAffinity,
+  canDeliverBook,
   chapterStartPerks,
   debtCollectorDue,
   merchantSurcharge,
@@ -96,6 +97,8 @@ import {
   determineEnding,
   readClearHistory,
   recordClear,
+  mergeRunStats,
+  newRunStats,
   recordRunRoute,
   takeUnluckyBonus,
   type EndingId,
@@ -133,6 +136,8 @@ import {
   loadedDieRoll,
   openShop,
   refreshShop,
+  restockGifts,
+  emergencyShop,
   useItem as consumeItem,
   type Shop,
 } from "../systems/blackMarket.js";
@@ -180,6 +185,7 @@ import {
   NODE_KINDS,
   chapterInfo,
   chapterSteps,
+  CHAPTERS,
   isChapterBoss,
   isFinalNode,
   moveTo,
@@ -192,6 +198,7 @@ import {
   routeNode,
   routeStep,
   startRoute,
+  typeAhead,
   type RouteState,
 } from "../systems/routeMap.js";
 import {
@@ -213,6 +220,7 @@ import "../components/game/skillDock.css";
 import "../components/game/merchant.css";
 import "../desktopType.css";
 import "../adventure.css";
+import "../v11.css";
 
 const EVENT_ICONS = {
   book: BookOpen,
@@ -246,7 +254,7 @@ function newRunState() {
     romance: newRomance(),
     eventDeck: buildEventDeck(),
     eventsSeen: [] as string[],
-    runStats: { path: [] as string[], traps: [] as string[], medals: 0, pairs: 0 },
+    runStats: newRunStats(),
   };
 }
 const CLASS_EXTRA: Record<
@@ -283,7 +291,8 @@ const CLASS_EXTRA: Record<
   },
 };
 /** Gold from a won fight, by node kind. */
-const BATTLE_GOLD: Record<string, number> = { battle: 30, elite: 60, boss: 80 };
+// v1.1: more gold from elites/bosses to feed the 高級補給 sinks.
+const BATTLE_GOLD: Record<string, number> = { battle: 30, elite: 70, boss: 100 };
 /** 營火休整站: heal share of max HP. */
 const CAMP_HEAL = 0.35;
 /** Between chapters the party rests (ch2 is the hot-spring town): heal 50% max HP. */
@@ -356,7 +365,18 @@ export default function Home() {
   };
   const [muted, setMuted] = useState(isMuted);
   const [forced, setForced] = useState<0 | 6 | 12 | null>(null);
-  const [player, setPlayer] = useState<any>(null);
+  const [player, setPlayerRaw] = useState<any>(null);
+  // Every player update keeps the run bookkeeping (route, traps, medal and
+  // pair counters) monotonic: a stale snapshot — a combat state's copy of
+  // the player — can never wipe what was recorded meanwhile.
+  const setPlayer = useCallback((value: any) => {
+    setPlayerRaw((prev: any) => {
+      const next = typeof value === "function" ? value(prev) : value;
+      if (!next || !prev) return next;
+      const runStats = mergeRunStats(prev.runStats, next.runStats);
+      return runStats === next.runStats ? next : { ...next, runStats };
+    });
+  }, []);
   const [route, setRoute] = useState<RouteState>(() => startRoute());
   const [completed, setCompleted] = useState(true);
   const [combat, setCombat] = useState<any>(null);
@@ -416,6 +436,12 @@ export default function Home() {
   const [heroName, setHeroName] = useState(() => readHeroName());
   const [codex, setCodex] = useState(false);
   const [popups, setPopups] = useState<RomancePopupKind[]>([]);
+  // 吃醋防死局: jealousy fired outside a shop → check for 阿財緊急外送.
+  const [rescuePending, setRescuePending] = useState(false);
+  // < 820px: 冒險指南／勳章／設定集／序章 live in the 「☰ 皇家選單」 drawer.
+  const [menuOpen, setMenuOpen] = useState(false);
+  // 「擲骰，啟程」 with a save on disk asks before throwing the old run away.
+  const [newRunConfirm, setNewRunConfirm] = useState(false);
   const [endingId, setEndingId] = useState<EndingId>("A");
   const runRecorded = useRef(false);
   // Real trial runs also change the counts; re-read whenever the panel opens.
@@ -428,6 +454,9 @@ export default function Home() {
   const rollDice = (value?: Parameters<typeof rawRollDice>[0]) =>
     value != null ? rawRollDice(value) : blessedRoll(rawRollDice(value), playerRef.current);
   playerRef.current = player;
+  const routeRef = useRef<RouteState>(route);
+  const openingRolls = useRef({ naturalRolls: 0, pairs: 0 });
+  routeRef.current = route;
   const modalOpen = !!(
     init ||
     shrine ||
@@ -506,14 +535,27 @@ export default function Home() {
     return () => clearTimeout(t);
   }, [medalToast]);
   /** A natural roll: dice medals plus the 【對子之神附體】 pair counter. */
-  function noteNaturalRoll(r: any) {
+  /**
+   * v1.1: only a real hand roll counts (開局／戰後獎勵擲骰, no loaded die,
+   * no 開發者固定點數). The altar's 10 sample rolls never count.
+   */
+  function noteNaturalRoll(r: any, opening = false) {
     const ids = [...rollAchievements(r)];
-    if (isPair(r)) {
-      const pairs = (Number(playerRef.current?.runStats?.pairs) || 0) + 1;
-      if (playerRef.current)
-        setPlayer((p: any) => (p ? { ...p, runStats: { ...(p.runStats ?? {}), pairs } } : p));
-      if (pairs >= PAIR_GOD_COUNT) ids.push("pairGod");
+    if (opening) {
+      // 開局擲骰 before the hero exists: carried into the new run's runStats.
+      openingRolls.current.naturalRolls += 1;
+      if (isPair(r)) openingRolls.current.pairs += 1;
+      if (ids.length) setTimeout(() => award(ids), 900);
+      return;
     }
+    const stats = playerRef.current?.runStats ?? {};
+    const naturalRolls = (Number(stats.naturalRolls) || 0) + 1;
+    const pairs = (Number(stats.pairs) || 0) + (isPair(r) ? 1 : 0);
+    if (playerRef.current) {
+      playerRef.current = { ...playerRef.current, runStats: { ...stats, naturalRolls, pairs } };
+      setPlayer((p: any) => (p ? { ...p, runStats: { ...(p.runStats ?? {}), naturalRolls, pairs } } : p));
+    }
+    if (isPair(r) && pairs >= PAIR_GOD_COUNT) ids.push("pairGod");
     if (ids.length) award(ids);
   }
   /** Affinity shifts → floating chips (AffinityBar), pop-ups and medals. */
@@ -531,7 +573,12 @@ export default function Home() {
     const kinds = (result.triggers ?? []).filter((t): t is RomancePopupKind =>
       ["lilithMax", "jealousy", "heart"].includes(t)
     );
-    if (kinds.length) setTimeout(() => setPopups(list => [...list, ...kinds]), 500);
+    if (kinds.length)
+      setTimeout(() => {
+        setPopups(list => [...list, ...kinds]);
+        // The 阿財緊急外送 check runs once this alert has been closed.
+        if (kinds.includes("jealousy")) setRescuePending(true);
+      }, 500);
     if (result.achievements?.length) setTimeout(() => award(result.achievements!), 700);
   }
   /** Shift faction affinity right now (gifts, dev panel). */
@@ -564,6 +611,26 @@ export default function Home() {
     closeRunRecord(p);
     setEnding(true);
   }
+  // 阿財緊急外送窗口: jealousy fired and no black market is left on the road
+  // (last chapter, past its 黑市) → the chain items come to you.
+  useEffect(() => {
+    if (!rescuePending || popups.length || shop || eventOpen) return;
+    if (combat && combat.phase !== "won" && combat.phase !== "lost") return;
+    setRescuePending(false);
+    const p = playerRef.current;
+    const r = romanceOf(p);
+    if (!p || !r.jealous || r.bookDelivered) return;
+    if (route.chapter < 3 || typeAhead(route, "merchant")) return;
+    setMerchantNote("🛵 阿財騎著掃帚緊急外送：「聽說撒旦吃醋了？《108 姿勢》跟墨鏡，限時供應！」");
+    setMerchantPicking(false);
+    setMerchantPending(null);
+    setShop(emergencyShop(r, p.items ?? {}, merchantSurcharge(r)));
+  }, [rescuePending, popups.length, shop, eventOpen, combat?.phase]);
+  // v1.1 彈窗佇列: romance pop-ups wait until no other dialog is open.
+  const modalBusy = Boolean(
+    reward || eventOpen || shop || ending || resetConfirm || newRunConfirm ||
+      rules || medals || codex || fusionBook || skillDetail || menuOpen
+  );
   // A defeat closes the run too (route history for the QAQ medal).
   useEffect(() => {
     if (combat?.phase === "lost" && player) closeRunRecord(player);
@@ -630,6 +697,7 @@ export default function Home() {
       return;
     }
     writeHeroName(heroName);
+    openingRolls.current = { naturalRolls: 0, pairs: 0 };
     play();
     setInit({ step: 0, roll: null, skills: [] });
   }
@@ -643,7 +711,7 @@ export default function Home() {
       rollDice(forced)
     );
     setInit({ ...init, roll: r });
-    if (forced == null && !r.lifted) setTimeout(() => noteNaturalRoll(r), 900);
+    if (forced == null && !r.lifted) noteNaturalRoll(r, true);
     if (r.lifted)
       setTimeout(() => {
         emitComicImpact(`✨ ${LIFT_LABEL}!!`);
@@ -664,6 +732,8 @@ export default function Home() {
       clearSave();
       setSavedRun(null);
       const p = { ...createPlayer(selected, skills), heroName: cleanHeroName(heroName), ...newRunState() };
+      p.runStats = { ...p.runStats, ...openingRolls.current };
+      openingRolls.current = { naturalRolls: 0, pairs: 0 };
       playerRef.current = p;
       setPlayer(p);
       setCombat(null);
@@ -799,12 +869,33 @@ export default function Home() {
   }
   function leaveMerchant() {
     // Once you walk away the goblin vanishes with his backpack.
+    const emergency = Boolean(shop?.emergency);
     setShop(null);
     setMerchantPicking(false);
     setMerchantPending(null);
-    setToast(MERCHANT.byeLine);
+    setToast(emergency ? "🛵 阿財：「外送完成！五星好評喔～」" : MERCHANT.byeLine);
     // A 🛒 奇怪旅人 map node is done once you walk away from the stall.
-    if (here?.type === "merchant") setCompleted(true);
+    if (!emergency && here?.type === "merchant") setCompleted(true);
+    setTimeout(heraldIfStranded, 400);
+  }
+  /**
+   * 吃醋連鎖保底: holding the 108 本 in the last chapter with no 奇遇 left on
+   * the road → the 撒旦傳令官 comes to you right away.
+   */
+  function heraldIfStranded() {
+    const p = playerRef.current;
+    const r = routeRef.current;
+    if (!p || !r || r.chapter < 3 || !canDeliverBook(p) || typeAhead(r, "event")) return;
+    const seen = Array.isArray(p.eventsSeen) ? p.eventsSeen : [];
+    const next = {
+      ...p,
+      eventsSeen: seen.includes("herald") ? seen : [...seen, "herald"],
+      romance: { ...romanceOf(p), heraldDelivery: true },
+    };
+    playerRef.current = next;
+    setPlayer(next);
+    setToast("🦇 撒旦傳令官從窗外飛了進來：「書……書帶來了嗎？！」");
+    openRoadEvent("herald");
   }
   function refreshMerchant() {
     if (!shop) return;
@@ -850,7 +941,29 @@ export default function Home() {
         setPlayer(playerRef.current);
       }
       shiftAffinity(item.affinity ?? {});
-      setMerchantNote(`${item.icon}【${item.name}】已送出！${item.effect}`);
+      // Jealousy can fire right here: the 108 本 + 墨鏡 go on the shelf at once.
+      const now = playerRef.current;
+      setShop(s => restockGifts(s as Shop, romanceOf(now), now?.items ?? {}));
+      setMerchantNote(
+        romanceOf(now).jealous && !romanceOf(now).bookDelivered && !itemCount(now?.items, "loveBook")
+          ? `${item.icon}【${item.name}】已送出！……阿財臉色一變：「撒旦吃醋了？！快，《108 姿勢》和墨鏡我剛好有貨！」`
+          : `${item.icon}【${item.name}】已送出！${item.effect}`
+      );
+      return;
+    }
+    if (item.kind === "premium") {
+      const base = playerRef.current;
+      const p: any = { ...base };
+      if (item.attackBonus) p.baseAttackBonus = (Number(p.baseAttackBonus) || 0) + item.attackBonus;
+      if (item.maxHp) {
+        p.maxHp = p.maxHp + item.maxHp;
+        p.hp = Math.min(p.maxHp, p.hp + item.maxHp);
+      }
+      if (item.stashKey) for (let i = 0; i < (item.count ?? 1); i++) p.items = addItem(p.items, item.stashKey);
+      playerRef.current = p;
+      setPlayer(p);
+      setMerchantNote(`${item.icon}【${item.name}】${item.effect}`);
+      emitComicImpact(`${item.icon} 高級補給!!`);
       return;
     }
     if (item.kind === "stash" && item.stashKey) {
@@ -1192,12 +1305,13 @@ export default function Home() {
   function sanctify(roll: any) {
     setPlayer((p: any) => sanctifyPriest(p, roll));
     setToast("大聖女覺醒：治療與護盾 +25%，命運開始偏愛對子。");
-    award(["holySaint"]);
+    // 牧師專屬成就: only a real priest earns them.
+    if (playerRef.current?.classId === "priest") award(["holySaint"]);
   }
   function blacken(rolls: any[]) {
     setPlayer((p: any) => corruptPriest(p, rolls));
     setToast("邪惡力量入體：神聖的工作證已被停用。");
-    award(["darkPriest"]);
+    if (playerRef.current?.classId === "priest") award(["darkPriest"]);
   }
   /** Developer panel: open the shrine (optionally straight on one class's trial). */
   function devShrine(target: string | null) {
@@ -1447,8 +1561,11 @@ export default function Home() {
             </div>
             <div className="progress-stat">
               <Map size={16} />
-              <strong>
+              <strong className="progress-full">
                 第{route.chapter}章 {step}/{chapterSteps(route.chapter)}
+              </strong>
+              <strong className="progress-pill" data-testid="progress-pill">
+                第 {route.chapter}/{CHAPTERS.length} 章 · 進度 {step}/{chapterSteps(route.chapter)}
               </strong>
               <small>{active.name}</small>
             </div>
@@ -1478,7 +1595,17 @@ export default function Home() {
           </section>
         )}
         <nav>
-          <span className="version-tag">AMERIME · v1.0</span>
+          <span className="version-tag">AMERIME · v1.1</span>
+          <button
+            type="button"
+            className="menu-toggle"
+            onClick={() => setMenuOpen(true)}
+            aria-haspopup="dialog"
+            aria-expanded={menuOpen}
+            data-testid="mobile-menu"
+          >
+            ☰ <span>皇家選單</span>
+          </button>
           <button className="nav-button" onClick={() => setRules(true)}>
             <BookOpen size={16} />
             <span>冒險指南</span>
@@ -1891,9 +2018,9 @@ export default function Home() {
                   id="hero-name"
                   data-testid="hero-name"
                   value={heroName}
-                  maxLength={12}
+                  maxLength={40}
                   placeholder={`${HERO_NAME_MIN}～${HERO_NAME_MAX} 個字`}
-                  aria-invalid={heroName !== "" && !!heroNameError(heroName)}
+                  aria-invalid={!!heroNameError(heroName)}
                   onChange={e => setHeroName(e.target.value)}
                 />
                 <button
@@ -1904,8 +2031,10 @@ export default function Home() {
                 >
                   🎲 隨機社畜名
                 </button>
-                {heroName && heroNameError(heroName) ? (
-                  <span className="hero-name-error" role="alert">{heroNameError(heroName)}</span>
+                {heroNameError(heroName) ? (
+                  <span className="hero-name-error" role="alert" data-testid="hero-name-error">
+                    {heroNameError(heroName)}
+                  </span>
                 ) : heroName ? (
                   <span className="hero-name-ok">✔ 見證人欄位已就緒</span>
                 ) : null}
@@ -1922,7 +2051,7 @@ export default function Home() {
                 )}
                 <button
                   className="primary-button embark"
-                  onClick={begin}
+                  onClick={() => (savedRun ? setNewRunConfirm(true) : begin())}
                   disabled={!!heroNameError(heroName)}
                   title={heroNameError(heroName) || undefined}
                 >
@@ -1979,7 +2108,6 @@ export default function Home() {
                 onLearn={learn}
                 onFinish={finishShrine}
                 onUseItem={useHeldItem}
-                onNaturalRoll={(r: any) => setTimeout(() => noteNaturalRoll(r), 900)}
               />
             ) : (
               <section
@@ -2605,6 +2733,65 @@ export default function Home() {
           heroName={hero}
         />
       )}
+      {newRunConfirm && (
+        <Modal title="開新局？" kicker="NEW ADVENTURE" onClose={() => setNewRunConfirm(false)}>
+          <p className="modal-intro" data-testid="new-run-confirm">
+            你還有一場未完成的冒險進度，確定要放棄舊進度並開啟新的一局嗎？
+          </p>
+          <div className="modal-actions">
+            <button
+              type="button"
+              className="primary-button"
+              data-testid="confirm-new-run"
+              onClick={() => {
+                setNewRunConfirm(false);
+                begin();
+              }}
+            >
+              確定開新局
+            </button>
+            <button type="button" className="secondary-button" onClick={() => setNewRunConfirm(false)}>
+              取消
+            </button>
+          </div>
+        </Modal>
+      )}
+      {menuOpen && (
+        <div className="royal-drawer-backdrop" onClick={() => setMenuOpen(false)}>
+          <aside
+            className="royal-drawer"
+            role="dialog"
+            aria-label="皇家選單"
+            onClick={e => e.stopPropagation()}
+            data-testid="royal-drawer"
+          >
+            <header>
+              <b>☰ 皇家選單</b>
+              <button type="button" className="icon-button" onClick={() => setMenuOpen(false)} aria-label="關閉選單">
+                ✕
+              </button>
+            </header>
+            {[
+              ["📜 皇家設定集", () => setCodex(true)],
+              ["🏆 成就勳章", () => setMedals(true)],
+              ["📖 冒險指南", () => setRules(true)],
+              ["🎬 重看序章", () => setPrologue(true)],
+            ].map(([label, go]) => (
+              <button
+                key={label as string}
+                type="button"
+                className="royal-drawer-item"
+                onClick={() => {
+                  setMenuOpen(false);
+                  (go as () => void)();
+                }}
+              >
+                {label as string}
+              </button>
+            ))}
+          </aside>
+        </div>
+      )}
       {codex && (
         <RoyalCodex
           onClose={() => setCodex(false)}
@@ -2615,7 +2802,7 @@ export default function Home() {
           })}
         />
       )}
-      {popups[0] && (
+      {popups[0] && !modalBusy && (
         <RomancePopup
           key={popups[0]}
           kind={popups[0]}
@@ -2737,8 +2924,13 @@ export default function Home() {
                   return (
                     <div className="reward-pick" key={id}>
                       <SkillCard
+                        player={player}
+                        planning
                         skill={{
-                          ...makeSkill(id, diceResult(2, 4)),
+                          // Owned: preview the real card (quality ×0.7/×1/×1.5,
+                          // Lv bonus). New: the 一般品質 (×1) baseline.
+                          ...(owned ?? makeSkill(id, diceResult(2, 4))),
+                          cooldownLeft: 0,
                           level: owned?.level ?? 1,
                           rollHint: owned
                             ? `🎲 點擊擲骰 → 升到 Lv.${Math.min(levelCap, (Number(owned.level) || 1) + 1)}`
@@ -2765,7 +2957,11 @@ export default function Home() {
         </Modal>
       )}
       {shop && (
-        <Modal title={`【${MERCHANT.name}】`} kicker="BLACK MARKET · 不開發票" wide>
+        <Modal
+          title={shop.emergency ? "🛵 阿財緊急外送窗口" : `【${MERCHANT.name}】`}
+          kicker={shop.emergency ? "EMERGENCY DELIVERY · 吃醋連鎖保底" : "BLACK MARKET · 不開發票"}
+          wide
+        >
           <MerchantShop
             shop={shop}
             gold={gold}

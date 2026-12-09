@@ -4,6 +4,7 @@ import {
   RANDOM_HERO_NAMES,
   cleanHeroName,
   heroNameError,
+  nameLength,
   randomHeroName,
   withHero,
 } from "../data/cast.js";
@@ -83,9 +84,14 @@ function hero(overrides = {}) {
 
 describe("模組一：冒險者名字 3～6 字", () => {
   it("validates the length and falls back to a default", () => {
-    expect(heroNameError("阿財")).toContain("至少 3");
+    expect(heroNameError("阿財")).toBe("請輸入 3～6 個字（可使用🎲隨機產生）");
+    expect(heroNameError("")).toBe("請輸入 3～6 個字（可使用🎲隨機產生）");
     expect(heroNameError("加班小可憐")).toBe("");
-    expect(heroNameError("一二三四五六七")).toContain("最多 6");
+    expect(heroNameError("一二三四五六七")).toContain("3～6");
+    // v1.1: graphemes (family emoji = 1 字) and collapsed whitespace.
+    expect(nameLength("👨‍👩‍👧勇者")).toBe(3);
+    expect(nameLength("  阿　　財  ")).toBe(3);
+    expect(heroNameError("🇹🇼🇯🇵")).not.toBe("");
     expect(cleanHeroName("  不想當勇者  ")).toBe("不想當勇者");
     expect(cleanHeroName("x")).toBe(DEFAULT_HERO_NAME);
   });

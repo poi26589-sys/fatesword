@@ -16,6 +16,8 @@ export const HERO_NAME_MAX: number;
 export const DEFAULT_HERO_NAME: string;
 export const RANDOM_HERO_NAMES: readonly string[];
 export function nameLength(name: string): number;
+export function collapseName(name: string): string;
+export const HERO_NAME_HINT: string;
 export function heroNameError(name: string): string;
 export function cleanHeroName(name: string | null | undefined): string;
 export function randomHeroName(rng?: () => number, current?: string): string;

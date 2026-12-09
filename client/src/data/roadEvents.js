@@ -36,7 +36,7 @@ const CLASSIC_EVENTS = Object.freeze([
     chapters: [1],
     title: "別西卜的心不在焉委託",
     icon: "crown",
-    line: "撒旦蜜月時一直偷看懷錶、寫小本本……他、他是不是變心了？變心機率至少 80%！（拭淚）",
+    line: "{hero}……撒旦蜜月時一直偷看懷錶、寫小本本……他、他是不是變心了？變心機率至少 80%！（拭淚）",
     note: "別西卜偷偷溜出套房，抓著你的袖子不放，眼眶紅得像兔子。",
     choices: [
       {
@@ -56,7 +56,7 @@ const CLASSIC_EVENTS = Object.freeze([
     chapters: [1],
     title: "救救單身魔物！抗閃光墨鏡委託",
     icon: "glasses",
-    line: "撒旦跟別西卜在湖邊互餵馬卡龍……那道粉紅聖光，我們單身魔物的眼睛要瞎了啦！",
+    line: "{hero}大人救命！撒旦跟別西卜在湖邊互餵馬卡龍……那道粉紅聖光，我們單身魔物的眼睛要瞎了啦！",
     note: "一隻哥布林和一隻魔狼抱頭蹲在樹下，眼睛被閃得只剩兩條線。",
     choices: [
       {
@@ -77,7 +77,7 @@ const CLASSIC_EVENTS = Object.freeze([
     chapters: [1],
     title: "數學詐欺犯：期望值三張牌老千",
     icon: "cards",
-    line: "三張牌，找到紅心王后就賠你三倍！期望值超划算的啦～（袖口露出一角紅心）",
+    line: "這位{hero}，三張牌，找到紅心王后就賠你三倍！期望值超划算的啦～（袖口露出一角紅心）",
     note: "一個戴墨鏡的社畜骷髏兵擺了張小折疊桌，桌上三張牌蓋著。紅心根本不在桌上：P(A) = 0。",
     choices: [
       {
@@ -99,7 +99,7 @@ const CLASSIC_EVENTS = Object.freeze([
     chapters: [1],
     title: "史萊姆情侶的排列組合選擇困難",
     icon: "jelly",
-    line: "5 種果凍豆挑 3 種當伴手禮……到底有幾種挑法啦？算不出來我們就要吵架了！",
+    line: "{hero}你來評評理！5 種果凍豆挑 3 種當伴手禮……到底有幾種挑法啦？算不出來我們就要吵架了！",
     note: "一對史萊姆情侶抱著 5 包果凍豆，已經在路中間糾結了三個小時。",
     choices: [
       {

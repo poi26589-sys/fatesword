@@ -142,6 +142,7 @@ export default function MerchantShop({
                 skill={s}
                 compact
                 player={player}
+                planning
                 actionLabel="複製疊加"
                 onClick={() => onPickSkill(i)}
               />
@@ -163,6 +164,7 @@ export default function MerchantShop({
                 skill={s}
                 compact
                 player={player}
+                planning
                 actionLabel="替換"
                 onClick={() => onReplace(i)}
               />
@@ -194,7 +196,7 @@ export default function MerchantShop({
                 <h3>【{item.name}】</h3>
                 <p>{item.effect}</p>
                 <span className="merchant-item-kind">
-                  {relic ? "✨ 永久被動遺物" : item.kind === "stash" ? "收進背包" : "立即生效"}
+                  {relic ? "✨ 永久被動遺物" : item.kind === "premium" ? "💎 高級補給" : item.kind === "stash" ? "收進背包" : "立即生效"}
                 </span>
                 <button
                   className="merchant-buy"

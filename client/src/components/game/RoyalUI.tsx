@@ -56,12 +56,12 @@ export function AffinityBar({ romance }: { romance: Romance }) {
     }));
     if (!fresh.length) return;
     setFloats(list => [...list, ...fresh]);
-    const timer = window.setTimeout(
-      () => setFloats(list => list.filter(f => !fresh.includes(f))),
-      1400
-    );
-    return () => window.clearTimeout(timer);
+    // Safety net per float (not cleared by the next change, so none get stuck).
+    for (const f of fresh) timers.current.push(window.setTimeout(() => dropFloat(f.key), 1600));
   }, [romance.affinity]);
+  const timers = useRef<number[]>([]);
+  useEffect(() => () => timers.current.forEach(t => window.clearTimeout(t)), []);
+  const dropFloat = (key: number) => setFloats(list => list.filter(f => f.key !== key));
   const stage = open ? affinityStage(open, romance.affinity[open]) : null;
   return (
     <div className="affinity-bar" aria-label="三陣營好感度" data-testid="affinity-bar">
@@ -84,7 +84,12 @@ export function AffinityBar({ romance }: { romance: Romance }) {
             {floats
               .filter(f => f.id === id)
               .map(f => (
-                <i key={f.key} className={`affinity-float ${f.delta > 0 ? "up" : "down"}`} aria-hidden="true">
+                <i
+                  key={f.key}
+                  className={`affinity-float ${f.delta > 0 ? "up" : "down"}`}
+                  aria-hidden="true"
+                  onAnimationEnd={() => dropFloat(f.key)}
+                >
                   {f.delta > 0 ? `+${f.delta}` : f.delta}
                 </i>
               ))}
@@ -217,7 +222,14 @@ export function RoyalCodex({
 }) {
   const [tab, setTab] = useState<"files" | "honeymoon">("files");
   return (
-    <Modal title="📜 皇家設定集" kicker="ROYAL CODEX · 王室機密，閱後即焚" wide onClose={onClose}>
+    <Modal
+      title="📜 皇家設定集"
+      kicker="ROYAL CODEX · 王室機密，閱後即焚"
+      wide
+      portal
+      className="codex-modal"
+      onClose={onClose}
+    >
       <div className="codex" data-testid="royal-codex">
         <div className="codex-tabs" role="tablist">
           <button

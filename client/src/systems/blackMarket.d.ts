@@ -10,12 +10,17 @@ export type Shop = {
   gifts?: MerchantItemId[];
   /** 莉莉絲 debt-list markup added to every price. */
   surcharge?: number;
+  /** 阿財緊急外送窗口 (chain items only). */
+  emergency?: boolean;
 };
 export type Items = Record<string, number>;
 
 export function drawShelf(rng?: Rng, size?: number, items?: Items): MerchantItemId[];
 export function giftShelf(romance?: any, items?: Items): MerchantItemId[];
 export function openShop(rng?: Rng, items?: Items, opts?: { romance?: any; surcharge?: number }): Shop;
+export const CHAIN_ITEMS: readonly MerchantItemId[];
+export function restockGifts(shop: Shop, romance?: any, items?: Items): Shop;
+export function emergencyShop(romance?: any, items?: Items, surcharge?: number): Shop;
 export function isRelic(itemId: string): boolean;
 export function priceFor(itemId: string, items?: Items, surcharge?: number): number;
 export function relicRoll<T extends Roll | null | undefined>(roll: T, items?: Items): T;

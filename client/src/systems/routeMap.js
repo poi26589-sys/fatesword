@@ -281,44 +281,69 @@ export function newRouteSeed(rng = Math.random) {
   return 1 + Math.floor(rng() * 2147483646);
 }
 
-/** Every walk from step 1 to the boss must pass at least one of each. */
-export const REQUIRED_ON_EVERY_PATH = Object.freeze(["shrine", "camp"]);
-/** 連鎖事件必定可達: the map must still offer these somewhere (minimum count). */
-const REQUIRED_SOMEWHERE = Object.freeze({ event: 2, merchant: 1 });
 /** Layers (1-based) that keep their hand-made content: entrance, 精英 gate, boss. */
 const FIXED_LAYERS = Object.freeze({ 1: [1, 8, 12], 2: [1, 8, 12] });
-const SHUFFLE_KINDS = Object.freeze(["battle", "battle", "event", "event", "shrine", "camp", "merchant"]);
+/**
+ * v1.1 黃金比例: the 23 shuffled steps of a 12-step chapter are dealt from
+ * this exact bag (≈ the hand-made maps): with the fixed entrance fight that is
+ * 8 normal battles, 6 奇遇, 4 營火, 3 祭壇 and 2 黑市 per chapter.
+ */
+export const NODE_BAG = Object.freeze({ battle: 7, event: 6, camp: 4, shrine: 3, merchant: 3 });
+/** Every walk from step 1 to the boss meets at least this many of each. */
+export const PATH_MINIMUMS = Object.freeze({ shrine: 1, camp: 1, battle: 3, event: 2 });
+/** Never two of these in a row along a path (no 營火接營火). */
+const NO_REPEAT = Object.freeze(["camp", "shrine", "merchant"]);
+
+/** Fewest nodes of `kind` on any walk from step 1 to the boss. */
+export function minOnPath(nodes, kind) {
+  const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+  const memo = new Map();
+  const walk = node => {
+    if (memo.has(node.id)) return memo.get(node.id);
+    const own = node.type === kind ? 1 : 0;
+    const rest = node.links.length ? Math.min(...node.links.map(id => walk(byId[id]))) : 0;
+    memo.set(node.id, own + rest);
+    return own + rest;
+  };
+  return Math.min(...nodes.filter(n => n.layer === 1).map(walk));
+}
 
 /** Does every path from layer 1 to the boss contain a node of `kind`? */
 export function everyPathHas(nodes, kind) {
-  const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
-  const avoid = new Set();
-  const layers = Math.max(...nodes.map(n => n.layer));
-  for (let l = 1; l <= layers; l++) {
-    for (const n of nodes.filter(x => x.layer === l)) {
-      if (n.type === kind) continue;
-      const reachable =
-        l === 1 || nodes.some(p => p.layer === l - 1 && avoid.has(p.id) && p.links.includes(n.id));
-      if (reachable) avoid.add(n.id);
-    }
-  }
-  return !nodes.some(n => n.layer === layers && avoid.has(n.id) && byId[n.id]);
+  return minOnPath(nodes, kind) >= 1;
 }
 
-export function validLayout(nodes) {
-  return (
-    REQUIRED_ON_EVERY_PATH.every(kind => everyPathHas(nodes, kind)) &&
-    Object.entries(REQUIRED_SOMEWHERE).every(
-      ([kind, min]) => nodes.filter(n => n.type === kind).length >= min
-    )
+/** Two linked steps of the same rest/shop kind (營火接營火…)? */
+export function hasBackToBack(nodes) {
+  const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+  return nodes.some(
+    n => NO_REPEAT.includes(n.type) && n.links.some(id => byId[id]?.type === n.type)
   );
 }
 
-/** Flavour entries of the hand-made layout, by kind (names, encounters). */
+export const REQUIRED_ON_EVERY_PATH = Object.freeze(["shrine", "camp"]);
+
+export function validLayout(nodes) {
+  return (
+    Object.entries(PATH_MINIMUMS).every(([kind, min]) => minOnPath(nodes, kind) >= min) &&
+    !hasBackToBack(nodes) &&
+    nodes.some(n => n.type === "merchant")
+  );
+}
+
+/** Which third of the chapter a step belongs to (for fitting names). */
+function band(layer) {
+  return layer <= 4 ? "early" : layer <= 7 ? "mid" : "late";
+}
+
+/**
+ * Flavour entries of the hand-made layout, by kind, tagged with the part of
+ * the chapter they were written for (「決戰前營火」 is a late-chapter name).
+ */
 function poolsFor(chapter) {
   const pools = {};
-  chapter.layers.forEach(layer =>
-    layer.forEach(entry => (pools[entry[0]] ??= []).push(entry))
+  chapter.layers.forEach((layer, li) =>
+    layer.forEach(entry => (pools[entry[0]] ??= []).push({ entry, band: band(li + 1) }))
   );
   return pools;
 }
@@ -332,74 +357,92 @@ function shuffled(list, rng) {
   return out;
 }
 
-function randomLayers(chapter, rng) {
+/** Deal the node bag over the free steps; kinds stay distinct inside a step. */
+function dealKinds(chapter, rng) {
   const fixed = FIXED_LAYERS[chapter.id] ?? [];
-  const pools = poolsFor(chapter);
-  const used = {};
-  const take = kind => {
-    const pool = pools[kind] ?? [[kind, kind, ""]];
-    const fresh = pool.filter(e => !used[kind]?.includes(e));
-    const entry = (fresh.length ? fresh : pool)[Math.floor(rng() * (fresh.length || pool.length))];
-    (used[kind] ??= []).push(entry);
-    return entry;
-  };
-  return chapter.layers.map((layer, li) => {
-    if (fixed.includes(li + 1)) return layer;
-    // Distinct kinds inside one layer, so a fork is a real choice.
-    const kinds = shuffled([...new Set(SHUFFLE_KINDS)], rng);
-    const weighted = shuffled(SHUFFLE_KINDS, rng);
-    const picks = [];
-    for (const k of [...weighted, ...kinds]) {
-      if (picks.length >= layer.length) break;
-      if (!picks.includes(k)) picks.push(k);
+  const bag = shuffled(
+    Object.entries(NODE_BAG).flatMap(([kind, n]) => Array(n).fill(kind)),
+    rng
+  );
+  const kinds = [];
+  for (const [li, layer] of chapter.layers.entries()) {
+    if (fixed.includes(li + 1)) {
+      kinds.push(null);
+      continue;
     }
-    return picks.map(take);
+    const row = [];
+    for (let lane = 0; lane < layer.length; lane++) {
+      let at = bag.findIndex(k => !row.includes(k));
+      if (at < 0) at = 0;
+      row.push(bag.splice(at, 1)[0]);
+    }
+    kinds.push(row);
+  }
+  return kinds;
+}
+
+/** Names / encounters for dealt kinds, preferring ones written for that part. */
+function dressLayers(chapter, kinds, rng) {
+  const pools = poolsFor(chapter);
+  const used = new Set();
+  return chapter.layers.map((layer, li) => {
+    if (!kinds[li]) return layer;
+    const here = band(li + 1);
+    return kinds[li].map(kind => {
+      const pool = pools[kind] ?? [{ entry: [kind, kind, ""], band: here }];
+      const fresh = pool.filter(p => !used.has(p.entry));
+      // 「最後一次」「決戰前」 names never leave the end of the chapter.
+      const fits = fresh.filter(p => p.band === here || (here !== "late" && p.band !== "late"));
+      const late = pool.filter(p => here === "late" || p.band !== "late");
+      const choices = fits.length ? fits : late.length ? late : pool;
+      const pick = choices[Math.floor(rng() * choices.length)];
+      used.add(pick.entry);
+      return pick.entry;
+    });
   });
 }
 
-/** One step-1→boss walk that never meets `kind` (node list), or null. */
-function pathAvoiding(nodes, kind) {
+/** [hard rule violations, same-kind forks inside one step] for a layout. */
+function violations(nodes) {
+  let hard = 0;
+  for (const [kind, min] of Object.entries(PATH_MINIMUMS))
+    hard += Math.max(0, min - minOnPath(nodes, kind));
   const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
-  const last = Math.max(...nodes.map(n => n.layer));
-  const walk = node => {
-    if (node.type === kind) return null;
-    if (node.layer === last) return [node];
-    for (const id of node.links) {
-      const rest = walk(byId[id]);
-      if (rest) return [node, ...rest];
-    }
-    return null;
-  };
-  for (const start of nodes.filter(n => n.layer === 1)) {
-    const path = walk(start);
-    if (path) return path;
+  for (const n of nodes)
+    if (NO_REPEAT.includes(n.type)) hard += n.links.filter(id => byId[id]?.type === n.type).length;
+  let soft = 0;
+  for (let l = 1; l <= 12; l++) {
+    const row = nodes.filter(n => n.layer === l).map(n => n.type);
+    soft += row.length - new Set(row).size;
   }
-  return null;
+  return hard * 100 + soft;
 }
 
 /**
- * Patch a random layout until every walk meets each REQUIRED_ON_EVERY_PATH
- * kind: put the kind on a random free step of an offending walk (swapping
- * with the node of that layer that already had it, so forks stay distinct).
+ * Local search: swap two dealt steps (the bag's counts never change) while
+ * the rule violations do not grow, until every hard rule holds; then keep
+ * polishing a little so forks offer different kinds where possible.
  */
-function repairLayers(chapterId, layers, rng) {
-  const fixed = FIXED_LAYERS[chapterId] ?? [];
-  const pools = poolsFor(CHAPTERS.find(c => c.id === chapterId));
-  for (let round = 0; round < 40; round++) {
-    const nodes = buildNodes(chapterId, layers);
-    const kind = REQUIRED_ON_EVERY_PATH.find(k => pathAvoiding(nodes, k));
-    if (!kind) return layers;
-    const spots = pathAvoiding(nodes, kind).filter(n => !fixed.includes(n.layer));
-    if (!spots.length) return layers;
-    const spot = spots[Math.floor(rng() * spots.length)];
-    const row = layers[spot.layer - 1].slice();
-    const holder = row.findIndex(e => e[0] === kind);
-    const pool = pools[kind] ?? [[kind, kind, ""]];
-    if (holder >= 0) [row[holder], row[spot.lane]] = [row[spot.lane], row[holder]];
-    else row[spot.lane] = pool[Math.floor(rng() * pool.length)];
-    layers = layers.map((l, i) => (i === spot.layer - 1 ? row : l));
+function searchKinds(chapter, start, probe, rng) {
+  const slots = [];
+  start.forEach((row, li) => row?.forEach((_, lane) => slots.push([li, lane])));
+  let kinds = start.map(row => (row ? [...row] : row));
+  let score = violations(probe(kinds));
+  let polish = 0;
+  for (let step = 0; step < 2500 && score > 0; step++) {
+    if (score < 100 && ++polish > 300) break;
+    const a = slots[Math.floor(rng() * slots.length)];
+    const b = slots[Math.floor(rng() * slots.length)];
+    if (kinds[a[0]][a[1]] === kinds[b[0]][b[1]]) continue;
+    const next = kinds.map(row => (row ? [...row] : row));
+    [next[a[0]][a[1]], next[b[0]][b[1]]] = [next[b[0]][b[1]], next[a[0]][a[1]]];
+    const s = violations(probe(next));
+    if (s <= score || rng() < 0.01) {
+      kinds = next;
+      score = s;
+    }
   }
-  return layers;
+  return { kinds, score };
 }
 
 const layoutCache = new Map();
@@ -407,8 +450,9 @@ const layoutCache = new Map();
 /**
  * Chapter nodes for a route seed. Chapters 1-2 are reshuffled per seed (node
  * kinds, names, encounters; the fork shape, entrance, 第 8 步精英 gate and the
- * boss stay), retrying until every path has a 祭壇, 營火, 奇遇 and 黑市 (連鎖
- * 事件必達防呆). Chapter 3 and seedless routes use the hand-made layout.
+ * boss stay), dealt from NODE_BAG and retried until every path has a 祭壇 and
+ * a 營火, at least 3 normal battles and 2 奇遇, with no 營火接營火. Chapter 3
+ * and seedless routes use the hand-made layout.
  */
 export function chapterNodes(chapterId, seed) {
   const chapter = CHAPTERS.find(c => c.id === chapterId);
@@ -418,13 +462,19 @@ export function chapterNodes(chapterId, seed) {
   if (layoutCache.has(key)) return layoutCache.get(key);
   const rng = seededRng(Number(seed) * 31 + chapterId * 7919);
   let nodes = CHAPTER_NODES[chapterId];
-  for (let attempt = 0; attempt < 400; attempt++) {
-    const candidate = buildNodes(chapterId, repairLayers(chapterId, randomLayers(chapter, rng), rng));
-    if (validLayout(candidate)) {
-      nodes = candidate;
-      break;
-    }
+  const probe = kinds =>
+    buildNodes(
+      chapterId,
+      chapter.layers.map((layer, li) => (kinds[li] ? kinds[li].map(k => [k, k, ""]) : layer))
+    );
+  let best = null;
+  for (let restart = 0; restart < 16; restart++) {
+    const found = searchKinds(chapter, dealKinds(chapter, rng), probe, rng);
+    if (!best || found.score < best.score) best = found;
+    if (best.score < 100) break;
   }
+  // Even an imperfect best try keeps the v1.1 node mix (never the old map).
+  if (best) nodes = buildNodes(chapterId, dressLayers(chapter, best.kinds, rng));
   layoutCache.set(key, nodes);
   return nodes;
 }
@@ -468,6 +518,20 @@ export function nextChoices(route) {
   const here = routeNode(route);
   if (!here) return nodes.filter(n => n.layer === 1);
   return here.links.map(id => nodeById(route, id)).filter(Boolean);
+}
+
+/** Is a node of `type` still reachable ahead of the current node (this chapter)? */
+export function typeAhead(route, type) {
+  const seen = new Set();
+  const queue = nextChoices(route).slice();
+  while (queue.length) {
+    const node = queue.shift();
+    if (!node || seen.has(node.id)) continue;
+    seen.add(node.id);
+    if (node.type === type) return true;
+    for (const id of node.links) queue.push(nodeById(route, id));
+  }
+  return false;
 }
 
 export function canMoveTo(route, id) {

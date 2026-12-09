@@ -160,8 +160,8 @@ export default function RouteMap({
               disabled={!pickable}
               onClick={() => onPick(n.id)}
               data-node-id={n.id}
-              aria-label={visible ? `${kind.label}：${n.name}（${n.subtitle}）` : `迷霧中的${kind.label}（???）`}
-              title={visible ? `${n.name}\n${n.subtitle}` : `迷霧中的${kind.label}：???`}
+              aria-label={visible ? `${kind.label}：${n.name}（${n.subtitle}）` : `未探索路線・偵測到：${kind.label}`}
+              title={visible ? `${n.name}\n${n.subtitle}` : `未探索路線・偵測到：${kind.label}`}
             >
               <span className="route-node-icon">{kind.icon}</span>
               <span className="route-node-name">{visible ? n.name : "???"}</span>

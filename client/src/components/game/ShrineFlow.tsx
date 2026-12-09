@@ -655,7 +655,7 @@ export default function ShrineFlow({
               <span>選擇後必須通過該職業的荒謬考驗！</span>
             </div>
             <div className="shrine-target-grid">
-              {shrineTargetOptions(classId, Boolean(player?.evil)).map(t => {
+              {shrineTargetOptions(classId, Boolean(player?.evil), Boolean(player?.holy)).map(t => {
                 const unlocks = classFusionUnlocks(t.id, owned, evilOpts);
                 const art =
                   t.temptation ? ASSETS.priestevil : (ASSETS as any)[t.id];
@@ -694,7 +694,7 @@ export default function ShrineFlow({
             onDamage={onDamage}
             perks={player?.items}
             onUseItem={onUseItem}
-            faithChoice={classId === "priest" && target === "priest" && !player?.evil}
+            faithChoice={classId === "priest" && target === "priest" && !player?.evil && !player?.holy}
           />
         )}
         {stage === "corruptDice" && (
@@ -1035,6 +1035,7 @@ export default function ShrineFlow({
                     skill={candidateFor(s.id)}
                     compact
                     player={player}
+                    planning
                     actionLabel="學習"
                     locked={player.evil && s.tags?.includes("神聖")}
                     onClick={() => chooseSkill(s.id)}

@@ -42,7 +42,7 @@ export const SIDE_QUESTS = Object.freeze([
     chapters: [2, 3],
     title: "莉莉絲秘密財務報表",
     icon: "book",
-    line: "這份報表要是被父王看到……算了，他根本不會看。冒險者，幫本宮對一下帳。",
+    line: "這份報表要是被父王看到……算了，他根本不會看。{hero}，幫本宮對一下帳。",
     note: "一本燙金帳簿從天而降，封面寫著「王室機密：繼承後預算（草案）」。",
     choices: [
       {
@@ -69,7 +69,7 @@ export const SIDE_QUESTS = Object.freeze([
     chapters: [1],
     title: "見習女巫機率魔藥鍋",
     icon: "jelly",
-    line: "這鍋魔藥有 3/7 的機率讓你變強、4/7 的機率讓你拉肚子！要喝喝看嗎？",
+    line: "這位叫{hero}的客人！這鍋魔藥有 3/7 的機率讓你變強、4/7 的機率讓你拉肚子！要喝喝看嗎？",
     note: "森林裡一個戴歪帽子的見習女巫正在攪一鍋會冒愛心泡泡的藥。",
     choices: [
       {
@@ -96,7 +96,7 @@ export const SIDE_QUESTS = Object.freeze([
     chapters: [1],
     title: "迷路魔王軍快遞員",
     icon: "mail",
-    line: "請問魔王城怎麼走？這個包裹寫著『極機密・別西卜專用』，晚到會被撒旦大人燒成灰……",
+    line: "{hero}大人，請問魔王城怎麼走？這個包裹寫著『極機密・別西卜專用』，晚到會被撒旦大人燒成灰……",
     note: "一隻背著大紙箱的小惡魔蹲在路邊哭，箱子還在微微發出呼嚕聲。",
     choices: [
       {
@@ -142,7 +142,7 @@ export const SIDE_QUESTS = Object.freeze([
     chapters: [2, 3],
     title: "撒旦傳令官秘密交接",
     icon: "crown",
-    line: "噓……撒旦大人最近吃醋吃到睡不著，聽說有本《愛妻解鎖 108 姿勢（？）全圖鑑》能救他……你有嗎？",
+    line: "噓……{hero}，撒旦大人最近吃醋吃到睡不著，聽說有本《愛妻解鎖 108 姿勢（？）全圖鑑》能救他……你有嗎？",
     note: "一隻戴單片眼鏡的蝙蝠傳令官在樹蔭下壓低聲音，翅膀裡夾著一張皺巴巴的情書草稿。",
     choices: [
       {
@@ -163,7 +163,7 @@ export const SIDE_QUESTS = Object.freeze([
     chapters: [2, 3],
     title: "阿財雙面撒旦硬幣攤",
     icon: "dice",
-    line: "猜正反面！猜中兩倍奉還！（小聲：兩面都印撒旦大人，P(反面) = 0）",
+    line: "{hero}，猜正反面！猜中兩倍奉還！（小聲：兩面都印撒旦大人，P(反面) = 0）",
     note: "阿財在路邊擺了一張小桌子，桌上一枚閃閃發亮的硬幣，兩面都是撒旦的帥臉。",
     choices: [
       {
@@ -210,7 +210,7 @@ export const SIDE_QUESTS = Object.freeze([
     chapters: [2],
     title: "溫泉猴子大數法則賭局",
     icon: "cards",
-    line: "賭一把就是運氣，賭一千把就是數學！要玩一把還是十把？吱吱！",
+    line: "{hero}！賭一把就是運氣，賭一千把就是數學！要玩一把還是十把？吱吱！",
     note: "一群泡湯泡到滿臉通紅的猴子，圍著木桶擲骰子賭溫泉饅頭。",
     choices: [
       {
@@ -287,7 +287,7 @@ export const SIDE_QUESTS = Object.freeze([
     chapters: [3],
     title: "女僕長婚禮座位表難題",
     icon: "book",
-    line: "婚禮主桌只剩一個位子……莉莉絲殿下、阿財、還是冒險者大人？排錯了撒旦大人會暴走的！",
+    line: "婚禮主桌只剩一個位子……莉莉絲殿下、阿財、還是{hero}大人？排錯了撒旦大人會暴走的！",
     note: "骷髏女僕長抱著一疊座位表，眼窩裡的火焰快熄滅了。",
     choices: [
       {
@@ -333,7 +333,7 @@ export const SIDE_QUESTS = Object.freeze([
     chapters: [2, 3],
     title: "罷工中的珍奶機率女神",
     icon: "dice",
-    line: "本女神罷工中！除非有人請我喝珍奶，不然今天的骰子都不擲了！（躺平）",
+    line: "{hero}！本女神罷工中！除非有人請我喝珍奶，不然今天的骰子都不擲了！（躺平）",
     note: "機率女神穿著睡衣躺在雲朵上，舉著「調漲珍奶預算」的抗議牌。",
     choices: [
       {

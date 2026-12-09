@@ -98,6 +98,40 @@ export const MERCHANT_ITEMS = Object.freeze([
 ]);
 
 /**
+ * v1.1 高級補給 (金幣去化): one of these sits in the 5th slot of every stall.
+ */
+export const PREMIUM_ITEMS = Object.freeze([
+  {
+    id: "whetstone",
+    name: "皇家秘銀磨刀石",
+    icon: "🗡️",
+    price: 85,
+    kind: "premium",
+    attackBonus: 0.08,
+    effect: "永久：所有技能傷害 +8%（可重複購買疊加）。",
+  },
+  {
+    id: "vitalityPotion",
+    name: "巨人之心生命藥劑",
+    icon: "❤️‍🔥",
+    price: 75,
+    kind: "premium",
+    maxHp: 15,
+    effect: "永久：最大 HP +15，並立刻回復 15 HP。",
+  },
+  {
+    id: "goldenDie",
+    name: "頂級純金灌鉛骰組",
+    icon: "🥇",
+    price: 110,
+    kind: "premium",
+    stashKey: "loadedDie",
+    count: 2,
+    effect: "一次收進 2 顆【灌鉛的幸運六面骰】：之後兩次祭壇／事件擲骰強制 11～12。",
+  },
+]);
+
+/**
  * 永久被動改運遺物 (90 金): one per visit in the 4th slot, never twice.
  * Kept forever in `player.items[stashKey]`.
  */
@@ -211,7 +245,7 @@ export const SUNGLASSES = Object.freeze({
 
 export const MERCHANT_ITEMS_BY_ID = Object.freeze(
   Object.fromEntries(
-    [...MERCHANT_ITEMS, ...RELICS, ...GIFTS, LOVE_BOOK, SUNGLASSES].map(item => [item.id, item])
+    [...MERCHANT_ITEMS, ...PREMIUM_ITEMS, ...RELICS, ...GIFTS, LOVE_BOOK, SUNGLASSES].map(item => [item.id, item])
   )
 );
 

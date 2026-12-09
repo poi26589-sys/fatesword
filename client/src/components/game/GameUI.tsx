@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import {
   Sword,
   Shield,
@@ -299,12 +300,17 @@ export function Modal({
   children,
   onClose,
   wide = false,
+  portal = false,
+  className = "",
 }: {
   title: string;
   kicker?: string;
   children: ReactNode;
   onClose?: () => void;
   wide?: boolean;
+  /** Render on document.body (full-screen, above every HUD layer). */
+  portal?: boolean;
+  className?: string;
 }) {
   useEffect(() => {
     const old = document.body.style.overflow;
@@ -318,10 +324,10 @@ export function Modal({
       window.removeEventListener("keydown", fn);
     };
   }, [onClose]);
-  return (
-    <div className="modal-backdrop">
+  const dialog = (
+    <div className={`modal-backdrop ${portal ? "is-portal" : ""}`}>
       <section
-        className={`game-modal ${wide ? "wide" : ""}`}
+        className={`game-modal ${wide ? "wide" : ""} ${className}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}
@@ -343,6 +349,7 @@ export function Modal({
       </section>
     </div>
   );
+  return portal && typeof document !== "undefined" ? createPortal(dialog, document.body) : dialog;
 }
 
 export function SkillCard({
@@ -358,6 +365,7 @@ export function SkillCard({
   onInspect,
   actionLabel,
   fusionHint = false,
+  planning = false,
 }: {
   skill: any;
   onClick?: () => void;
@@ -372,6 +380,8 @@ export function SkillCard({
   actionLabel?: string;
   /** Show the fusion recipe line (equipped cards in the dock). */
   fusionHint?: boolean;
+  /** Out-of-battle preview (獎勵卡／祭壇／黑市): permanent bonuses only. */
+  planning?: boolean;
 }) {
   const data = SKILLS[skill.id] || FUSION_BY_ID[skill.id] || skill;
   const q = skill.quality || "normal";
@@ -380,7 +390,7 @@ export function SkillCard({
   const nap = Number(skill.napMultiplier) || 0;
   const anomaly = skill.dice ? anomalyFor(skill.dice) : null;
   const name = anomaly === "egg" ? "丟生雞蛋" : skill.name || data.name;
-  const preview = skillPreview(skill, player, target);
+  const preview = skillPreview(skill, player, target, planning);
   if (compact) {
     const fusionCard = data.kind === "fusion" || skill.kind === "fusion";
     const cooling = (skill.cooldownLeft || 0) > 0;
@@ -530,6 +540,11 @@ export function SkillCard({
       </p>
       {anomaly && anomaly !== "egg" && (
         <p className="anomaly-description">{ANOMALIES[anomaly].description}</p>
+      )}
+      {player && (
+        <small className="skill-preview-line" title={preview.detail}>
+          {preview.primary} · {preview.secondary}
+        </small>
       )}
       <div className="skill-card-bottom">
         <span>

@@ -115,17 +115,28 @@ export function drawChapterEvent(player, chapter, rng = Math.random) {
   const seen = Array.isArray(player?.eventsSeen) ? player.eventsSeen : [];
   const deck = player?.eventDeck?.[chapter] ?? CHAPTER_EVENT_POOLS[chapter] ?? [];
   const heraldWanted = romance.jealous && !romance.bookDelivered;
+  // 撒旦傳令官 shows once per run — except one delivery visit when you
+  // finally hold the book (so the chain can always finish).
+  const heraldOpen = !seen.includes("herald") || (canDeliverBook(player) && !romance.heraldDelivery);
   let eventId = null;
-  if (heraldWanted && chapter >= 3 && canDeliverBook(player)) eventId = "herald";
-  else if (heraldWanted && unit(rng) < ROMANCE_RULES.heraldWeight) eventId = "herald";
-  if (!eventId) eventId = deck.find(id => !seen.includes(id) && ROAD_EVENTS_BY_ID[id]) ?? null;
+  if (heraldWanted && heraldOpen && canDeliverBook(player)) eventId = "herald";
+  else if (heraldWanted && heraldOpen && unit(rng) < ROMANCE_RULES.heraldWeight) eventId = "herald";
+  if (!eventId)
+    eventId = deck.find(id => !seen.includes(id) && id !== "herald" && ROAD_EVENTS_BY_ID[id]) ?? null;
   if (!eventId) {
-    const pool = (CHAPTER_EVENT_POOLS[chapter] ?? ROAD_EVENTS.map(e => e.id)).filter(
-      id => !seen.includes(id)
-    );
-    eventId = pick(pool.length ? pool : CHAPTER_EVENT_POOLS[chapter] ?? [], rng) ?? ROAD_EVENTS[0].id;
+    // Never a repeat inside a run: any unseen event from this chapter, then
+    // any unseen event at all; only when all 19 are spent does it recycle.
+    const unseen = list => list.filter(id => !seen.includes(id) && id !== "herald");
+    const pool = unseen([...(CHAPTER_EVENT_POOLS[chapter] ?? [])]);
+    const any = unseen(ROAD_EVENTS.map(e => e.id));
+    const last = seen[seen.length - 1];
+    const recycle = ROAD_EVENTS.map(e => e.id).filter(id => id !== "herald" && id !== last);
+    eventId = pick(pool.length ? pool : any.length ? any : recycle, rng) ?? ROAD_EVENTS[0].id;
   }
-  return { eventId, player: { ...player, eventsSeen: [...seen, eventId] } };
+  const delivery = eventId === "herald" && seen.includes("herald");
+  const next = { ...player, eventsSeen: seen.includes(eventId) ? seen : [...seen, eventId] };
+  if (delivery) next.romance = { ...romance, heraldDelivery: true };
+  return { eventId, player: next };
 }
 
 /** Whether a choice can be taken right now (e.g. the vending machine costs HP). */

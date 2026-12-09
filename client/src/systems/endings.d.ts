@@ -33,5 +33,16 @@ export function recordClear(
 ): { history: ClearEntry[]; medals: string[] };
 export function isUnluckyRepeat(previous: RunRoute | null | undefined, current: RunRoute | null | undefined): boolean;
 export function recordRunRoute(run: RunRoute | null | undefined, storage?: Store): boolean;
+export interface RunStats {
+  runId?: string;
+  path: string[];
+  traps: string[];
+  medals: number;
+  pairs: number;
+  naturalRolls?: number;
+  [extra: string]: unknown;
+}
+export function newRunStats(rng?: () => number): RunStats;
+export function mergeRunStats(older: any, newer: any): any;
 export function takeUnluckyBonus(storage?: Store): number;
 export function codexCgUnlocked(opts?: { medals?: number; dev?: boolean; history?: readonly unknown[] }): boolean;

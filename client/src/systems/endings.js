@@ -164,6 +164,39 @@ export function recordRunRoute(run, storage) {
   return unlucky;
 }
 
+/** A fresh run's bookkeeping (route kinds, traps, medals, natural pairs). */
+export function newRunStats(rng = Math.random) {
+  return {
+    runId: `${Date.now().toString(36)}-${Math.floor(rng() * 1e9).toString(36)}`,
+    path: [],
+    traps: [],
+    medals: 0,
+    pairs: 0,
+    naturalRolls: 0,
+  };
+}
+
+/**
+ * Merge two copies of the same run's bookkeeping. Every counter only ever
+ * grows inside a run, so an older snapshot (e.g. a combat state's copy of the
+ * player) can never roll it back. Different runs: the newer one wins.
+ */
+export function mergeRunStats(older, newer) {
+  if (!newer) return older ?? newer;
+  if (!older || older.runId !== newer.runId) return newer;
+  const longer = key => ((older[key]?.length ?? 0) > (newer[key]?.length ?? 0) ? older[key] : newer[key]) ?? [];
+  const most = key => Math.max(Number(older[key]) || 0, Number(newer[key]) || 0);
+  return {
+    ...older,
+    ...newer,
+    path: [...longer("path")],
+    traps: [...longer("traps")],
+    medals: most("medals"),
+    pairs: most("pairs"),
+    naturalRolls: most("naturalRolls"),
+  };
+}
+
 /** Collect the banked 非酋補償金 (0 when none) and clear it. */
 export function takeUnluckyBonus(storage) {
   const bonus = Number(readJson(UNLUCKY_BONUS_KEY, 0, storage)) || 0;

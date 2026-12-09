@@ -49,22 +49,39 @@ export const RANDOM_HERO_NAMES = Object.freeze([
   "背鍋專業戶",
 ]);
 
-/** Visible characters (emoji and CJK count as one each). */
-export function nameLength(name) {
-  return [...String(name ?? "").trim()].length;
+/** Trim and collapse runs of whitespace (「阿　　財」 → 「阿 財」). */
+export function collapseName(name) {
+  return String(name ?? "").replace(/[\s　]+/g, " ").trim();
 }
 
-/** "" when fine, otherwise the reason (shown under the input). */
+const segmenter =
+  typeof Intl !== "undefined" && typeof Intl.Segmenter === "function"
+    ? new Intl.Segmenter("zh-Hant", { granularity: "grapheme" })
+    : null;
+
+/**
+ * Visible characters: user-perceived graphemes, so 👨‍👩‍👧 or 🇹🇼 count as one,
+ * same as a CJK character. Whitespace runs count once.
+ */
+export function nameLength(name) {
+  const text = collapseName(name);
+  if (!segmenter) return [...text].length;
+  let n = 0;
+  for (const _ of segmenter.segment(text)) n += 1;
+  return n;
+}
+
+export const HERO_NAME_HINT = `請輸入 ${HERO_NAME_MIN}～${HERO_NAME_MAX} 個字（可使用🎲隨機產生）`;
+
+/** "" when fine, otherwise the hint shown in red under the input. */
 export function heroNameError(name) {
   const n = nameLength(name);
-  if (n < HERO_NAME_MIN) return `名字至少 ${HERO_NAME_MIN} 個字`;
-  if (n > HERO_NAME_MAX) return `名字最多 ${HERO_NAME_MAX} 個字`;
-  return "";
+  return n < HERO_NAME_MIN || n > HERO_NAME_MAX ? HERO_NAME_HINT : "";
 }
 
 /** Trimmed name, or the default when it is not 3～6 characters. */
 export function cleanHeroName(name) {
-  const trimmed = String(name ?? "").trim().replace(/\s+/g, " ");
+  const trimmed = collapseName(name);
   return heroNameError(trimmed) ? DEFAULT_HERO_NAME : trimmed;
 }
 

@@ -1,5 +1,8 @@
 export type MerchantItemId =
   | "sleepPill"
+  | "whetstone"
+  | "vitalityPotion"
+  | "goldenDie"
   | "copyScroll"
   | "loadedDie"
   | "blindBox"
@@ -18,7 +21,11 @@ export interface MerchantItem {
   readonly name: string;
   readonly icon: string;
   readonly price: number;
-  readonly kind: "stash" | "instant" | "relic" | "gift";
+  readonly kind: "stash" | "instant" | "relic" | "gift" | "premium";
+  /** v1.1 高級補給: permanent attack %, max HP, or several stash items. */
+  readonly attackBonus?: number;
+  readonly maxHp?: number;
+  readonly count?: number;
   readonly stashKey?: StashKey;
   /** Can be bought again and again (stacks in the backpack). */
   readonly repeatable?: boolean;
@@ -41,6 +48,7 @@ export const MERCHANT_RULES: Readonly<{
 }>;
 export const MERCHANT_ITEMS: readonly MerchantItem[];
 export const RELICS: readonly MerchantItem[];
+export const PREMIUM_ITEMS: readonly MerchantItem[];
 export const GIFTS: readonly MerchantItem[];
 export const LOVE_BOOK: MerchantItem;
 export const SUNGLASSES: MerchantItem;

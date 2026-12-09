@@ -173,20 +173,25 @@ export const ENCOUNTERS = Object.freeze({
     { id: "kingguard", name: "魔王城最後守衛", hp: 180, attack: 13, type: "undead", rank: "boss" },
   ],
 });
-/** Chapter scaling for regular foes: [hp multiplier, attack bonus]. */
-const CHAPTER_SCALE = { 1: [1, 0], 2: [1.4, 2], 3: [1.7, 3] };
+/**
+ * v1.1 balance. Regular foes: [hp multiplier, attack multiplier, attack bonus]
+ * (第一章小怪傷害 −22%; 第二、三章更硬更痛). Elites/bosses: [hp, attack bonus].
+ */
+export const CHAPTER_SCALE = Object.freeze({ 1: [1, 0.78, 0], 2: [1.6, 1, 3], 3: [1.95, 1, 4] });
+export const RANKED_SCALE = Object.freeze({ 1: [1, 0], 2: [1.15, 1], 3: [1.25, 2] });
 
 /** Enemies for a route encounter key in a given chapter. */
 export function encounterEnemies(key, chapter = 1) {
   const list = ENCOUNTERS[key] ?? ENCOUNTERS.goblin;
-  const [hpScale, attackBonus] = CHAPTER_SCALE[chapter] ?? CHAPTER_SCALE[1];
+  const [hpScale, attackScale, attackBonus] = CHAPTER_SCALE[chapter] ?? CHAPTER_SCALE[1];
+  const [rankHp, rankAttack] = RANKED_SCALE[chapter] ?? RANKED_SCALE[1];
   return list.map(enemy =>
     enemy.rank
-      ? { ...enemy }
+      ? { ...enemy, hp: Math.round(enemy.hp * rankHp), attack: enemy.attack + rankAttack }
       : {
           ...enemy,
           hp: Math.round(enemy.hp * hpScale),
-          attack: enemy.attack + attackBonus,
+          attack: Math.max(1, Math.round(enemy.attack * attackScale)) + attackBonus,
         }
   );
 }
@@ -474,6 +479,10 @@ export function useSkill(state, skillId, targetId, forced) {
     addComicEvent(next, "×2 強效!!");
   }
 
+  // v1.1 戰鬥紀錄: every skill reports its real numbers (damage / healing).
+  const enemyHpBefore = next.enemies.reduce((sum, e) => sum + Math.max(0, e.hp), 0);
+  const hpBefore = next.player.hp;
+  const logBefore = next.log.length;
   if (actionSkill.anomaly === ANOMALIES.egg.id) {
     performEggAction(next, targetId);
   } else {
@@ -494,6 +503,16 @@ export function useSkill(state, skillId, targetId, forced) {
     }
   }
 
+  {
+    const dealt = enemyHpBefore - next.enemies.reduce((sum, e) => sum + Math.max(0, e.hp), 0);
+    const healed = next.player.hp - hpBefore;
+    const fresh = next.log.slice(logBefore).join(" ");
+    const parts = [];
+    if (dealt > 0 && !/造成 d+ 點/.test(fresh)) parts.push(`造成 ${dealt} 點傷害`);
+    if (healed > 0 && !/回復 d+/.test(fresh)) parts.push(`回復 ${healed} HP`);
+    if (parts.length) addLog(next, `【${actionDefinition.name}】${parts.join("，")}。`);
+  }
+
   if (isFusion) {
     setFusionCooldown(next, fusion.baseId ?? fusion.id, fusion.cooldown ?? 3);
   } else if (skillId !== "basic" && entryIndex >= 0) {
@@ -512,11 +531,13 @@ export function useSkill(state, skillId, targetId, forced) {
     next.player.statuses.clumsy -= 1;
     if (next.player.statuses.clumsy <= 0) delete next.player.statuses.clumsy;
   }
-  // Run-wide stats for the ending card (turns taken, fusions cast).
-  const runStats = next.player.runStats ?? { turns: 0, fusions: 0 };
-  next.player.runStats = {
-    turns: (Number(runStats.turns) || 0) + 1,
-    fusions: (Number(runStats.fusions) || 0) + (isFusion ? 1 : 0),
+  // Whole-run combat counters for the ending card (turns taken, fusions
+  // cast). Kept apart from `player.runStats` (route / medals bookkeeping),
+  // which the engine must never touch.
+  const combatStats = next.player.combatStats ?? { turns: 0, fusions: 0 };
+  next.player.combatStats = {
+    turns: (Number(combatStats.turns) || 0) + 1,
+    fusions: (Number(combatStats.fusions) || 0) + (isFusion ? 1 : 0),
   };
 
   if (actionSkill.anomaly === ANOMALIES.divine.id) {
@@ -1633,8 +1654,15 @@ function enemyTurn(state) {
         if (markEnemyVictory(state)) break;
       }
     }
-    incoming *= Number(enemy.romanceMultiplier) || 1;
-    applyPlayerDamage(state.player, incoming);
+    const rage = Number(enemy.romanceMultiplier) || 1;
+    incoming *= rage;
+    const shieldBefore = state.player.shield;
+    const taken = applyPlayerDamage(state.player, incoming);
+    const absorbed = Math.max(0, shieldBefore - state.player.shield);
+    addLog(
+      state,
+      `${enemy.name} 攻擊！造成 ${taken} 點傷害${absorbed ? `（護盾吸收 ${absorbed}）` : ""}${rage > 1 ? `（😈 醋罈子狂暴 ×${rage}）` : ""}。`
+    );
     if (enemy.heart && state.player.hp > 0) {
       if (Number(state.player.items?.[SUNGLASSES_KEY]) > 0) {
         addLog(state, `${enemy.name} 發射愛心雷射——抗閃光墨鏡完全擋下！`);

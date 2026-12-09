@@ -9,6 +9,8 @@ export interface Romance {
   candyChapter: number;
   debtChapter: number;
   heraldSeen: boolean;
+  /** v1.1: the one extra 撒旦傳令官 visit to hand over the book was used. */
+  heraldDelivery?: boolean;
 }
 export const AFFINITY_MIN: number;
 export const AFFINITY_MAX: number;

@@ -40,11 +40,11 @@ describe("黑市哥布林・阿財", () => {
     expect(MERCHANT.line).toContain("別跟撒旦說");
   });
 
-  it("貨架每次 3 件道具不重複 + 第 4 格永久遺物", () => {
+  it("貨架每次 3 件道具不重複 + 第 4 格永久遺物 + 第 5 格高級補給", () => {
     for (let k = 0; k < 30; k++) {
       const shelf = drawShelf(Math.random);
-      expect(shelf).toHaveLength(4);
-      expect(new Set(shelf).size).toBe(4);
+      expect(shelf).toHaveLength(5);
+      expect(new Set(shelf).size).toBe(5);
       expect(shelf.slice(0, 3).some(isRelic)).toBe(false);
       expect(isRelic(shelf[3])).toBe(true);
     }

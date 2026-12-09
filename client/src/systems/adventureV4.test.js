@@ -156,12 +156,16 @@ describe("chapter route map", () => {
 });
 
 describe("encounters", () => {
-  it("scales normal foes by chapter but keeps elites and bosses fixed", () => {
+  it("v1.1: scales foes by chapter (第一章小怪 −22% 攻擊，後期精英/Boss 更硬)", () => {
     const [g1] = encounterEnemies("goblin", 1);
     const [g3] = encounterEnemies("goblin", 3);
     expect(g3.hp).toBeGreaterThan(g1.hp);
     expect(g3.attack).toBeGreaterThan(g1.attack);
-    expect(encounterEnemies("chickenboss", 3)[0].hp).toBe(135);
+    expect(encounterEnemies("chickenboss", 1)[0].hp).toBe(135);
+    expect(encounterEnemies("chickenboss", 3)[0].hp).toBeGreaterThan(135);
+    // 第一章史萊姆 5 → 4 攻擊; 撒旦 more tension in chapter 3.
+    expect(encounterEnemies("slime", 1)[0].attack).toBe(4);
+    expect(encounterEnemies("satanboss", 3)[0].hp).toBeGreaterThanOrEqual(250);
   });
 
   it("starts a combat from an encounter key with the node label in the log", () => {
