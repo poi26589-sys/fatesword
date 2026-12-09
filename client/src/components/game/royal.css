@@ -1,0 +1,533 @@
+/* ---- v1.0 royal UI ------------------------------------------------------- */
+
+.safe-image-fallback {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 4px;
+  min-height: 120px;
+  border: 3px dashed #6a5d80;
+  border-radius: 12px;
+  background: repeating-linear-gradient(135deg, #f3edfb 0 12px, #e6dcf5 12px 24px);
+  color: #5b4b77;
+  font-weight: 800;
+  text-align: center;
+}
+.safe-image-fallback span {
+  font-size: 30px;
+}
+
+/* 好感度 chips in the top bar */
+.affinity-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+.affinity-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border: 2px solid #1a1a1a;
+  border-radius: 999px;
+  background: #fff8e6;
+  color: #2a1600;
+  font-size: 14px;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 #1a1a1a;
+}
+.affinity-chip b {
+  font-weight: 900;
+}
+.affinity-chip em {
+  min-width: 22px;
+  font-style: normal;
+  font-weight: 900;
+  text-align: center;
+}
+.affinity-chip.is-up em {
+  color: #c2185b;
+}
+.affinity-chip.is-down em {
+  color: #3949ab;
+}
+.affinity-chip.is-max {
+  background: linear-gradient(120deg, #fff3a8, #ffce42);
+  box-shadow: 2px 2px 0 #1a1a1a, 0 0 10px #ffce42;
+}
+.affinity-chip.is-open {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 #1a1a1a;
+}
+.affinity-float {
+  position: absolute;
+  left: 50%;
+  top: -4px;
+  font-style: normal;
+  font-weight: 900;
+  font-size: 16px;
+  pointer-events: none;
+  text-shadow: 0 0 3px #fff, 1px 1px 0 #1a1a1a;
+  animation: affinityFloat 1.3s ease-out forwards;
+}
+.affinity-float.up {
+  color: #ff4f9a;
+}
+.affinity-float.down {
+  color: #5c6bc0;
+}
+@keyframes affinityFloat {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.6);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(-50%, -8px) scale(1.25);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -34px) scale(1);
+  }
+}
+.romance-mode {
+  padding: 2px 8px;
+  border: 2px solid #1a1a1a;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 900;
+  color: #fff;
+}
+.romance-mode.is-rage {
+  background: #d32f2f;
+  animation: rageBlink 1s steps(2) infinite;
+}
+.romance-mode.is-heart {
+  background: #ff4f9a;
+}
+@keyframes rageBlink {
+  50% {
+    background: #7f0000;
+  }
+}
+.affinity-pop {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 95;
+  width: min(330px, 86vw);
+  padding: 10px 12px;
+  border: 3px solid #1a1a1a;
+  border-radius: 12px;
+  background: #fffdf6;
+  color: #2a1600;
+  box-shadow: 4px 4px 0 #1a1a1a;
+}
+.affinity-pop header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.affinity-pop header > span {
+  font-size: 26px;
+}
+.affinity-pop header div {
+  display: grid;
+  flex: 1;
+}
+.affinity-pop header small {
+  color: #6a5d80;
+  font-weight: 700;
+}
+.affinity-pop ul {
+  margin: 8px 0 4px;
+  padding-left: 18px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.affinity-range {
+  color: #6a5d80;
+}
+
+/* Romance pop-ups */
+.romance-popup {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: #1a0a2acc;
+  animation: romanceIn 0.35s ease-out both;
+}
+.romance-popup.is-jealousy {
+  background: radial-gradient(circle, #b71c1ccc, #2a0000ee);
+  animation: romanceIn 0.35s ease-out both, redAlert 0.9s steps(2) 3;
+}
+.romance-popup.is-heart {
+  background: radial-gradient(circle, #ff8ac0cc, #3a0a2aee);
+}
+.romance-popup.is-lilith {
+  background: radial-gradient(circle, #ffd36bcc, #3a1a00ee);
+}
+.romance-fireworks {
+  position: absolute;
+  inset: 0;
+  background-size: min(90vw, 760px) auto;
+  background-position: center 8%;
+  background-repeat: no-repeat;
+  opacity: 0.85;
+  pointer-events: none;
+  animation: fireworksPulse 1.6s ease-in-out infinite alternate;
+}
+@keyframes fireworksPulse {
+  from {
+    transform: scale(0.96);
+    filter: brightness(1);
+  }
+  to {
+    transform: scale(1.04);
+    filter: brightness(1.3);
+  }
+}
+@keyframes romanceIn {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes redAlert {
+  50% {
+    background: #000000ee;
+  }
+}
+.romance-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: min(560px, 94vw);
+  padding: 22px 22px 18px;
+  border: 4px solid #1a1a1a;
+  border-radius: 16px;
+  background: #fffdf6;
+  color: #2a1600;
+  text-align: center;
+  box-shadow: 6px 6px 0 #1a1a1a;
+  animation: medalIn 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.is-jealousy .romance-card {
+  border-color: #b71c1c;
+  box-shadow: 6px 6px 0 #1a1a1a, 0 0 40px #ff1744;
+}
+.is-heart .romance-card {
+  border-color: #ff4f9a;
+  box-shadow: 6px 6px 0 #1a1a1a, 0 0 40px #ff80c0;
+}
+.romance-kicker {
+  font-family: "Cinzel", "Noto Sans TC", serif;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #b71c1c;
+}
+.is-heart .romance-kicker {
+  color: #d81b60;
+}
+.is-lilith .romance-kicker {
+  color: #a66a00;
+}
+.romance-icon {
+  font-size: 54px;
+  line-height: 1;
+}
+.romance-card h2 {
+  margin: 0;
+  font-size: calc(24px * var(--fs-up, 1));
+}
+.romance-line {
+  margin: 0;
+  font-size: calc(17px * var(--fs-up, 1));
+  line-height: 1.55;
+}
+.romance-note {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #f3edfb;
+  font-size: calc(14px * var(--fs-up, 1));
+  line-height: 1.5;
+}
+
+/* Heart-mode enemies: halo on top of the portrait */
+.heart-halo {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: -6%;
+  height: 34%;
+  z-index: 3;
+  background-size: 100% 200%;
+  background-position: 50% 0%;
+  background-repeat: no-repeat;
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: haloFloat 1.8s ease-in-out infinite alternate;
+}
+@keyframes haloFloat {
+  to {
+    transform: translateY(-4px) scale(1.04);
+  }
+}
+.enemy-card.is-heart .enemy-art {
+  filter: drop-shadow(0 0 10px #ff6fb5);
+}
+.enemy-card.is-rage .enemy-art {
+  filter: drop-shadow(0 0 10px #ff1744) saturate(1.3);
+}
+
+/* Name input on the class screen */
+.hero-name-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hero-name-field label {
+  font-weight: 900;
+}
+.hero-name-field input {
+  width: 9.5em;
+  padding: 7px 10px;
+  border: 3px solid #1a1a1a;
+  border-radius: 8px;
+  background: #fffdf6;
+  color: #2a1600;
+  font-size: 16px;
+  font-weight: 800;
+}
+.hero-name-field input[aria-invalid="true"] {
+  border-color: #d32f2f;
+}
+.hero-name-field .hero-name-error {
+  color: #ff8a80;
+  font-size: 14px;
+  font-weight: 800;
+}
+.hero-name-field .hero-name-ok {
+  color: #a5d6a7;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+/* 📜 皇家設定集 */
+.codex {
+  display: grid;
+  gap: 12px;
+}
+.codex-tabs {
+  display: flex;
+  gap: 8px;
+}
+.codex-tabs button {
+  flex: 1;
+  padding: 8px 10px;
+  border: 3px solid #1a1a1a;
+  border-radius: 10px 10px 0 0;
+  background: #e9e3f2;
+  color: #4a3d60;
+  font-weight: 900;
+  cursor: pointer;
+}
+.codex-tabs button.active {
+  background: linear-gradient(120deg, #fff3a8, #ffce42);
+  color: #2a1600;
+}
+.codex-page {
+  display: grid;
+  gap: 12px;
+}
+.codex-banner {
+  width: 100%;
+  max-height: 46vh;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 3px solid #1a1a1a;
+  border-radius: 12px;
+  box-shadow: 4px 4px 0 #1a1a1a;
+}
+.codex-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 10px;
+}
+.codex-card {
+  position: relative;
+  padding: 10px 12px;
+  border: 3px solid #1a1a1a;
+  border-radius: 10px;
+  background: #fffdf6;
+  color: #2a1600;
+  box-shadow: 3px 3px 0 #1a1a1a;
+}
+.codex-card h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0 0 4px;
+}
+.codex-card h3 small {
+  color: #6a5d80;
+  font-family: "Cinzel", serif;
+  font-size: 14px;
+}
+.codex-card em {
+  display: block;
+  margin-bottom: 4px;
+  color: #8a3b00;
+  font-style: normal;
+  font-weight: 800;
+}
+.codex-card p {
+  margin: 0;
+  font-size: calc(14px * var(--fs-up, 1));
+  line-height: 1.55;
+}
+.codex-card.is-lilith {
+  background: #fff1f1;
+}
+.codex-card.is-beelzebub {
+  background: #f4edff;
+}
+.codex-card.is-satan {
+  background: #fff0f6;
+}
+.codex-stamp {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 1px 6px;
+  border: 2px solid #c62828;
+  border-radius: 4px;
+  color: #c62828;
+  font-family: "Cinzel", serif;
+  font-size: 14px;
+  font-weight: 900;
+  transform: rotate(8deg);
+}
+.codex-sealed {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 40px 16px;
+  border: 3px dashed #6a5d80;
+  border-radius: 12px;
+  background: #f3edfb;
+  color: #4a3d60;
+  text-align: center;
+}
+.codex-sealed span {
+  font-size: 46px;
+}
+.codex-sealed p {
+  margin: 0;
+}
+
+/* Branch endings B / C / D */
+.branch-ending {
+  overflow: auto;
+}
+.branch-ending-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(min(100%, 620px), 1.2fr);
+  gap: 16px;
+  align-items: start;
+  width: min(1180px, 96vw);
+  margin: auto;
+  padding: 16px 0;
+}
+.branch-ending-story {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  padding: 18px;
+  border: 4px solid #1a1a1a;
+  border-radius: 16px;
+  background: #fffdf6;
+  color: #2a1600;
+  box-shadow: 6px 6px 0 #1a1a1a;
+}
+.branch-ending-story h1 {
+  margin: 0;
+  font-size: calc(22px * var(--fs-up, 1));
+}
+.branch-ending-story p {
+  margin: 0;
+  font-size: calc(16px * var(--fs-up, 1));
+  line-height: 1.6;
+}
+.branch-ending-art {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 3px solid #1a1a1a;
+  border-radius: 10px;
+}
+.branch-ending-art.is-dark {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, #4b4b5e, #15151f);
+  font-size: 54px;
+  filter: grayscale(1);
+}
+.branch-ending.is-D .branch-ending-story {
+  background: #e9e9ee;
+  filter: saturate(0.4);
+}
+.branch-ending.is-B .branch-ending-story {
+  box-shadow: 6px 6px 0 #1a1a1a, 0 0 36px #ff80c0;
+}
+@media (max-width: 820px) {
+  .branch-ending-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Medal wall sections (v1.0: 30 medals) */
+.medal-group {
+  margin-bottom: 6px;
+}
+.medal-group-title {
+  margin: 4px 0 8px;
+  font-size: calc(16px * var(--fs-up, 1));
+  font-weight: 900;
+}
+.medal.is-secret {
+  background: #2c2440;
+  color: #cbbfe6;
+}
+.medal.is-legend.is-unlocked {
+  background: radial-gradient(circle at 50% 0%, #ffffff, #ffd6f2 40%, #b388ff 100%);
+  box-shadow: 3px 3px 0 #1a1a1a, 0 0 20px #e040fb;
+}
+
+.affinity-chip {
+  white-space: nowrap;
+}
+/* Narrower top bars: icon + value only (names stay in the tooltip / popover). */
+@media (max-width: 1500px) {
+  .affinity-chip b {
+    display: none;
+  }
+  .affinity-chip {
+    padding: 3px 6px;
+  }
+}
+@media (max-width: 1100px) {
+  .branch-ending-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -36,7 +36,7 @@ describe("monster sheet mapping", () => {
 describe("enemy taunts", () => {
   it("final guard switches lines with HP", () => {
     expect(enemyTaunt({ id: "kingguard", hp: 150, maxHp: 150 })).toBe(
-      "裡面的魔王跟國王正在簽重要文件，閒雜人等禁止打擾！",
+      "裡面的撒旦跟別西卜正在簽重要文件，閒雜人等禁止打擾！",
     );
     expect(enemyTaunt({ id: "kingguard", hp: 30, maxHp: 150 })).toBe("可惡，加班費根本沒給這麼多啊！");
   });

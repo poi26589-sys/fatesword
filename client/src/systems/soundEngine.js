@@ -24,8 +24,11 @@ export const VOICES = Object.freeze({
 
 const SPEAKER_VOICES = [
   ["國王", "king"],
+  ["別西卜", "king"],
   ["魔王", "demon"],
+  ["撒旦", "demon"],
   ["公主", "princess"],
+  ["莉莉絲", "princess"],
   ["機率之神", "goddess"],
   ["女神", "goddess"],
   ["劍士", "swordsman"],

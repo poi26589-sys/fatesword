@@ -23,8 +23,9 @@ export const SAVE_KEY = "fatesword_save_v1";
 /** Earlier builds wrote here; read once, then moved to SAVE_KEY. */
 export const LEGACY_SAVE_KEYS = Object.freeze(["fatesword-save-v1"]);
 /** v2: the linear 9-node route became the three-chapter branching map.
- *  v3: v0.5 balance (multi-hit growth, level caps) — older saves are dropped. */
-export const SAVE_VERSION = 3;
+ *  v3: v0.5 balance (multi-hit growth, level caps).
+ *  v4: v1.0 seeded routes, new chapter 2-3 maps, affinity — older saves are dropped. */
+export const SAVE_VERSION = 4;
 
 function storageOrNull(storage) {
   if (storage !== undefined) return storage;
@@ -49,7 +50,12 @@ export function buildSave({ player, route, completed, combat, gold, eventId, pit
     savedAt: Date.now(),
     classId: player?.classId,
     route: route
-      ? { chapter: route.chapter, at: route.at ?? null, visited: [...(route.visited ?? [])] }
+      ? {
+          chapter: route.chapter,
+          at: route.at ?? null,
+          visited: [...(route.visited ?? [])],
+          ...(route.seed ? { seed: route.seed } : {}),
+        }
       : null,
     completed: Boolean(completed),
     gold: Math.max(0, Number(gold) || 0),

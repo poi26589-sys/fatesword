@@ -5,6 +5,9 @@ import { CLASSES, SKILLS } from "../../data/skills.js";
 import { runSummary, shareText } from "../../data/shareStats.js";
 import { playSfx } from "../../systems/soundEngine.js";
 import { ASSETS } from "./assets";
+import { withHero } from "../../data/cast.js";
+import { ENDINGS, type EndingId } from "../../systems/endings.js";
+import { BranchEnding } from "./RoyalUI";
 import { QUALITY, portraitFor } from "./GameUI";
 import { Panel, start, type Cursor } from "./PrologueComic";
 import "./fx.css";
@@ -24,12 +27,16 @@ export function EndingCard({
   fusions,
   onReplay,
   onClose,
+  ending = "A",
+  heroName = "",
 }: {
   player: any;
   gold: number;
   fusions: Fusion[];
   onReplay: () => void;
   onClose: () => void;
+  ending?: EndingId;
+  heroName?: string;
 }) {
   const cls = CLASSES.find((c: any) => c.id === player?.classId);
   const className = cls?.name ?? player?.name ?? "冒險者";
@@ -61,11 +68,16 @@ export function EndingCard({
   }
   return (
     <article className="ending-card" data-testid="ending-card">
-      <span className="ending-ribbon">THE END?</span>
-      <h2>【{ENDING_TITLE}】</h2>
+      <span className="ending-ribbon">{ENDINGS[ending].ribbon}</span>
+      <h2 data-ending-title={ending}>
+        【結局 {ending}・{ENDINGS[ending].title}】
+      </h2>
       <p className="ending-sub">
-        國王與前魔王去度蜜月了。你帶回了簽好名的切結書，公主笑得比誰都開心。
+        {ending === "A"
+          ? withHero("別西卜與撒旦去度蜜月了。你帶回了簽好名的《王位放棄契約書》，莉莉絲登基並調漲你的時薪 10 銅板。見證人：{hero}", heroName)
+          : withHero(ENDINGS[ending].lines.at(-1) ?? "", heroName)}
       </p>
+      {ending === "A" && <small className="ending-true-title">{ENDING_TITLE}</small>}
       <div className="ending-stats">
         <section className="ending-hero">
           <img src={player ? portraitFor(player) : ASSETS.swordsman} alt="" />
@@ -137,22 +149,46 @@ export function EndingCard({
 }
 
 /**
+ * The run's ending: A plays the full comic, B / C / D their own story page.
+ */
+export default function EndingComic(props: {
+  player: any;
+  gold: number;
+  fusions: Fusion[];
+  onReplay: () => void;
+  onClose: () => void;
+  ending?: EndingId;
+  heroName?: string;
+}) {
+  const ending = props.ending ?? "A";
+  if (ending !== "A")
+    return (
+      <BranchEnding ending={ending} heroName={props.heroName ?? ""}>
+        <EndingCard {...props} ending={ending} />
+      </BranchEnding>
+    );
+  return <TrueEndingComic {...props} />;
+}
+
+/**
  * 魔王城 true ending (test build). Same comic engine as the prologue:
  * lines type out, click shows the line whole, 「下一幕」 advances; sound-effect
  * words shake the page. Act 3 is the result card. Fits 100dvh, no page scroll.
  */
-export default function EndingComic({
+function TrueEndingComic({
   player,
   gold,
   fusions,
   onReplay,
   onClose,
+  heroName = "",
 }: {
   player: any;
   gold: number;
   fusions: Fusion[];
   onReplay: () => void;
   onClose: () => void;
+  heroName?: string;
 }) {
   const [cursor, setCursor] = useState<Cursor>(() => start(0));
   const [shaking, setShaking] = useState(0);
@@ -264,6 +300,8 @@ export default function EndingComic({
               fusions={fusions}
               onReplay={onReplay}
               onClose={onClose}
+              ending="A"
+              heroName={heroName}
             />
           </div>
         </div>

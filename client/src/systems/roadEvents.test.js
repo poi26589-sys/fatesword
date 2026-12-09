@@ -24,7 +24,7 @@ describe("prologue and class quips", () => {
   it("has three acts in order with the required beats", () => {
     expect(PROLOGUE_ACTS.map(a => a.title)).toEqual([
       "月黑風高的王宮寢室",
-      "王座廳的『孝順』御姐公主",
+      "王座廳的『孝順』御姐公主莉莉絲",
       "世界機率的惡意與冒險者集結",
     ]);
     const text = JSON.stringify(PROLOGUE_ACTS);
@@ -51,19 +51,15 @@ describe("prologue and class quips", () => {
 });
 
 describe("road event draw", () => {
-  it("has nine events with exactly two choices each", () => {
-    expect(ROAD_EVENTS.map(e => e.id)).toEqual([
-      "diary",
-      "goblins",
-      "pigeon",
-      "vending",
-      "kingWatch",
-      "sunglasses",
-      "cardsharp",
-      "slimeCombo",
-      "pigeonExpress",
-    ]);
-    for (const event of ROAD_EVENTS) expect(event.choices).toHaveLength(2);
+  it("has the v1.0 20-event pool with exactly two choices each", () => {
+    expect(ROAD_EVENTS).toHaveLength(20);
+    expect(new Set(ROAD_EVENTS.map(e => e.id)).size).toBe(20);
+    for (const id of ["kingWatch", "sunglasses", "cardsharp", "slimeCombo", "pigeonExpress", "vending", "herald", "bobaGoddess"])
+      expect(ROAD_EVENTS.map(e => e.id)).toContain(id);
+    for (const event of ROAD_EVENTS) {
+      expect(event.choices).toHaveLength(2);
+      expect(event.chapters.length).toBeGreaterThan(0);
+    }
   });
 
   it("never repeats until every event has appeared, then restarts without an immediate repeat", () => {
@@ -82,55 +78,39 @@ describe("road event draw", () => {
       expect(next.seen).toEqual([next.event.id]);
     }
     // Unknown ids in a stored cycle are ignored.
-    expect(pickRoadEvent(["bogus"], fixed(0)).event.id).toBe("diary");
+    expect(pickRoadEvent(["bogus"], fixed(0)).event.id).toBe(ROAD_EVENTS[0].id);
   });
 });
 
 describe("road event choices", () => {
-  it("diary/study heals 20 and adds +1 to one die of a random skill", () => {
-    const player = swordsman({ hp: 50 });
-    const out = applyRoadEventChoice(player, "diary", "study", { rng: fixed(0) });
-    expect(out.player.hp).toBe(50 + R.diaryHeal);
-    expect(out.upgradedSkillId).toBe("slash");
-    expect(out.player.skills[0].dice).toEqual([3, 3]);
-    expect(out.player.skills[0].anomaly).toBe("doublecast");
-    expect(player.skills[0].dice).toEqual([2, 3]); // input untouched
-    expect(player.hp).toBe(50);
+  it("side quests resolve their declarative outcome (gold, heal, shield)", () => {
+    const calc = applyRoadEventChoice(swordsman({ hp: 50 }), "witchPot", "calc");
+    expect(calc.player.hp).toBe(60);
+    expect(calc.player.pendingBattleBuffs).toEqual({ shield: 12 });
+    const trip = applyRoadEventChoice(swordsman(), "staffTrip", "guide");
+    expect(trip.goldDelta).toBe(30);
   });
 
-  it("diary/blinded costs 5 HP (never below 1) and queues +25% attack for the next battle", () => {
-    const out = applyRoadEventChoice(swordsman({ hp: 3 }), "diary", "blinded");
-    expect(out.player.hp).toBe(1);
-    expect(out.player.pendingBattleBuffs).toEqual({ attackBonus: R.angerAttackBonus });
+  it("dice checks pick the pass or fail outcome and report the check", () => {
+    const pass = applyRoadEventChoice(swordsman({ hp: 50 }), "witchPot", "drink", { roll: rollOf(3, 3) });
+    expect(pass.player.hp).toBe(80);
+    expect(pass.check).toEqual({ target: 6 });
+    const fail = applyRoadEventChoice(swordsman({ hp: 5 }), "witchPot", "drink", { roll: rollOf(1, 2) });
+    expect(fail.player.hp).toBe(1); // never below 1
   });
 
-  it("goblins/courier heals 30% of max HP; goblins/steal heals 15 and queues invulnerability", () => {
-    const courier = applyRoadEventChoice(swordsman({ hp: 10 }), "goblins", "courier");
-    expect(courier.player.hp).toBe(10 + Math.round(120 * R.potionMaxHpRatio));
-    const steal = applyRoadEventChoice(swordsman({ hp: 118 }), "goblins", "steal");
-    expect(steal.player.hp).toBe(120);
-    expect(steal.player.pendingBattleBuffs).toEqual({ invulnerableTurns: 1 });
+  it("paid choices need the gold and subtract the cost", () => {
+    expect(roadChoiceAvailability(swordsman(), "bobaGoddess", "bribe", 10).ok).toBe(false);
+    const bribe = applyRoadEventChoice(swordsman(), "bobaGoddess", "bribe", { gold: 50 });
+    expect(bribe.goldDelta).toBe(-15);
+    expect(bribe.achievements).toContain("bobaBribe");
+    expect(bribe.player.pendingBattleBuffs.empowerFirst).toBe(1);
   });
 
-  it("pigeon/reply queues a 12-point shield; pigeon/pray upgrades only on a total of 8+", () => {
-    const reply = applyRoadEventChoice(swordsman(), "pigeon", "reply");
-    expect(reply.player.pendingBattleBuffs).toEqual({ shield: R.replyShield });
-
-    const miss = applyRoadEventChoice(swordsman(), "pigeon", "pray", {
-      roll: rollOf(3, 4),
-    });
-    expect(miss.roll.total).toBe(7);
-    expect(miss.upgradedSkillId).toBeUndefined();
-    expect(miss.player.skills.every(s => s.quality !== "strong")).toBe(true);
-
-    const hit = applyRoadEventChoice(swordsman(), "pigeon", "pray", {
-      roll: rollOf(4, 4),
-      rng: fixed(0.99),
-    });
-    expect(hit.roll.total).toBe(8);
-    expect(hit.upgradedSkillId).toBe("guard");
-    expect(hit.player.skills[1].quality).toBe("strong");
-    expect(hit.player.skills[1].multiplier).toBe(1.5);
+  it("fills the adventurer's name into the message", () => {
+    const out = applyRoadEventChoice(swordsman(), "runawayPillow", "return", { heroName: "骰子絕緣體" });
+    expect(out.message).toContain("骰子絕緣體");
+    expect(out.message).not.toContain("{hero}");
   });
 
   it("vending/smack costs 10 HP and adds another class's skill, or asks to replace when full", () => {

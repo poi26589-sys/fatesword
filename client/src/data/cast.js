@@ -1,0 +1,97 @@
+/**
+ * v1.0 正式角色命名 + 玩家自訂冒險者名字（3～6 字）.
+ * Story text may carry a `{hero}` placeholder that withHero() fills in.
+ */
+export const CAST = Object.freeze({
+  lilith: Object.freeze({
+    id: "lilith",
+    name: "莉莉絲",
+    en: "Lilith",
+    icon: "👑",
+    role: "公主・腹黑逼宮派",
+    profile: "手握蓋好印章的《王位放棄契約書》，每天都在等父王簽名。表面孝順，實則財政鐵腕。",
+  }),
+  beelzebub: Object.freeze({
+    id: "beelzebub",
+    name: "別西卜",
+    en: "Beelzebub",
+    icon: "🐱",
+    role: "國王・慵懶美男子大叔",
+    profile: "抱著紫色貓咪頸枕、一看到公文就想睡。被撒旦擄走後反而過得比在王宮開心。",
+  }),
+  satan: Object.freeze({
+    id: "satan",
+    name: "撒旦",
+    en: "Satan",
+    icon: "😈",
+    role: "魔王・195cm 威武猛男",
+    profile: "100% 純度戀愛腦＋重度醋罈子。只要別西卜多看別人一眼，整個魔界就會跟著抓狂。",
+  }),
+});
+export const CAST_IDS = Object.freeze(["lilith", "beelzebub", "satan"]);
+
+export const HERO_NAME_KEY = "fatesword.heroName";
+export const HERO_NAME_MIN = 3;
+export const HERO_NAME_MAX = 6;
+export const DEFAULT_HERO_NAME = "無名冒險者";
+
+/** 🎲 隨機社畜名 */
+export const RANDOM_HERO_NAMES = Object.freeze([
+  "加班小可憐",
+  "不想當勇者",
+  "骰子絕緣體",
+  "領最低時薪",
+  "吃瓜第一名",
+  "準時下班魂",
+  "月底吃土人",
+  "非酋本酋",
+  "請假被駁回",
+  "背鍋專業戶",
+]);
+
+/** Visible characters (emoji and CJK count as one each). */
+export function nameLength(name) {
+  return [...String(name ?? "").trim()].length;
+}
+
+/** "" when fine, otherwise the reason (shown under the input). */
+export function heroNameError(name) {
+  const n = nameLength(name);
+  if (n < HERO_NAME_MIN) return `名字至少 ${HERO_NAME_MIN} 個字`;
+  if (n > HERO_NAME_MAX) return `名字最多 ${HERO_NAME_MAX} 個字`;
+  return "";
+}
+
+/** Trimmed name, or the default when it is not 3～6 characters. */
+export function cleanHeroName(name) {
+  const trimmed = String(name ?? "").trim().replace(/\s+/g, " ");
+  return heroNameError(trimmed) ? DEFAULT_HERO_NAME : trimmed;
+}
+
+export function randomHeroName(rng = Math.random, current = "") {
+  const pool = RANDOM_HERO_NAMES.filter(n => n !== current);
+  return pool[Math.floor(rng() * pool.length) % pool.length];
+}
+
+/** Replace every {hero} in a story line with the adventurer's name. */
+export function withHero(text, name) {
+  return String(text ?? "").replace(/\{hero\}/g, cleanHeroName(name));
+}
+
+export function readHeroName(storage) {
+  try {
+    const store = storage ?? globalThis.localStorage;
+    const saved = store?.getItem(HERO_NAME_KEY) ?? "";
+    return heroNameError(saved) ? "" : saved;
+  } catch {
+    return "";
+  }
+}
+
+export function writeHeroName(name, storage) {
+  try {
+    (storage ?? globalThis.localStorage)?.setItem(HERO_NAME_KEY, cleanHeroName(name));
+  } catch {
+    /* private mode */
+  }
+}

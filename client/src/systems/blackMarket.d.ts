@@ -2,13 +2,22 @@ import type { MerchantItem, MerchantItemId } from "../data/merchantItems.js";
 type Rng = () => number;
 import type { DiceRoll } from "./diceEngine.js";
 type Roll = DiceRoll;
-export type Shop = { shelf: MerchantItemId[]; sold: MerchantItemId[]; refreshesLeft: number };
+export type Shop = {
+  shelf: MerchantItemId[];
+  sold: MerchantItemId[];
+  refreshesLeft: number;
+  /** v1.0 皇家好感度禮物專區 */
+  gifts?: MerchantItemId[];
+  /** 莉莉絲 debt-list markup added to every price. */
+  surcharge?: number;
+};
 export type Items = Record<string, number>;
 
 export function drawShelf(rng?: Rng, size?: number, items?: Items): MerchantItemId[];
-export function openShop(rng?: Rng, items?: Items): Shop;
+export function giftShelf(romance?: any, items?: Items): MerchantItemId[];
+export function openShop(rng?: Rng, items?: Items, opts?: { romance?: any; surcharge?: number }): Shop;
 export function isRelic(itemId: string): boolean;
-export function priceFor(itemId: string, items?: Items): number;
+export function priceFor(itemId: string, items?: Items, surcharge?: number): number;
 export function relicRoll<T extends Roll | null | undefined>(roll: T, items?: Items): T;
 export function blessedRoll<T extends Roll | null | undefined>(roll: T, player?: { holy?: boolean; items?: Items } | null, rng?: Rng): T;
 export function canRefresh(shop: Shop, gold: number): boolean;

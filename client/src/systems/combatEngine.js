@@ -9,7 +9,17 @@ import {
   stackValue,
   stackedDefinition,
   withPower,
+  faceFromRoll,
 } from "./skillStacking.js";
+import {
+  ROMANCE_RULES,
+  SUNGLASSES_KEY,
+  candyReady,
+  enemyDamageMultiplier,
+  romanceOf,
+  satanHoldsBack,
+  slipperIncoming,
+} from "./affinity.js";
 
 const BASIC_ATTACK = Object.freeze({
   id: "basic",
@@ -44,7 +54,7 @@ const ENEMY_NODES = [
   [
     {
       id: "kingnapper",
-      name: "深情魔王",
+      name: "深情撒旦",
       hp: 180,
       attack: 13,
       type: "demon",
@@ -64,6 +74,19 @@ const FOES = {
   wraith: { name: "冷笑怨靈", hp: 52, attack: 7, type: "undead" },
   cultist: { name: "機率邪教徒", hp: 46, attack: 7, type: "human" },
   imp: { name: "失戀小惡魔", hp: 40, attack: 7, type: "demon" },
+  // v1.0 第二章 古代遺蹟溫泉鄉 (monsters-ch2-sheet)
+  duckslime: { name: "泡泡鴨鴨史萊姆", hp: 36, attack: 5, type: "slime" },
+  monkey: { name: "溫泉饅頭猴", hp: 38, attack: 6, type: "beast" },
+  toad: { name: "石蛙地藏", hp: 50, attack: 5, type: "beast" },
+  eggslime: { name: "溫泉蛋火球", hp: 34, attack: 7, type: "slime" },
+  oni: { name: "搓澡赤鬼", hp: 48, attack: 7, type: "demon" },
+  deer: { name: "竹筒水鹿", hp: 42, attack: 6, type: "beast" },
+  // v1.0 第三章 魔王城甜蜜寢宮 (monsters-ch3-sheet)
+  maid: { name: "骷髏女僕長", hp: 40, attack: 6, type: "undead" },
+  letterbat: { name: "情書蝙蝠", hp: 30, attack: 6, type: "beast" },
+  cake: { name: "婚禮蛋糕寶箱怪", hp: 52, attack: 7, type: "demon" },
+  pillowghost: { name: "抱枕幽靈", hp: 44, attack: 6, type: "undead" },
+  secretary: { name: "魔王秘書官", hp: 46, attack: 7, type: "demon" },
 };
 const foe = (kind, id, name) => ({ id, ...FOES[kind], ...(name ? { name } : {}) });
 /**
@@ -111,6 +134,41 @@ export const ENCOUNTERS = Object.freeze({
     { id: "onsenboss", name: "怨靈老闆娘", hp: 145, attack: 12, type: "undead", rank: "boss" },
   ],
   elite: [{ id: "elite", name: "王城守門精英", hp: 135, attack: 12, type: "demon", rank: "elite" }],
+  // ---- v1.0 第二章 ----
+  duckslime: [foe("duckslime", "duckslime")],
+  ducks: [foe("duckslime", "duckslime-a", "鴨鴨史萊姆甲"), foe("duckslime", "duckslime-b", "鴨鴨史萊姆乙")],
+  monkey: [foe("monkey", "monkey")],
+  monkeys: [foe("monkey", "monkey-a", "饅頭猴哥哥"), foe("monkey", "monkey-b", "饅頭猴弟弟")],
+  toad: [foe("toad", "toad")],
+  eggslime: [foe("eggslime", "eggslime")],
+  oni: [foe("oni", "oni")],
+  deer: [foe("deer", "deer")],
+  tanuki: [{ id: "tanuki", name: "偷拍狸貓狗仔", hp: 112, attack: 11, type: "beast", rank: "elite" }],
+  duckking: [{ id: "duckking", name: "鴨鴨國王浴車", hp: 125, attack: 10, type: "slime", rank: "elite" }],
+  foxboss: [
+    { id: "foxboss", name: "溫泉鄉大女將・九尾狐娘", hp: 150, attack: 12, type: "demon", rank: "boss" },
+  ],
+  // ---- v1.0 第三章 ----
+  maidbat: [foe("maid", "maid"), foe("letterbat", "letterbat")],
+  cakemimic: [foe("cake", "cakemimic")],
+  pillowghost: [foe("pillowghost", "pillowghost")],
+  secretary: [foe("secretary", "secretary")],
+  cerberus: [{ id: "cerberus", name: "三頭戀愛犬", hp: 140, attack: 12, type: "beast", rank: "elite" }],
+  heartknight: [{ id: "heartknight", name: "愛心重裝騎士", hp: 150, attack: 11, type: "demon", rank: "elite" }],
+  general: [{ id: "general", name: "烈焰魔將", hp: 150, attack: 13, type: "demon", rank: "elite" }],
+  satanboss: [
+    {
+      id: "satanboss",
+      name: "戀愛腦完全體・猛男大魔王撒旦",
+      hp: 200,
+      attack: 14,
+      type: "demon",
+      rank: "boss",
+      final: true,
+    },
+  ],
+  // 莉莉絲 ≤ -2: 皇家討債刺客 replaces one fight per chapter.
+  debtcollector: [{ id: "debtcollector", name: "皇家討債刺客", hp: 60, attack: 9, type: "human", rank: "elite" }],
   kingguard: [
     { id: "kingguard", name: "魔王城最後守衛", hp: 180, attack: 13, type: "undead", rank: "boss" },
   ],
@@ -253,7 +311,7 @@ export function createCombat(player, nodeIndex = 0, { chapter = 1, label } = {})
     const clumsy = Math.floor(Number(buffs.clumsyTurns) || 0);
     if (clumsy > 0) {
       battlePlayer.statuses.clumsy = clumsy;
-      buffLog.push(`還在擔心國王：首回合手忙腳亂，傷害 -${Math.round(CLUMSY_PENALTY * 100)}%。`);
+      buffLog.push(`還在擔心別西卜：首回合手忙腳亂，傷害 -${Math.round(CLUMSY_PENALTY * 100)}%。`);
     }
   }
 
@@ -272,10 +330,42 @@ export function createCombat(player, nodeIndex = 0, { chapter = 1, label } = {})
     statuses: {},
   }));
 
+  // ---- v1.0 三陣營好感度 → battle modifiers ----
+  const romance = romanceOf(battlePlayer);
+  const isFinal = enemies.some(enemy => enemy.final);
+  const rageMultiplier = enemyDamageMultiplier(romance);
+  if (rageMultiplier > 1) {
+    enemies.forEach(enemy => (enemy.romanceMultiplier = rageMultiplier));
+    buffLog.push(`⚠️ 魔王的醋罈子打翻了！全魔物狂暴：攻擊傷害 ×${rageMultiplier}！`);
+  }
+  if (romance.heartMode) {
+    enemies.forEach(enemy => (enemy.heart = true));
+    buffLog.push(
+      Number(battlePlayer.items?.[SUNGLASSES_KEY]) > 0
+        ? "💖 魔物切換為愛心閃光攻擊模式……但你戴著抗閃光墨鏡，完全免疫！"
+        : `💖 魔物切換為愛心閃光攻擊模式！沒戴墨鏡，每次被打會被閃瞎額外 -${ROMANCE_RULES.heartBlindDamage} HP。`
+    );
+  }
+  if (isFinal && satanHoldsBack(romance)) {
+    enemies.forEach(enemy => enemy.final && (enemy.statuses.calm = 1));
+    buffLog.push("😈 撒旦：「看在你的份上……第一回合本王收斂殺氣。」");
+  }
+  if (isFinal && slipperIncoming(romance)) {
+    const index = battlePlayer.skills.findIndex(entry => Math.max(...(entry.dice ?? [0])) > 0);
+    if (index >= 0) {
+      const entry = battlePlayer.skills[index];
+      const [a, b] = entry.dice;
+      const roll = a >= b ? diceResult(Math.max(0, a - ROMANCE_RULES.slipperPenalty), b) : diceResult(a, Math.max(0, b - ROMANCE_RULES.slipperPenalty));
+      battlePlayer.skills[index] = withPower({ ...entry, ...faceFromRoll(entry.id, roll, entry) });
+      buffLog.push(`🩴 別西卜從場邊丟拖鞋！「${SKILLS[entry.id]?.name ?? entry.id}」的一顆骰子 -${ROMANCE_RULES.slipperPenalty}。`);
+    }
+  }
+
   return {
     player: battlePlayer,
     enemies,
     nodeIndex: safeNode,
+    chapter,
     turn: 1,
     log: [
       `${label ?? `第 ${safeNode + 1} 區`}：${enemies.map(enemy => enemy.name).join("、")} 出現了！`,
@@ -453,7 +543,7 @@ export function useSkill(state, skillId, targetId, forced) {
   if (next.player.hp <= 0) {
     next.player.hp = 0;
     next.phase = "lost";
-    addLog(next, "你倒下了。美男子國王眼角含淚表示會替你留一份晚餐。");
+    addLog(next, "你倒下了。別西卜眼角含淚表示會替你留一份晚餐。");
   }
   return next;
 }
@@ -1473,6 +1563,12 @@ function enemyTurn(state) {
       continue;
     }
 
+    if (Number(enemy.statuses.calm) > 0) {
+      delete enemy.statuses.calm;
+      addLog(state, `${enemy.name} 收斂殺氣，只是深情地看了別西卜一眼。`);
+      continue;
+    }
+
     if (enemy.statuses.meteorCharge) {
       const pending = enemy.statuses.meteorCharge;
       delete enemy.statuses.meteorCharge;
@@ -1537,7 +1633,16 @@ function enemyTurn(state) {
         if (markEnemyVictory(state)) break;
       }
     }
+    incoming *= Number(enemy.romanceMultiplier) || 1;
     applyPlayerDamage(state.player, incoming);
+    if (enemy.heart && state.player.hp > 0) {
+      if (Number(state.player.items?.[SUNGLASSES_KEY]) > 0) {
+        addLog(state, `${enemy.name} 發射愛心雷射——抗閃光墨鏡完全擋下！`);
+      } else {
+        applyPlayerDamage(state.player, ROMANCE_RULES.heartBlindDamage);
+        addLog(state, `💖 ${enemy.name} 的愛心雷射閃瞎了你！額外受到 ${ROMANCE_RULES.heartBlindDamage} 點傷害。`);
+      }
+    }
     if (enemy.rageTurns > 0) {
       enemy.rageTurns -= 1;
       if (enemy.rageTurns === 0) {
@@ -1569,7 +1674,22 @@ function enemyTurn(state) {
   ) {
     delete state.player.statuses.guard;
   }
+  strawberryCandy(state);
   if (state.player.hp <= 0) state.phase = "lost";
+}
+
+/** 別西卜 ≥ +1: 皇家草莓糖 when HP < 30% (once per chapter). */
+function strawberryCandy(state) {
+  const player = state.player;
+  if (player.hp <= 0 || player.hp >= player.maxHp * ROMANCE_RULES.candyThreshold) return;
+  const chapter = Number(state.chapter) || 1;
+  const romance = romanceOf(player);
+  if (!candyReady(romance, chapter)) return;
+  const before = player.hp;
+  player.hp = Math.min(player.maxHp, player.hp + ROMANCE_RULES.candyHeal);
+  player.romance = { ...romance, candyChapter: chapter };
+  addLog(state, `🍬 別西卜從遠方丟來皇家草莓糖！回復 ${player.hp - before} HP。`);
+  addComicEvent(state, "🍬 皇家草莓糖!!");
 }
 
 function markEnemyVictory(state) {
@@ -1583,7 +1703,7 @@ function markPlayerDefeat(state) {
   if (state.player.hp > 0) return false;
   state.player.hp = 0;
   state.phase = "lost";
-  addLog(state, "你倒下了。美男子國王眼角含淚表示會替你留一份晚餐。");
+  addLog(state, "你倒下了。別西卜眼角含淚表示會替你留一份晚餐。");
   return true;
 }
 

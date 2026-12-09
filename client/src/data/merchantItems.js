@@ -5,7 +5,7 @@
  */
 export const MERCHANT = Object.freeze({
   name: "黑市商人・阿財",
-  line: "噓！別跟魔王說是我賣給你的，這批貨連機率女神都不知道！",
+  line: "噓！別跟撒旦說是我賣給你的，這批貨連機率女神都不知道！",
   meetLine: "路邊巧遇旅行商人！",
   byeLine: "下次見啦～記得別說出去喔！",
 });
@@ -93,7 +93,7 @@ export const MERCHANT_ITEMS = Object.freeze([
     icon: "🍓",
     price: 20,
     kind: "instant",
-    effect: "立刻回復 35 HP，順便聽一則魔王蜜月八卦。",
+    effect: "立刻回復 35 HP，順便聽一則撒旦蜜月八卦。",
   },
 ]);
 
@@ -131,8 +131,88 @@ export const RELICS = Object.freeze([
   },
 ]);
 
+/**
+ * v1.0 皇家好感度禮物專區: always on the stall, once per visit each.
+ * `affinity` deltas go through systems/affinity.js; `heal` restores HP.
+ */
+export const GIFTS = Object.freeze(
+  [
+    {
+      id: "stampSet",
+      name: "皇室特快催簽印章組",
+      icon: "🖋️",
+      price: 25,
+      kind: "gift",
+      affinity: { lilith: 2, beelzebub: -1 },
+      effect: "莉莉絲 +2／別西卜 -1：「父王，蓋一下就好，一下下。」",
+    },
+    {
+      id: "blackCoffee",
+      name: "深夜加班防猝死黑咖啡",
+      icon: "☕",
+      price: 20,
+      kind: "gift",
+      affinity: { lilith: 1 },
+      heal: 15,
+      effect: "莉莉絲 +1・回復 15 HP：社畜與女王的共同語言。",
+    },
+    {
+      id: "catPillow",
+      name: "限定版紫色貓咪備用頸枕",
+      icon: "🐱",
+      price: 30,
+      kind: "gift",
+      affinity: { beelzebub: 2, satan: -1 },
+      effect: "別西卜 +2／撒旦 -1：撒旦覺得自己的懷抱被取代了。",
+    },
+    {
+      id: "macaron",
+      name: "撒旦私房草莓馬卡龍",
+      icon: "🍓",
+      price: 25,
+      kind: "gift",
+      affinity: { beelzebub: 1, satan: 1 },
+      heal: 25,
+      effect: "別西卜 +1／撒旦 +1・回復 25 HP：兩人份的甜蜜，你偷吃一顆。",
+    },
+    {
+      id: "cuteAlbum",
+      name: "《觀察別西卜可愛瞬間》燙金精裝本",
+      icon: "📸",
+      price: 25,
+      kind: "gift",
+      affinity: { satan: 2 },
+      effect: "撒旦 +2：撒旦當場收藏，順便把你加進好友名單。",
+    },
+  ].map(item => Object.freeze(item))
+);
+
+/** 連鎖關鍵禁書: only stocked (100%) once 撒旦 is jealous. */
+export const LOVE_BOOK = Object.freeze({
+  id: "loveBook",
+  name: "《愛妻解鎖 108 姿勢（？）全圖鑑》",
+  icon: "📕",
+  price: 45,
+  kind: "stash",
+  stashKey: "loveBook",
+  effect: "連鎖關鍵禁書：交給【撒旦傳令官】→ 撒旦好感暴升 MAX，解除魔物傷害加倍！",
+});
+
+/** Stocked together with the book: immune to 愛心閃光攻擊. */
+export const SUNGLASSES = Object.freeze({
+  id: "sunglasses",
+  name: "抗閃光墨鏡",
+  icon: "🕶️",
+  price: 20,
+  kind: "stash",
+  stashKey: "sunglasses",
+  effect: "永久佩戴：完全免疫魔物的愛心閃光攻擊（不會被閃瞎）。",
+});
+
 export const MERCHANT_ITEMS_BY_ID = Object.freeze(
-  Object.fromEntries([...MERCHANT_ITEMS, ...RELICS].map(item => [item.id, item]))
+  Object.fromEntries(
+    [...MERCHANT_ITEMS, ...RELICS, ...GIFTS, LOVE_BOOK, SUNGLASSES].map(item => [item.id, item])
+  )
 );
 
 /** Stash keys shown as badges in the top bar. */
@@ -145,11 +225,13 @@ export const STASH_BADGES = Object.freeze([
   ...RELICS.map(item => ({ key: item.stashKey, icon: item.icon, name: item.name })),
   // Not sold: won from the cardsharp side event.
   { key: "heartQueen", icon: "♥️", name: "紅心王后護身符" },
+  { key: LOVE_BOOK.stashKey, icon: LOVE_BOOK.icon, name: LOVE_BOOK.name },
+  { key: SUNGLASSES.stashKey, icon: SUNGLASSES.icon, name: SUNGLASSES.name },
 ]);
 
 export const DAIFUKU_GOSSIP = Object.freeze([
-  "聽說魔王跟公主蜜月時，在溫泉旅館輸掉了整座城的房契。",
-  "魔王蜜月第三天就迷路了，因為他堅持不看地圖。",
-  "公主說魔王睡覺會說夢話：「機率女神…再擲一次…」",
-  "蜜月旅行團是阿財揪的，買一送一，魔王到現在還沒發現被坑。",
+  "聽說撒旦跟別西卜蜜月時，在溫泉旅館輸掉了整座城的房契。",
+  "撒旦蜜月第三天就迷路了，因為他堅持不看地圖。",
+  "莉莉絲說撒旦睡覺會說夢話：「機率女神…再擲一次…」",
+  "蜜月旅行團是阿財揪的，買一送一，撒旦到現在還沒發現被坑。",
 ]);

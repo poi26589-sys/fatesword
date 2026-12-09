@@ -7,7 +7,10 @@ import Home, { DEBUG_TAPS, debugFromUrl } from "./Home";
 describe("v0.5 一屏首頁整合", () => {
   it("四職業與開發面板入口可無瀏覽器安全渲染", () => {
     const page = renderToStaticMarkup(createElement(Home));
-    expect(page).toContain("AMERIME · v0.5");
+    expect(page).toContain("AMERIME · v1.0");
+    // v1.0: 皇家設定集 entry and the adventurer name field.
+    expect(page).toContain('data-testid="open-codex"');
+    expect(page).toContain('data-testid="hero-name"');
     expect(page).toContain('data-testid="single-screen"');
     expect(page).toContain('data-layout-region="hud"');
     // Hidden for players; ?debug=1 or 5 title taps unlock it.
@@ -39,7 +42,8 @@ describe("v0.5 一屏首頁整合", () => {
 
   it("開場與選角不再使用系統 Emoji 當角色，改用漫畫插畫；選角移除長段說明", () => {
     const page = renderToStaticMarkup(createElement(Home));
-    for (const emoji of ["😈", "🧔", "👸", "👑", "📜", "🎲", "💢", "💧", "💦", "😢"])
+    // 📜 / 🎲 are allowed as v1.0 button icons (皇家設定集, 隨機社畜名), not as characters.
+    for (const emoji of ["😈", "🧔", "👸", "👑", "💢", "💧", "💦", "😢"])
       expect(page).not.toContain(emoji);
     expect(page).toContain("comic-illustrated"); // painted story illustration panel
     expect(page).toContain("story/intro-1a-breakin.png");

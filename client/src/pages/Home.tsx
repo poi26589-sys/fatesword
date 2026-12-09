@@ -59,12 +59,47 @@ import {
 import ShrineFlow from "../components/game/ShrineFlow";
 import {
   HERO_BATTLE_SHEET,
-  MONSTER_SHEET,
+  VFX_HEART_ATTACK,
   heroSprite,
   isMirroredEnemy,
+  monsterArt,
   monsterSprite,
-  monsterTile,
 } from "../components/game/assets";
+import {
+  AffinityBar,
+  RomancePopup,
+  RoyalCodex,
+  type RomancePopupKind,
+} from "../components/game/RoyalUI";
+import {
+  HERO_NAME_MAX,
+  HERO_NAME_MIN,
+  cleanHeroName,
+  heroNameError,
+  randomHeroName,
+  readHeroName,
+  withHero,
+  writeHeroName,
+  CAST,
+} from "../data/cast.js";
+import {
+  SUNGLASSES_KEY,
+  applyAffinity,
+  chapterStartPerks,
+  debtCollectorDue,
+  merchantSurcharge,
+  newRomance,
+  romanceOf,
+} from "../systems/affinity.js";
+import {
+  codexCgUnlocked,
+  determineEnding,
+  readClearHistory,
+  recordClear,
+  recordRunRoute,
+  takeUnluckyBonus,
+  type EndingId,
+} from "../systems/endings.js";
 import { enemyTaunt } from "../data/enemyTaunts.js";
 import { SkillArt } from "../components/game/SkillArt";
 import SkillVfx, { SupportAura } from "../components/game/SkillVfx";
@@ -120,10 +155,11 @@ import PrologueComic from "../components/game/PrologueComic";
 const PROLOGUE_SEEN_KEY = "fatesword.prologueSeen";
 import EndingComic from "../components/game/EndingComic";
 import { CLASS_QUIPS } from "../data/story.js";
-import { ROAD_EVENTS_BY_ID, type RoadEvent } from "../data/roadEvents.js";
+import { ROAD_EVENTS_BY_ID } from "../data/roadEvents.js";
 import {
   applyRoadEventChoice,
-  pickRoadEvent,
+  buildEventDeck,
+  drawChapterEvent,
   roadChoiceAvailability,
   type RoadEventOutcome,
 } from "../systems/roadEventEngine.js";
@@ -150,6 +186,9 @@ import {
   nextChapterRoute,
   overallProgress,
   ROUTE_NODES_BY_ID,
+  chapterNodes,
+  newRouteSeed,
+  nodeById,
   routeNode,
   routeStep,
   startRoute,
@@ -158,10 +197,15 @@ import {
 import {
   ACHIEVEMENTS,
   ACHIEVEMENTS_BY_ID,
+  ACHIEVEMENT_GROUPS,
+  PAIR_GOD_COUNT,
+  countsAsTrigger,
+  isPair,
   readAchievements,
   rollAchievements,
   unlockAchievements,
 } from "../systems/achievements.js";
+import { MERCHANT_ITEMS_BY_ID } from "../data/merchantItems.js";
 import "../singleScreen.css";
 import "../selection.css";
 import "../components/game/fx.css";
@@ -181,11 +225,9 @@ const EVENT_ICONS = {
   jelly: Candy,
 };
 const DEV_EVENT_LABELS: Record<string, string> = {
-  diary: "日記",
-  goblins: "伴手禮",
-  pigeon: "信鴿",
   vending: "販賣機",
-  kingWatch: "國王委託",
+  herald: "傳令官",
+  kingWatch: "別西卜委託",
   sunglasses: "墨鏡",
   cardsharp: "老千",
   slimeCombo: "C(5,3)",
@@ -198,18 +240,14 @@ export function debugFromUrl(search = typeof window === "undefined" ? "" : windo
   return new URLSearchParams(search).get("debug") === "1";
 }
 
-const EVENTS_SEEN_KEY ="fatesword-road-events-seen-v1";
-/** Draw a road event that has not appeared in the current cycle (persisted). */
-function drawRoadEvent(): RoadEvent {
-  let seen: string[] = [];
-  try {
-    seen = JSON.parse(localStorage.getItem(EVENTS_SEEN_KEY) || "[]");
-  } catch {}
-  const next = pickRoadEvent(seen);
-  try {
-    localStorage.setItem(EVENTS_SEEN_KEY, JSON.stringify(next.seen));
-  } catch {}
-  return next.event;
+/** A new run's bookkeeping (kept on the player, so it is saved with the run). */
+function newRunState() {
+  return {
+    romance: newRomance(),
+    eventDeck: buildEventDeck(),
+    eventsSeen: [] as string[],
+    runStats: { path: [] as string[], traps: [] as string[], medals: 0, pairs: 0 },
+  };
 }
 const CLASS_EXTRA: Record<
   string,
@@ -239,7 +277,7 @@ const CLASS_EXTRA: Record<
   assassin: {
     en: "THE ASSASSIN",
     role: "敏捷致命",
-    quote: "「能殺魔王，不能跟人聊天。」",
+    quote: "「能殺撒旦，不能跟人聊天。」",
     glyph: "♣",
     stats: "劇毒 · 閃避反擊",
   },
@@ -374,6 +412,12 @@ export default function Home() {
   const [enemyStrike, setEnemyStrike] = useState<{ amount: number; key: number } | null>(null);
   const [savedRun, setSavedRun] = useState<SaveData | null>(() => readSave());
   const [pity, setPity] = useState(() => readPity());
+  // v1.0: adventurer name (3～6 字), 皇家設定集, romance pop-ups, ending branch.
+  const [heroName, setHeroName] = useState(() => readHeroName());
+  const [codex, setCodex] = useState(false);
+  const [popups, setPopups] = useState<RomancePopupKind[]>([]);
+  const [endingId, setEndingId] = useState<EndingId>("A");
+  const runRecorded = useRef(false);
   // Real trial runs also change the counts; re-read whenever the panel opens.
   useEffect(() => {
     if (dev) setPity(readPity());
@@ -398,8 +442,12 @@ export default function Home() {
     resetConfirm ||
     camp ||
     chapterClear != null ||
-    medals
+    medals ||
+    codex ||
+    popups.length > 0
   );
+  const romance = romanceOf(player);
+  const hero = cleanHeroName(player?.heroName ?? heroName);
   const spotlightClass = hoveredClass ?? quipClass;
   const heroRollTone =
     heroRoll.tries === 0 || heroRoll.rolling
@@ -441,6 +489,12 @@ export default function Home() {
   }, [player, route, completed, combat, gold, eventId, mode]);
   /** Unlock medals (permanent) and pop the gold toast for the new ones. */
   function award(ids: readonly string[]) {
+    // 結局 D bookkeeping: every medal triggered this run (story ones aside).
+    const triggered = ids.filter(countsAsTrigger).length;
+    if (triggered && playerRef.current)
+      setPlayer((p: any) =>
+        p ? { ...p, runStats: { ...(p.runStats ?? {}), medals: (Number(p.runStats?.medals) || 0) + triggered } } : p
+      );
     const fresh = unlockAchievements(ids);
     if (!fresh.length) return;
     setMedalToast(t => [...t, ...fresh]);
@@ -451,10 +505,69 @@ export default function Home() {
     const t = setTimeout(() => setMedalToast(list => list.slice(1)), 3600);
     return () => clearTimeout(t);
   }, [medalToast]);
-  // 【完美（？）結局】 when the true ending plays.
+  /** A natural roll: dice medals plus the 【對子之神附體】 pair counter. */
+  function noteNaturalRoll(r: any) {
+    const ids = [...rollAchievements(r)];
+    if (isPair(r)) {
+      const pairs = (Number(playerRef.current?.runStats?.pairs) || 0) + 1;
+      if (playerRef.current)
+        setPlayer((p: any) => (p ? { ...p, runStats: { ...(p.runStats ?? {}), pairs } } : p));
+      if (pairs >= PAIR_GOD_COUNT) ids.push("pairGod");
+    }
+    if (ids.length) award(ids);
+  }
+  /** Affinity shifts → floating chips (AffinityBar), pop-ups and medals. */
+  function romanceAftermath(result: {
+    affinity?: { id: string; delta: number }[];
+    triggers?: string[];
+    achievements?: string[];
+  }) {
+    if (result.affinity?.length)
+      setToast(
+        result.affinity
+          .map(c => `${CAST[c.id as keyof typeof CAST]?.icon ?? ""} ${CAST[c.id as keyof typeof CAST]?.name ?? c.id} ${c.delta > 0 ? "+" : ""}${c.delta}`)
+          .join("　")
+      );
+    const kinds = (result.triggers ?? []).filter((t): t is RomancePopupKind =>
+      ["lilithMax", "jealousy", "heart"].includes(t)
+    );
+    if (kinds.length) setTimeout(() => setPopups(list => [...list, ...kinds]), 500);
+    if (result.achievements?.length) setTimeout(() => award(result.achievements!), 700);
+  }
+  /** Shift faction affinity right now (gifts, dev panel). */
+  function shiftAffinity(deltas: Record<string, number>) {
+    const current = playerRef.current;
+    if (!current) return;
+    const applied = applyAffinity(current, deltas);
+    playerRef.current = applied.player;
+    setPlayer(applied.player);
+    romanceAftermath({ affinity: applied.changes, triggers: applied.triggers, achievements: applied.achievements });
+  }
+  /** The finished run's route goes into the 也太倒楣了吧 QAQ history (once). */
+  function closeRunRecord(p: any) {
+    if (runRecorded.current || !p?.runStats) return;
+    runRecorded.current = true;
+    if (recordRunRoute(p.runStats)) {
+      setTimeout(() => award(["unlucky"]), 1200);
+      setTimeout(() => setToast("🥲 也太倒楣了吧 QAQ：非酋補償金 +50 金幣，下局開局入帳！"), 1300);
+    }
+  }
+  /** Final boss down: pick the ending, store the clear, award its medals. */
+  function finishRun() {
+    const p = playerRef.current;
+    const history = readClearHistory();
+    const medals = Number(p?.runStats?.medals) || 0;
+    const id = determineEnding(p, { history, medals });
+    setEndingId(id);
+    const clear = recordClear(p, { ending: id, medals });
+    award(clear.medals);
+    closeRunRecord(p);
+    setEnding(true);
+  }
+  // A defeat closes the run too (route history for the QAQ medal).
   useEffect(() => {
-    if (ending) award(["trueEnding"]);
-  }, [ending]);
+    if (combat?.phase === "lost" && player) closeRunRecord(player);
+  }, [combat?.phase]);
   // 【跨職融合宗師】: three or more fusions unlocked at the same time.
   useEffect(() => {
     if (fusions.length >= 3) award(["fusionMaster"]);
@@ -511,6 +624,12 @@ export default function Home() {
     }, 760);
   }
   function begin() {
+    // 3～6 字的冒險者名字 is required before the first roll.
+    if (heroNameError(heroName)) {
+      setToast(`請先替冒險者取個 ${HERO_NAME_MIN}～${HERO_NAME_MAX} 字的名字（或按 🎲 隨機社畜名）`);
+      return;
+    }
+    writeHeroName(heroName);
     play();
     setInit({ step: 0, roll: null, skills: [] });
   }
@@ -524,7 +643,7 @@ export default function Home() {
       rollDice(forced)
     );
     setInit({ ...init, roll: r });
-    if (forced == null && !r.lifted) setTimeout(() => award(rollAchievements(r)), 900);
+    if (forced == null && !r.lifted) setTimeout(() => noteNaturalRoll(r), 900);
     if (r.lifted)
       setTimeout(() => {
         emitComicImpact(`✨ ${LIFT_LABEL}!!`);
@@ -544,15 +663,23 @@ export default function Home() {
       // 開始新冒險: the old run's save goes away.
       clearSave();
       setSavedRun(null);
-      const p = createPlayer(selected, skills);
+      const p = { ...createPlayer(selected, skills), heroName: cleanHeroName(heroName), ...newRunState() };
+      playerRef.current = p;
       setPlayer(p);
       setCombat(null);
-      setRoute(startRoute());
+      // v1.0: every run gets its own random map.
+      setRoute(startRoute(1, newRouteSeed()));
       setCompleted(true);
-      setGold(0);
+      runRecorded.current = false;
+      const bonus = takeUnluckyBonus();
+      setGold(bonus);
       setInit(null);
       setMode("adventure");
-      setToast("冒險開始。命運不保證售後服務。");
+      setToast(
+        bonus
+          ? `🥲 非酋補償金 +${bonus} 金幣入帳！${cleanHeroName(heroName)}，這次會好運的（大概）。`
+          : `冒險開始，${cleanHeroName(heroName)}。命運不保證售後服務。`
+      );
     }
   }
   function resume() {
@@ -576,10 +703,15 @@ export default function Home() {
       setShrineTarget(null);
       setShrine(s.player.classId);
     }
-    if (!s.completed && at?.type === "event")
-      openRoadEvent(
-        s.eventId && ROAD_EVENTS_BY_ID[s.eventId] ? s.eventId : drawRoadEvent().id
-      );
+    if (!s.completed && at?.type === "event") {
+      if (s.eventId && ROAD_EVENTS_BY_ID[s.eventId]) openRoadEvent(s.eventId);
+      else {
+        const draw = drawChapterEvent(s.player, s.route.chapter);
+        setPlayer(draw.player);
+        openRoadEvent(draw.eventId);
+      }
+    }
+    runRecorded.current = false;
     if (!s.completed && at?.type === "camp") setCamp(true);
     if (!s.completed && at?.type === "merchant") setTimeout(openMerchant, 250);
   }
@@ -595,6 +727,7 @@ export default function Home() {
     const leadDie = itemCount(player.items, "loadedDie") > 0;
     const outcome = applyRoadEventChoice(player, eventId, choiceId, {
       gold,
+      heroName: hero,
       roll: () => {
         if (leadDie && !leadDieUsed) {
           leadDieUsed = true;
@@ -619,9 +752,18 @@ export default function Home() {
       emitComicImpact(`保底 +${GROWTH_FLOOR} 威力!!`);
       setToast(`🛡️ ${FLOOR_LINE}`);
     }
+    // 踩坑紀錄: an event that cost HP or gold is a trap at this step.
+    const hurt = outcome.player.hp < player.hp || (outcome.goldDelta ?? 0) < 0;
+    const stats = outcome.player.runStats ?? player.runStats;
+    if (hurt && stats && here)
+      outcome.player = {
+        ...outcome.player,
+        runStats: { ...stats, traps: [...(stats.traps ?? []), `${here.chapter}-${here.layer}:${eventId}`] },
+      };
+    playerRef.current = outcome.player;
     setPlayer(outcome.player);
     if (outcome.goldDelta) setGold(g => Math.max(0, g + outcome.goldDelta!));
-    if (outcome.achievements?.length) setTimeout(() => award(outcome.achievements!), 400);
+    romanceAftermath(outcome);
     setEventOutcome(outcome);
     // The node is done as soon as a choice lands, so a reload can't re-pick.
     setCompleted(true);
@@ -646,7 +788,13 @@ export default function Home() {
     setMerchantNote("");
     setMerchantPicking(false);
     setMerchantPending(null);
-    setShop(openShop(Math.random, playerRef.current?.items ?? {}));
+    const r = romanceOf(playerRef.current);
+    setShop(
+      openShop(Math.random, playerRef.current?.items ?? {}, {
+        romance: r,
+        surcharge: merchantSurcharge(r),
+      })
+    );
     playSfx("gold");
   }
   function leaveMerchant() {
@@ -694,6 +842,17 @@ export default function Home() {
     setGold(sale.gold);
     playSfx("gold");
     const item = sale.item;
+    if (item.kind === "gift") {
+      const heal = Number(item.heal) || 0;
+      if (heal) {
+        const base = playerRef.current;
+        playerRef.current = { ...base, hp: Math.min(base.maxHp, base.hp + heal) };
+        setPlayer(playerRef.current);
+      }
+      shiftAffinity(item.affinity ?? {});
+      setMerchantNote(`${item.icon}【${item.name}】已送出！${item.effect}`);
+      return;
+    }
     if (item.kind === "stash" && item.stashKey) {
       const key = item.stashKey;
       setPlayer((p: any) => ({ ...p, items: addItem(p.items, key) }));
@@ -765,15 +924,23 @@ export default function Home() {
     if (!completed || player.hp <= 0 || combat?.phase === "player") return;
     const nextRoute = moveTo(route, id);
     if (nextRoute === route) return;
-    const target = ROUTE_NODES_BY_ID[id];
+    const target = nodeById(nextRoute, id)!;
     play();
     setRoute(nextRoute);
     setCompleted(false);
     setCombat(null);
+    // 路線序列 for the 也太倒楣了吧 QAQ check.
+    const walked = {
+      ...player,
+      runStats: { ...(player.runStats ?? {}), path: [...(player.runStats?.path ?? []), target.type] },
+    };
+    playerRef.current = walked;
+    setPlayer(walked);
     if (target.type === "battle" && player.escort) {
       // 抗閃光墨鏡: the sunglasses gang waves you through one minor fight.
       const toll = BATTLE_GOLD.battle;
       setPlayer((p: any) => ({ ...p, escort: false }));
+      playerRef.current = { ...playerRef.current, escort: false };
       setGold(g => g + toll);
       setCompleted(true);
       setToast(`🕶️ 戴墨鏡的魔物們護送你通過【${target.name}】！免戰通行，照領 ${toll} 金幣。`);
@@ -781,11 +948,21 @@ export default function Home() {
       return;
     }
     if (["battle", "elite", "boss"].includes(target.type)) {
-      const c = createCombat(player, target.encounter ?? "goblin", {
+      let fighter = playerRef.current;
+      let encounter = target.encounter ?? "goblin";
+      // 莉莉絲 ≤ -2: a 皇家討債刺客 takes over one normal fight per chapter.
+      if (target.type === "battle" && debtCollectorDue(romanceOf(fighter), target.chapter)) {
+        encounter = "debtcollector";
+        fighter = { ...fighter, romance: { ...romanceOf(fighter), debtChapter: target.chapter } };
+        setToast("🧾 莉莉絲派來的皇家討債刺客擋住了去路：「欠王室的，連本帶利還來！」");
+        setTimeout(() => award(["debtor"]), 600);
+      }
+      const c = createCombat(fighter, encounter, {
         chapter: target.chapter,
-        label: `第 ${target.layer} 步・${target.name}`,
+        label: `第 ${target.layer} 步・${encounter === "debtcollector" ? "皇家討債刺客" : target.name}`,
       });
       setCombat(c);
+      playerRef.current = c.player;
       setPlayer(c.player);
       setTarget(c.enemies[0]?.id);
     } else if (target.type === "shrine") {
@@ -796,7 +973,10 @@ export default function Home() {
     } else if (target.type === "merchant") {
       setTimeout(openMerchant, 200);
     } else {
-      openRoadEvent(drawRoadEvent().id);
+      const draw = drawChapterEvent(playerRef.current, target.chapter);
+      playerRef.current = draw.player;
+      setPlayer(draw.player);
+      openRoadEvent(draw.eventId);
     }
   }
   /** After a won fight's loot: back to the map, or the chapter-clear banner. */
@@ -805,6 +985,7 @@ export default function Home() {
       setToast("");
       setChapterClear(route.chapter);
       if (route.chapter === 1) award(["chapterOne"]);
+      if (route.chapter === 2) award(["chapterTwo"]);
       return;
     }
     setCombat(null);
@@ -813,11 +994,15 @@ export default function Home() {
     setChapterClear(null);
     setCombat(null);
     const healed = chapterHealAmount(player);
-    if (healed > 0) setPlayer((p: any) => ({ ...p, hp: Math.min(p.maxHp, p.hp + healed) }));
+    // 莉莉絲's 加班津貼 (+ the MAX 「一點點」心意) at every new chapter.
+    const perks = chapterStartPerks(romanceOf(player));
+    const restored = healed + perks.heal;
+    if (restored > 0) setPlayer((p: any) => ({ ...p, hp: Math.min(p.maxHp, p.hp + restored) }));
+    if (perks.gold) setGold(g => g + perks.gold);
     setRoute(nextChapterRoute(route));
     setCompleted(true);
     setToast(
-      `踏入【${chapterInfo(route.chapter + 1).title}】！${healed > 0 ? `章節間休整回復 ${healed} HP，` : ""}等級、金幣與道具全數繼承。`
+      `踏入【${chapterInfo(route.chapter + 1).title}】！${healed > 0 ? `章節間休整回復 ${healed} HP，` : ""}等級、金幣與道具全數繼承。${perks.notes.length ? ` ${perks.notes.join("；")}` : ""}`
     );
   }
   /** 營火休整站: heal, or sharpen one skill (Lv+1). */
@@ -890,8 +1075,16 @@ export default function Home() {
         setEnemyStrike({ amount: taken, key: strikeKey });
         setTimeout(() => setEnemyStrike(s => (s?.key === strikeKey ? null : s)), 900);
       }
-      if (next.phase === "won") play("win");
-      if (next.phase === "won" && isFinal) setTimeout(() => setEnding(true), 900);
+      playerRef.current = next.player;
+      if (next.phase === "won") {
+        play("win");
+        const won: string[] = [];
+        if (next.player.hp > 0 && next.player.hp <= 3) won.push("oneHp");
+        if (romanceOf(next.player).heartMode && Number(next.player.items?.[SUNGLASSES_KEY]) > 0)
+          won.push("sunglassesKing");
+        if (won.length) setTimeout(() => award(won), 500);
+      }
+      if (next.phase === "won" && isFinal) setTimeout(finishRun, 900);
       (next.comicEvents || []).forEach((text: string) => emitComicImpact(text));
     }, done);
   }
@@ -906,7 +1099,7 @@ export default function Home() {
     setDiceBusy(true);
     const r = rollDice(forced);
     setRewardRoll(r);
-    if (forced == null) setTimeout(() => award(rollAchievements(r)), 900);
+    if (forced == null) setTimeout(() => noteNaturalRoll(r), 900);
     play("dice");
     setTimeout(() => setDiceBusy(false), 850);
   }
@@ -999,10 +1192,12 @@ export default function Home() {
   function sanctify(roll: any) {
     setPlayer((p: any) => sanctifyPriest(p, roll));
     setToast("大聖女覺醒：治療與護盾 +25%，命運開始偏愛對子。");
+    award(["holySaint"]);
   }
   function blacken(rolls: any[]) {
     setPlayer((p: any) => corruptPriest(p, rolls));
     setToast("邪惡力量入體：神聖的工作證已被停用。");
+    award(["darkPriest"]);
   }
   /** Developer panel: open the shrine (optionally straight on one class's trial). */
   function devShrine(target: string | null) {
@@ -1037,9 +1232,7 @@ export default function Home() {
       );
       setPlayer(p);
     }
-    const eventNode = Object.values(ROUTE_NODES_BY_ID).find(
-      n => n.chapter === route.chapter && n.type === "event"
-    )!;
+    const eventNode = chapterNodes(route.chapter, route.seed).find(n => n.type === "event")!;
     setMode("adventure");
     setPrologue(false);
     setCombat(null);
@@ -1048,7 +1241,12 @@ export default function Home() {
     setRoute({ chapter: eventNode.chapter, at: eventNode.id, visited: [eventNode.id] });
     setCompleted(false);
     setDev(false);
-    openRoadEvent(id ?? drawRoadEvent().id);
+    if (id) openRoadEvent(id);
+    else {
+      const draw = drawChapterEvent(p, eventNode.chapter);
+      setPlayer(draw.player);
+      openRoadEvent(draw.eventId);
+    }
   }
   function switchClass(id: string, teleport = false) {
     setSelected(id);
@@ -1119,9 +1317,9 @@ export default function Home() {
     setDev(false);
   }
   /** Dev: jump to 魔王城 with the boss already beaten and play the ending. */
-  function devEnding() {
+  function devEnding(preview: EndingId | null = null) {
     const base = playerRef.current ?? createPlayer(selected || "swordsman");
-    const c = createCombat(base, "kingguard", { chapter: 3, label: "最終戰・魔王城核心大廳" });
+    const c = createCombat(base, "satanboss", { chapter: 3, label: "最終戰・魔王城甜蜜寢宮" });
     setPlayer(c.player);
     setCombat({
       ...c,
@@ -1129,14 +1327,21 @@ export default function Home() {
       enemies: c.enemies.map((e: any) => ({ ...e, hp: 0 })),
     });
     setMode("adventure");
-    setRoute({ chapter: 3, at: "c3-4-1", visited: ["c3-4-1"] });
+    setRoute({ chapter: 3, at: "c3-8-1", visited: ["c3-8-1"] });
     setCompleted(true);
     setShrine(null);
     setReward(false);
     setShop(null);
     setEventOpen(false);
     setDev(false);
-    setEnding(true);
+    // Dev previews show an ending without touching the clear history.
+    if (preview) {
+      setEndingId(preview);
+      setEnding(true);
+    } else {
+      playerRef.current = c.player;
+      finishRun();
+    }
   }
   function reset() {
     setMode("selection");
@@ -1152,6 +1357,8 @@ export default function Home() {
     closeRoadEvent();
     setResetConfirm(false);
     setEnding(false);
+    setEndingId("A");
+    setPopups([]);
     clearSave();
     setSavedRun(null);
   }
@@ -1194,7 +1401,7 @@ export default function Home() {
             {aura && !combat && <SupportAura key={aura.key} kind={aura.kind} amount={aura.amount} />}
             <img src={portraitFor(player)} alt={player.name} />
             <div className="status-name">
-              <small>冒險者</small>
+              <small>{hero}</small>
               <h3>{player.name}</h3>
               {player.evil && <span className="evil-tag">暗黑覺醒</span>}
             </div>
@@ -1250,6 +1457,7 @@ export default function Home() {
               <strong>{gold}</strong>
               <small>金幣</small>
             </div>
+            <AffinityBar romance={romance} />
             {STASH_BADGES.some(b => itemCount(player.items, b.key) > 0) && (
               <div className="item-badges" aria-label="持有的黑市道具">
                 {STASH_BADGES.filter(b => itemCount(player.items, b.key) > 0).map(b => (
@@ -1270,7 +1478,7 @@ export default function Home() {
           </section>
         )}
         <nav>
-          <span className="version-tag">AMERIME · v0.5</span>
+          <span className="version-tag">AMERIME · v1.0</span>
           <button className="nav-button" onClick={() => setRules(true)}>
             <BookOpen size={16} />
             <span>冒險指南</span>
@@ -1281,6 +1489,13 @@ export default function Home() {
             data-testid="open-medals"
           >
             <span>🏆 成就勳章</span>
+          </button>
+          <button
+            className="nav-button codex-button"
+            onClick={() => setCodex(true)}
+            data-testid="open-codex"
+          >
+            <span>📜 皇家設定集</span>
           </button>
           {mode === "selection" && !player && (
             <button
@@ -1434,12 +1649,37 @@ export default function Home() {
           </div>
           <label>結局</label>
           <div className="dev-buttons">
-            <button onClick={devEnding}>👑 直接跳轉魔王城結局測試</button>
+            <button onClick={() => devEnding()}>👑 直接跳轉魔王城結局測試</button>
+            {(["A", "B", "C", "D"] as EndingId[]).map(id => (
+              <button key={id} onClick={() => devEnding(id)} data-testid={`dev-ending-${id}`}>
+                結局 {id} 預覽
+              </button>
+            ))}
             <button onClick={() => devBattle("c1-12-1")}>🐔 第一章 Boss</button>
             <button onClick={() => devBattle("c1-8-1")}>📸 石像鬼精英</button>
-            <button onClick={() => devBattle("c3-1-1")}>😈 雙小惡魔戰</button>
-            <button onClick={() => devBattle("c3-3-1")}>🛡 城門精英戰</button>
-            <button onClick={() => devBattle("c3-4-1")}>⚔ 魔王城守衛戰</button>
+            <button onClick={() => devBattle("c2-12-1")}>🦊 第二章 Boss 九尾狐娘</button>
+            <button onClick={() => devBattle("c3-1-1")}>💀 女僕長與情書蝙蝠</button>
+            <button onClick={() => devBattle("c3-4-1")}>🐕 三頭戀愛犬精英</button>
+            <button onClick={() => devBattle("c3-8-1")}>😈 最終戰：戀愛腦撒旦</button>
+          </div>
+          <label>三陣營好感度（需已開始冒險）</label>
+          <div className="dev-buttons">
+            <button onClick={() => shiftAffinity({ lilith: 5 })}>👑 莉莉絲 MAX</button>
+            <button onClick={() => shiftAffinity({ lilith: -3 })}>👑 莉莉絲 -3</button>
+            <button onClick={() => shiftAffinity({ beelzebub: 5 })} data-testid="dev-jealousy">🐱 別西卜 MAX（吃醋）</button>
+            <button onClick={() => shiftAffinity({ beelzebub: -3 })}>🐱 別西卜 -3</button>
+            <button onClick={() => shiftAffinity({ satan: 2 })}>😈 撒旦 +2</button>
+            <button
+              onClick={() => {
+                if (!playerRef.current) return;
+                const items = addItem(addItem(playerRef.current.items, "loveBook"), SUNGLASSES_KEY);
+                playerRef.current = { ...playerRef.current, items };
+                setPlayer(playerRef.current);
+              }}
+            >
+              📕🕶️ 禁書＋墨鏡
+            </button>
+            <button onClick={() => triggerRoadEvent("herald")}>🦇 撒旦傳令官</button>
             <button
               onClick={() => {
                 const base = playerRef.current ?? createPlayer(selected || "swordsman");
@@ -1537,7 +1777,7 @@ export default function Home() {
                 機率之劍<span>與魔法</span>
               </h1>
               <h2>
-                拯救<span className="aside-title">（或搶回？）</span>美男子國王
+                拯救<span className="aside-title">（或搶回？）</span>美男子國王別西卜
               </h2>
             </div>
             {/* Centre-stage dice: click to tempt fate (pure fun, no effect). */}
@@ -1645,6 +1885,31 @@ export default function Home() {
               })}
             </div>
             <div className="embark-bar">
+              <div className="hero-name-field" data-testid="hero-name-field">
+                <label htmlFor="hero-name">冒險者名稱</label>
+                <input
+                  id="hero-name"
+                  data-testid="hero-name"
+                  value={heroName}
+                  maxLength={12}
+                  placeholder={`${HERO_NAME_MIN}～${HERO_NAME_MAX} 個字`}
+                  aria-invalid={heroName !== "" && !!heroNameError(heroName)}
+                  onChange={e => setHeroName(e.target.value)}
+                />
+                <button
+                  type="button"
+                  className="secondary-button compact"
+                  data-testid="random-name"
+                  onClick={() => setHeroName(n => randomHeroName(Math.random, n))}
+                >
+                  🎲 隨機社畜名
+                </button>
+                {heroName && heroNameError(heroName) ? (
+                  <span className="hero-name-error" role="alert">{heroNameError(heroName)}</span>
+                ) : heroName ? (
+                  <span className="hero-name-ok">✔ 見證人欄位已就緒</span>
+                ) : null}
+              </div>
               <div className="embark-actions">
                 {savedRun && (
                   <button
@@ -1655,7 +1920,12 @@ export default function Home() {
                     📂 繼續上次冒險（{saveSummary(savedRun)}）
                   </button>
                 )}
-                <button className="primary-button embark" onClick={begin}>
+                <button
+                  className="primary-button embark"
+                  onClick={begin}
+                  disabled={!!heroNameError(heroName)}
+                  title={heroNameError(heroName) || undefined}
+                >
                   擲骰，啟程 <ArrowRight size={18} />
                 </button>
               </div>
@@ -1709,7 +1979,7 @@ export default function Home() {
                 onLearn={learn}
                 onFinish={finishShrine}
                 onUseItem={useHeldItem}
-                onNaturalRoll={(r: any) => setTimeout(() => award(rollAchievements(r)), 900)}
+                onNaturalRoll={(r: any) => setTimeout(() => noteNaturalRoll(r), 900)}
               />
             ) : (
               <section
@@ -1745,7 +2015,8 @@ export default function Home() {
                     <div className={`enemy-line ${combat.enemies.length > 1 ? "is-multi" : ""}`}>
                       {combat.enemies.map((e: any, ei: number) => {
                         const rank = e.rank ?? (e.id === "kingguard" || e.id === "kingnapper" ? "boss" : e.id === "elite" ? "elite" : "");
-                        const sprite = monsterSprite(monsterTile(e));
+                        const art = monsterArt(e);
+                        const sprite = monsterSprite(art.tile);
                         const tauntSide = combat.enemies.length > 1 && ei === 0 ? "left" : "right";
                         return (
                         <button
@@ -1753,7 +2024,7 @@ export default function Home() {
                           onClick={() => setTarget(e.id)}
                           disabled={e.hp <= 0 || busy}
                           data-enemy-id={e.id}
-                          className={`enemy-card ${rank ? `is-${rank}` : ""} ${target === e.id ? "targeted" : ""} ${e.hp <= 0 ? "dead" : ""} ${hitIds.includes(e.id) ? "fx-hit" : ""} ${frosted.includes(e.id) ? "fx-frost" : ""} ${enemyStrike && e.hp > 0 ? "fx-pounce" : ""}`}
+                          className={`enemy-card ${e.heart ? "is-heart" : ""} ${(Number(e.romanceMultiplier) || 1) > 1 ? "is-rage" : ""} ${rank ? `is-${rank}` : ""} ${target === e.id ? "targeted" : ""} ${e.hp <= 0 ? "dead" : ""} ${hitIds.includes(e.id) ? "fx-hit" : ""} ${frosted.includes(e.id) ? "fx-frost" : ""} ${enemyStrike && e.hp > 0 ? "fx-pounce" : ""}`}
                         >
                           <span className="enemy-type">
                             {e.type === "undead"
@@ -1764,11 +2035,13 @@ export default function Home() {
                           </span>
                           {rank === "boss" && (
                             <span className="enemy-rank-badge boss">
-                              {e.id === "kingguard"
-                                ? "👑 FINAL GUARD · 護主狂魔"
+                              {e.id === "satanboss"
+                                ? "😈 FINAL BOSS · 戀愛腦完全體"
                                 : e.id === "chickenboss"
                                   ? "👑 BOSS · 蜜月保全總隊長"
-                                  : "👑 CHAPTER BOSS"}
+                                  : e.id === "foxboss"
+                                    ? "🦊 BOSS · 溫泉鄉大女將"
+                                    : "👑 CHAPTER BOSS"}
                             </span>
                           )}
                           {rank === "elite" && (
@@ -1788,11 +2061,19 @@ export default function Home() {
                             </span>
                           )}
                           <div className="enemy-portrait">
+                            {e.heart && e.hp > 0 && (
+                              <span
+                                className="heart-halo"
+                                aria-hidden="true"
+                                style={{ backgroundImage: `url(${VFX_HEART_ATTACK})` }}
+                              />
+                            )}
                             <span
                               className={`enemy-art ${isMirroredEnemy(e.id) ? "is-mirrored" : ""}`}
-                              data-monster-tile={monsterTile(e)}
+                              data-monster-tile={art.tile}
+                              data-monster-sheet={art.src.split("/").pop()}
                               style={{
-                                backgroundImage: `url(${MONSTER_SHEET})`,
+                                backgroundImage: `url(${art.src})`,
                                 backgroundSize: sprite.size,
                                 backgroundPosition: sprite.position,
                                 animationDelay: `${-ei * 0.9}s`,
@@ -1831,7 +2112,9 @@ export default function Home() {
                                         ? "凍結"
                                         : k === "stun" || k === "stunned"
                                           ? "腳滑暈眩"
-                                          : k}{" "}
+                                          : k === "calm"
+                                            ? "收斂殺氣"
+                                            : k}{" "}
                                   {typeof v === "number"
                                     ? v
                                     : v.turns || v.stacks || ""}
@@ -1897,6 +2180,7 @@ export default function Home() {
                                 guard: "鐵壁",
                                 invulnerable: "無敵",
                                 clumsy: "手忙腳亂",
+                                empower: "強效待發",
                                 meteorCharge: "蓄力中",
                               } as Record<string, string>)[k] ?? k}
                             </span>
@@ -1910,14 +2194,14 @@ export default function Home() {
                         <div>
                           <h3>
                             {isFinal
-                              ? "魔王倒下了。國王：「你們先出去一下。」"
+                              ? "撒旦倒下了。別西卜：「你們先出去一下。」"
                               : isChapterBoss(here)
                                 ? `🎉 ${chapter.short}的關底 Boss 倒下了！`
                                 : "戰鬥勝利"}
                           </h3>
                           <p>
                             {isFinal
-                              ? "公主收到父王的平安信，和一份全新的王位繼承權切結書。"
+                              ? "莉莉絲收到父王的平安信，和一份全新的王位繼承權切結書。"
                               : `拾取戰利品，獲得或升級一招技能並恢復 ${BATTLE_HEAL[active.type] ?? BATTLE_HEAL.battle} HP。`}
                           </p>
                         </div>
@@ -1926,6 +2210,7 @@ export default function Home() {
                             <button
                               className="secondary-button"
                               onClick={() => setEnding(true)}
+                              data-testid="watch-ending"
                             >
                               觀看結局
                             </button>
@@ -2040,7 +2325,7 @@ export default function Home() {
                   ) : (
                     <>
                       <p>
-                        <span>›</span>公主向你展示了「賞金」的概念。
+                        <span>›</span>莉莉絲向你展示了「賞金」的概念。
                       </p>
                       <p>
                         <span>›</span>你獲得兩招技能，強弱由命運決定。
@@ -2048,7 +2333,7 @@ export default function Home() {
                       <p>
                         <span>›</span>
                         {!here
-                          ? "國王的位置：魔王城的豪華套房。"
+                          ? "別西卜的位置：魔王城的豪華套房。"
                           : "跨職技能可能解鎖額外融合技。"}
                       </p>
                     </>
@@ -2195,9 +2480,9 @@ export default function Home() {
         </div>
       )}
       {camp && player && (
-        <Modal title={`🔥 ${here?.name ?? "營火"}`} kicker="CAMPFIRE · 國王留下的野餐墊">
+        <Modal title={`🔥 ${here?.name ?? "營火"}`} kicker="CAMPFIRE · 別西卜留下的野餐墊">
           <p className="modal-intro">
-            營火旁還有國王吃剩的棉花糖。休息一下，或把一招技能磨得更鋒利（Lv+1，擲骰決定增加多少）。
+            營火旁還有別西卜吃剩的棉花糖。休息一下，或把一招技能磨得更鋒利（Lv+1，擲骰決定增加多少）。
           </p>
           <div className="camp-options">
             <button className="event-choice" onClick={campRest} data-testid="camp-rest">
@@ -2259,19 +2544,29 @@ export default function Home() {
           onClose={() => setMedals(false)}
           wide
         >
-          <div className="medal-wall" data-testid="medal-wall">
-            {ACHIEVEMENTS.map(a => {
-              const got = readAchievements().includes(a.id);
-              return (
-                <div key={a.id} className={`medal ${got ? "is-unlocked" : ""}`}>
-                  <span className="medal-icon">{got ? a.icon : "🔒"}</span>
-                  <b>【{a.title}】</b>
-                  <em>{a.formula}</em>
-                  <small>{a.hint}</small>
-                </div>
-              );
-            })}
-          </div>
+          {ACHIEVEMENT_GROUPS.map(group => (
+            <section key={group.id} className="medal-group" data-medal-group={group.id}>
+              <h3 className="medal-group-title">{group.title}</h3>
+              <div className="medal-wall" data-testid="medal-wall">
+                {ACHIEVEMENTS.filter(a => a.group === group.id).map(a => {
+                  const got = readAchievements().includes(a.id);
+                  const secret = a.hidden && !got;
+                  return (
+                    <div
+                      key={a.id}
+                      className={`medal ${got ? "is-unlocked" : ""} ${a.legend ? "is-legend" : ""} ${secret ? "is-secret" : ""}`}
+                      data-medal={a.id}
+                    >
+                      <span className="medal-icon">{got ? a.icon : secret ? "❓" : "🔒"}</span>
+                      <b>【{secret ? "？？？" : a.title}】</b>
+                      <em>{secret ? "隱藏成就" : a.formula}</em>
+                      <small>{secret ? `謎語：${a.riddle}` : a.hint}</small>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
           <button className="primary-button centered" onClick={() => setMedals(false)}>
             關閉勳章牆
           </button>
@@ -2306,6 +2601,26 @@ export default function Home() {
           fusions={getAvailableFusions(player)}
           onReplay={reset}
           onClose={() => setEnding(false)}
+          ending={endingId}
+          heroName={hero}
+        />
+      )}
+      {codex && (
+        <RoyalCodex
+          onClose={() => setCodex(false)}
+          cgUnlocked={codexCgUnlocked({
+            medals: readAchievements().length,
+            dev: devUnlocked,
+            history: readClearHistory(),
+          })}
+        />
+      )}
+      {popups[0] && (
+        <RomancePopup
+          key={popups[0]}
+          kind={popups[0]}
+          heroName={hero}
+          onClose={() => setPopups(list => list.slice(1))}
         />
       )}
       {prologue && mode === "selection" && (
@@ -2477,7 +2792,7 @@ export default function Home() {
         return (
           <Modal
             title={ev.title}
-            kicker="魔王 × 國王 放閃目擊情報"
+            kicker="撒旦 × 別西卜 放閃目擊情報"
             wide={Boolean(eventOutcome?.needsReplace)}
           >
             <div className="road-event" data-road-event={ev.id}>
@@ -2487,15 +2802,16 @@ export default function Home() {
                     <span className="road-event-icon" aria-hidden="true">
                       <EventIcon size={34} />
                     </span>
-                    <p className="road-event-line">「{ev.line}」</p>
+                    <p className="road-event-line">「{withHero(ev.line, hero)}」</p>
                   </div>
-                  <p className="modal-intro">{ev.note}</p>
+                  <p className="modal-intro">{withHero(ev.note, hero)}</p>
                   <div className="event-options">
                     {ev.choices.map((choice, i) => {
                       const check = roadChoiceAvailability(
                         player,
                         ev.id,
-                        choice.id
+                        choice.id,
+                        gold
                       );
                       return (
                         <button
@@ -2626,7 +2942,7 @@ export default function Home() {
           onClose={() => setResetConfirm(false)}
         >
           <p className="modal-intro">
-            目前冒險與瀏覽器存檔將被重設。你可以重新選擇職業，國王的蜜月則不受影響。
+            目前冒險與瀏覽器存檔將被重設。你可以重新選擇職業，別西卜的蜜月則不受影響。
           </p>
           <div className="modal-actions">
             <button

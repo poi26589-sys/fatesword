@@ -59,9 +59,9 @@ function swordsman() {
 }
 
 describe("chapter route map", () => {
-  it("has 12 / 12 / 4 steps across three chapters", () => {
+  it("has 12 / 12 / 8 steps across three chapters", () => {
     expect(LAST_CHAPTER).toBe(3);
-    expect([1, 2, 3].map(chapterSteps)).toEqual([12, 12, 4]);
+    expect([1, 2, 3].map(chapterSteps)).toEqual([12, 12, 8]);
   });
 
   it("opens ch1 with the goblin outpost and ends on the karate rooster boss", () => {
@@ -145,7 +145,7 @@ describe("chapter route map", () => {
 
   it("treats only the ch3 boss as the final node", () => {
     const finals = Object.values(CHAPTER_NODES).flat().filter(isFinalNode);
-    expect(finals.map(n => n.encounter)).toEqual(["kingguard"]);
+    expect(finals.map(n => n.encounter)).toEqual(["satanboss"]);
   });
 
   it("rejects malformed routes", () => {
@@ -173,9 +173,8 @@ describe("encounters", () => {
 });
 
 describe("achievements", () => {
-  it("defines 8-10 unique medals", () => {
-    expect(ACHIEVEMENTS.length).toBeGreaterThanOrEqual(8);
-    expect(ACHIEVEMENTS.length).toBeLessThanOrEqual(10);
+  it("defines 30 unique medals (v1.0 皇家成就大全)", () => {
+    expect(ACHIEVEMENTS.length).toBe(30);
     expect(new Set(ACHIEVEMENTS.map(a => a.id)).size).toBe(ACHIEVEMENTS.length);
   });
 

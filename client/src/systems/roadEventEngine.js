@@ -1,12 +1,20 @@
 import { CLASS_IDS, SKILLS } from "../data/skills.js";
 import {
+  CHAPTER_EVENT_POOLS,
   ROAD_EVENTS,
   ROAD_EVENTS_BY_ID,
   ROAD_EVENT_RULES as R,
 } from "../data/roadEvents.js";
-import { diceResult, rollDice } from "./diceEngine.js";
+import { withHero } from "../data/cast.js";
+import { rollDice } from "./diceEngine.js";
 import { makeSkill } from "./combatEngine.js";
-import { FLOOR_LINE, upgradeSkill } from "./skillStacking.js";
+import {
+  ROMANCE_RULES,
+  applyAffinity,
+  canDeliverBook,
+  deliverBook,
+  romanceOf,
+} from "./affinity.js";
 
 const BASE_CLASSES = new Set(Object.values(CLASS_IDS));
 
@@ -44,17 +52,94 @@ export function pickRoadEvent(seen = [], rng = Math.random) {
   return { event, seen: [...cycle, event.id] };
 }
 
-/** Gold each paid choice costs. */
+/** Gold each paid choice costs (side quests declare `cost`). */
 const GOLD_COSTS = {
   "sunglasses/buy": R.sunglassesCost,
   "cardsharp/bet": R.betCost,
+  ...Object.fromEntries(
+    ROAD_EVENTS.flatMap(event =>
+      event.choices.filter(c => c.cost).map(c => [`${event.id}/${c.id}`, c.cost])
+    )
+  ),
 };
+
+/** Affinity shifts of the classic events (side quests declare their own). */
+const CLASSIC_AFFINITY = {
+  "kingWatch/home": { beelzebub: 1 },
+  "kingWatch/spy": { beelzebub: 1, satan: 1 },
+  "pigeonExpress/snack": { lilith: -1 },
+  "pigeonExpress/tip": { lilith: 1 },
+};
+
+// ---------------- v1.0 20 則奇遇支線抽卡池 ----------------
+
+/** How many events each chapter deals per run. */
+export const DECK_SIZE = Object.freeze({ min: 5, max: 6 });
+
+function shuffled(list, rng) {
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(unit(rng) * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/**
+ * A run's event deck: 5～6 distinct events per chapter pool, never the same
+ * event in two chapters while the pools allow it. { 1: [...], 2: [...], 3: [...] }
+ */
+export function buildEventDeck(rng = Math.random) {
+  const deck = {};
+  const taken = new Set();
+  // Chapter 3 has the smallest pool: deal it first so it gets its own events.
+  for (const ch of [3, 2, 1]) {
+    const size = DECK_SIZE.min + Math.floor(unit(rng) * (DECK_SIZE.max - DECK_SIZE.min + 1));
+    const pool = CHAPTER_EVENT_POOLS[ch] ?? [];
+    const fresh = shuffled(pool.filter(id => !taken.has(id)), rng);
+    const reuse = shuffled(pool.filter(id => taken.has(id)), rng);
+    deck[ch] = [...fresh, ...reuse].slice(0, Math.min(size, pool.length));
+    deck[ch].forEach(id => taken.add(id));
+  }
+  return deck;
+}
+
+/**
+ * The event waiting at a ❓ node. 撒旦傳令官 jumps the queue: 80% while 撒旦
+ * is jealous, and always in chapter 3 when the book is in the bag (防呆).
+ * Otherwise the chapter deck is dealt in order, then the chapter pool.
+ * Returns { eventId, player } with `player.eventsSeen` updated.
+ */
+export function drawChapterEvent(player, chapter, rng = Math.random) {
+  const romance = romanceOf(player);
+  const seen = Array.isArray(player?.eventsSeen) ? player.eventsSeen : [];
+  const deck = player?.eventDeck?.[chapter] ?? CHAPTER_EVENT_POOLS[chapter] ?? [];
+  const heraldWanted = romance.jealous && !romance.bookDelivered;
+  let eventId = null;
+  if (heraldWanted && chapter >= 3 && canDeliverBook(player)) eventId = "herald";
+  else if (heraldWanted && unit(rng) < ROMANCE_RULES.heraldWeight) eventId = "herald";
+  if (!eventId) eventId = deck.find(id => !seen.includes(id) && ROAD_EVENTS_BY_ID[id]) ?? null;
+  if (!eventId) {
+    const pool = (CHAPTER_EVENT_POOLS[chapter] ?? ROAD_EVENTS.map(e => e.id)).filter(
+      id => !seen.includes(id)
+    );
+    eventId = pick(pool.length ? pool : CHAPTER_EVENT_POOLS[chapter] ?? [], rng) ?? ROAD_EVENTS[0].id;
+  }
+  return { eventId, player: { ...player, eventsSeen: [...seen, eventId] } };
+}
 
 /** Whether a choice can be taken right now (e.g. the vending machine costs HP). */
 export function roadChoiceAvailability(player, eventId, choiceId, gold = Infinity) {
   const cost = GOLD_COSTS[`${eventId}/${choiceId}`];
   if (cost && (Number(gold) || 0) < cost)
     return { ok: false, reason: `需要 ${cost} 金幣才能選這個。` };
+  if (eventId === "herald" && choiceId === "deliver" && !canDeliverBook(player))
+    return {
+      ok: false,
+      reason: romanceOf(player).jealous
+        ? "你手上沒有那本書……去黑市找阿財吧！"
+        : "撒旦還沒吃醋，現在交出去只會被當成變態。",
+    };
   if (eventId === "vending" && choiceId === "smack") {
     if (!player || player.hp <= R.vendingCost)
       return {
@@ -79,16 +164,6 @@ function addBattleBuff(player, key, amount) {
   player.pendingBattleBuffs = buffs;
 }
 
-/**
- * Re-roll one equipped skill with new faces. 只升不降: Lv, stacked bonus and
- * lock are kept, the quality frame never drops, and a roll that would not
- * raise the value gives the +4 floor instead.
- */
-function withRoll(skill, roll) {
-  return upgradeSkill(skill, roll);
-}
-
-const floorNote = up => (up.floored ? `${FLOOR_LINE}（Lv.${up.skill.level}）` : "");
 
 function vendingPool(player) {
   const owned = new Set((player.skills ?? []).map(skill => skill.id));
@@ -111,7 +186,7 @@ function skillName(skill) {
  * When the vending machine hands out a skill and the bar is full, `newSkill`
  * comes back with `needsReplace: true` and the caller asks which slot to swap.
  */
-export function applyRoadEventChoice(
+function resolveClassic(
   inputPlayer,
   eventId,
   choiceId,
@@ -131,104 +206,13 @@ export function applyRoadEventChoice(
   };
   const key = `${eventId}/${choiceId}`;
 
-  if (key === "diary/study") {
-    const healed = heal(player, R.diaryHeal);
-    const candidates = player.skills
-      .map((skill, index) => ({ skill, index }))
-      .filter(({ skill }) => Math.min(...skill.dice) < 6);
-    const target = pick(candidates, rng);
-    if (!target) {
-      return {
-        player,
-        message: `你讀懂了彈簧床的魔力結構，${healText(healed)}。但你的技能骰子已經全是 6，沒得加了。`,
-      };
-    }
-    const [a, b] = target.skill.dice;
-    const next = a <= b ? diceResult(a + 1, b) : diceResult(a, b + 1);
-    const up = withRoll(target.skill, next);
-    player.skills[target.index] = up.skill;
-    return {
-      player,
-      roll: next,
-      upgradedSkillId: target.skill.id,
-      floored: up.floored,
-      message: `你讀懂了彈簧床的魔力結構，${healText(healed)}；「${skillName(target.skill)}」骰面 ${a}+${b} → ${next.dice[0]}+${next.dice[1]}。${floorNote(up)}`,
-    };
-  }
-
-  if (key === "diary/blinded") {
-    player.hp = Math.max(1, player.hp - R.blindedDamage);
-    addBattleBuff(player, "attackBonus", R.angerAttackBonus);
-    return {
-      player,
-      message: `閃光彈級的戀愛日記造成 ${R.blindedDamage} 點精神傷害。你獲得「憤怒之力」：下場戰鬥攻擊力 +${R.angerAttackBonus * 100}%。`,
-    };
-  }
-
-  if (key === "goblins/courier") {
-    const healed = heal(player, player.maxHp * R.potionMaxHpRatio);
-    return {
-      player,
-      message: `哥布林感激地塞給你一瓶治療藥水，${healText(healed)}。「外送員辛苦了！」`,
-    };
-  }
-
-  if (key === "goblins/steal") {
-    const healed = heal(player, R.daifukuHeal);
-    addBattleBuff(player, "invulnerableTurns", R.invulnerableTurns);
-    return {
-      player,
-      message: `草莓大福甜到讓你無所畏懼：${healText(healed)}，下場戰鬥首回合無敵護盾。哥布林哭著回去重新排隊。`,
-    };
-  }
-
-  if (key === "pigeon/reply") {
-    addBattleBuff(player, "shield", R.replyShield);
-    return {
-      player,
-      message: `你回信：「好的公主，簽名在路上了（大概）。」信鴿滿意地啄了你一下，下場戰鬥開場帶 ${R.replyShield} 點護盾。`,
-    };
-  }
-
-  if (key === "pigeon/pray") {
-    const result = roll();
-    if (result.total < R.prayThreshold) {
-      return {
-        player,
-        roll: result,
-        message: `信鴿看著 ${result.dice[0]}+${result.dice[1]}=${result.total}，翻了個白眼飛走了。（需要 ≥ ${R.prayThreshold}）`,
-      };
-    }
-    const candidates = player.skills
-      .map((skill, index) => ({ skill, index }))
-      .filter(({ skill }) => skill.quality !== "strong");
-    const target = pick(candidates, rng);
-    if (!target) {
-      return {
-        player,
-        roll: result,
-        message: `擲出 ${result.total}！信鴿想幫忙，但你的技能已經全是強效了。`,
-      };
-    }
-    const strong = diceResult(6, 5);
-    const up = withRoll(target.skill, strong);
-    player.skills[target.index] = up.skill;
-    return {
-      player,
-      roll: result,
-      upgradedSkillId: target.skill.id,
-      floored: up.floored,
-      message: `擲出 ${result.total}！信鴿降下祝福：「${skillName(target.skill)}」升為強效（6+5 · ×1.5）。${floorNote(up)}`,
-    };
-  }
-
   // ---- 機率 × 蜜月喜劇 side events (gold / items / achievements) ----
   if (key === "kingWatch/home") {
     addBattleBuff(player, "clumsyTurns", 1);
     return {
       player,
       goldDelta: R.kingGold,
-      message: `你把國王哄回套房，國王塞給你 ${R.kingGold} 金幣封口費。不過你一路擔心國王，下場戰鬥首回合手忙腳亂（傷害 -${R.kingClumsy * 100}%）。`,
+      message: `你把別西卜哄回套房，別西卜塞給你 ${R.kingGold} 金幣封口費。不過你一路擔心別西卜，下場戰鬥首回合手忙腳亂（傷害 -${R.kingClumsy * 100}%）。`,
     };
   }
   if (key === "kingWatch/spy") {
@@ -237,7 +221,7 @@ export function applyRoadEventChoice(
     return {
       player,
       achievements: ["loveAdvisor"],
-      message: `真相：魔王在背《甜蜜情話 100 句》，還在縫加大版貓咪抱枕！國王感動到哭，賞你 1 顆【黑市灌鉛魔骰】，${healText(healed)}。`,
+      message: `真相：撒旦在背《甜蜜情話 100 句》，還在縫加大版貓咪抱枕！別西卜感動到哭，賞你 1 顆【黑市灌鉛魔骰】，${healText(healed)}。`,
     };
   }
   if (key === "sunglasses/buy") {
@@ -347,5 +331,104 @@ export function applyRoadEventChoice(
   return {
     player,
     message: `你禮貌鞠躬。販賣機沒有回應，但你心情變好，${healText(healed)}。`,
+  };
+}
+
+/** Apply one declarative side-quest outcome to a (copied) player. */
+function applyOutcome(player, outcome) {
+  const hp = Number(outcome.hp) || 0;
+  if (hp > 0) heal(player, hp);
+  if (hp < 0) player.hp = Math.max(1, player.hp + hp);
+  if (outcome.shield) addBattleBuff(player, "shield", outcome.shield);
+  if (outcome.attack) addBattleBuff(player, "attackBonus", outcome.attack);
+  if (outcome.empower) addBattleBuff(player, "empowerFirst", 1);
+  if (outcome.items) {
+    const items = { ...(player.items ?? {}) };
+    for (const [key, n] of Object.entries(outcome.items))
+      items[key] = (Number(items[key]) || 0) + n;
+    player.items = items;
+  }
+}
+
+/**
+ * Resolve one road-event choice. Never mutates the input player.
+ *
+ * Returns { player, message, roll?, upgradedSkillId?, newSkill?, needsReplace?,
+ * goldDelta?, achievements?, affinity?, triggers? }. When the vending machine
+ * hands out a skill and the bar is full, `newSkill` comes back with
+ * `needsReplace: true` and the caller asks which slot to swap.
+ * `affinity` lists the faction changes; `triggers` the romance pop-ups
+ * ("lilithMax", "jealousy", "heart").
+ */
+export function applyRoadEventChoice(
+  inputPlayer,
+  eventId,
+  choiceId,
+  { rng = Math.random, roll = () => rollDice(), gold = Infinity, heroName = "" } = {}
+) {
+  const event = ROAD_EVENTS_BY_ID[eventId];
+  const choice = event?.choices.find(c => c.id === choiceId);
+  if (!event || !choice) throw new Error(`Unknown road event choice: ${eventId}/${choiceId}`);
+  const availability = roadChoiceAvailability(inputPlayer, eventId, choiceId, gold);
+  if (!availability.ok) {
+    return { player: inputPlayer, message: availability.reason, disabled: true };
+  }
+  const key = `${eventId}/${choiceId}`;
+  let result;
+  let deltas = CLASSIC_AFFINITY[key] ?? null;
+  const triggers = [];
+
+  if (key === "herald/deliver") {
+    const delivered = deliverBook(inputPlayer);
+    triggers.push("heart");
+    result = {
+      player: delivered.player,
+      achievements: delivered.achievements,
+      message:
+        "傳令官把《愛妻解鎖 108 姿勢（？）全圖鑑》連夜送進寢宮——遠方升起粉紅色的愛心煙火！撒旦好感暴升 MAX，魔物不再狂暴，改用……愛心閃光攻擊？！",
+    };
+  } else if (choice.outcome || choice.check) {
+    const player = {
+      ...inputPlayer,
+      skills: (inputPlayer.skills ?? []).map(skill => ({ ...skill })),
+    };
+    let outcome = choice.outcome;
+    let check;
+    let dice;
+    if (choice.check) {
+      dice = roll();
+      check = { target: choice.check.target };
+      outcome = dice.total >= choice.check.target ? choice.check.pass : choice.check.fail;
+    }
+    applyOutcome(player, outcome);
+    const cost = Number(choice.cost) || 0;
+    const goldDelta = (Number(outcome.gold) || 0) - cost;
+    deltas = outcome.affinity ?? null;
+    const prefix = dice ? `擲骰 ${dice.total}（需要 ≥ ${check.target}）：` : "";
+    result = {
+      player,
+      ...(dice ? { roll: dice, check } : {}),
+      ...(goldDelta ? { goldDelta } : {}),
+      ...(outcome.achievements?.length ? { achievements: [...outcome.achievements] } : {}),
+      message: prefix + outcome.message,
+    };
+  } else {
+    result = resolveClassic(inputPlayer, eventId, choiceId, { rng, roll, gold });
+  }
+
+  let affinity = [];
+  if (deltas) {
+    const applied = applyAffinity(result.player, deltas);
+    result.player = applied.player;
+    affinity = applied.changes;
+    triggers.push(...applied.triggers);
+    if (applied.achievements.length)
+      result.achievements = [...(result.achievements ?? []), ...applied.achievements];
+  }
+  return {
+    ...result,
+    message: withHero(result.message, heroName),
+    ...(affinity.length ? { affinity } : {}),
+    ...(triggers.length ? { triggers } : {}),
   };
 }

@@ -16,43 +16,43 @@ export const PROLOGUE_ACTS = Object.freeze([
         cast: "demon",
         voice: "demon",
         focus: "left",
-        speaker: "鄰國魔王",
-        line: "美男子國王，本王來接你了。（披風一甩，六塊腹肌閃閃發亮）",
+        speaker: "撒旦",
+        line: "別西卜，本王來接你了。（披風一甩，六塊腹肌閃閃發亮）",
       },
       {
-        narration: "猛男魔王單手一撈，用教科書等級的「公主抱」抱起眼角掛著小淚滴的美男子國王。",
+        narration: "鄰國魔王撒旦單手一撈，用教科書等級的「公主抱」抱起眼角掛著小淚滴的美男子國王別西卜。",
         cast: "carry",
         textAt: "bottom",
         voice: "king",
         focus: "right",
-        speaker: "美男子國王",
+        speaker: "別西卜",
         emote: "///",
         line: "嗚嗚…人家好害怕喔…（眼角含淚）",
-        aside: "（小聲：腹肌好硬…魔王大人，我的枕頭跟換洗衣物記得一起帶上♡）",
+        aside: "（小聲：腹肌好硬…撒旦大人，我的枕頭跟換洗衣物記得一起帶上♡）",
       },
     ],
   },
   {
     id: "throne",
     act: "第二幕",
-    title: "王座廳的『孝順』御姐公主",
+    title: "王座廳的『孝順』御姐公主莉莉絲",
     scene: "throne",
     panels: [
       {
-        narration: "翌日清晨，高挑冷艷的公主用蕾絲手帕優雅地按住眼角，擠出一滴演技派眼淚——另一隻手已經把文件拍在桌上。",
+        narration: "翌日清晨，高挑冷艷的公主莉莉絲用蕾絲手帕優雅地按住眼角，擠出一滴演技派眼淚——另一隻手已經把文件拍在桌上。",
         cast: "princess",
         voice: "princess",
         focus: "left",
-        speaker: "公主",
+        speaker: "莉莉絲",
         emote: "😢",
-        line: "父王被可怕的魔王抓走了……身為孝順的女兒，我好傷心呢。（嘴角冷笑）",
+        line: "父王被可怕的撒旦抓走了……身為孝順的女兒，我好傷心呢。（嘴角冷笑）",
       },
       {
         sfx: "拍!!",
         cast: "scroll",
         voice: "princess",
         focus: "right",
-        speaker: "公主",
+        speaker: "莉莉絲",
         emote: "✨",
         line: "我懸賞一萬金幣！請務必把父王……至少把這張《王位自願放棄暨繼承權移交切結書》帶回來，上面一定要有他的親筆簽名！",
       },
@@ -85,7 +85,7 @@ export const PROLOGUE_ACTS = Object.freeze([
         line: "不過嘛～到祭壇闖『職業專屬試煉』，或向黑市買『灌鉛魔骰』改寫樣本空間，P(神技｜作弊) 就是 100%！不同職業的招式還能合成【跨職融合終極技】喔～",
       },
       {
-        narration: "於是，四位（不太情願的）冒險者，看到了公主的懸賞單。",
+        narration: "於是，四位（不太情願的）冒險者，看到了莉莉絲的懸賞單。",
         cast: "party",
         voice: "narrator",
         focus: "center",
@@ -110,7 +110,7 @@ export const CLASS_QUIPS = Object.freeze({
   priest: {
     mood: "✨",
     tone: "表面聖潔",
-    line: "願聖光保佑國王平安……（小聲：要是能順便在魔王城撿到什麼禁忌力量就更好了呢呵呵）",
+    line: "願聖光保佑別西卜平安……（小聲：要是能順便在魔王城撿到什麼禁忌力量就更好了呢呵呵）",
   },
   assassin: {
     mood: "💦",
@@ -126,13 +126,13 @@ export const CLASS_QUIPS = Object.freeze({
  */
 /** True ending 3/3, left of the result card: the princess crowns herself (sort of). */
 export const ENDING_CORONATION = Object.freeze({
-  narration: "三天後，王都大教堂。御姐公主手握簽好名的《王位放棄契約書》，在全體大臣的感動淚水中加冕登基——一切都在計畫之中。",
+  narration: "三天後，王都大教堂。莉莉絲手握簽好名的《王位放棄契約書》，在全體大臣的感動淚水中加冕登基——一切都在計畫之中。",
   cast: "coronation",
   voice: "princess",
   focus: "right",
   speaker: "女王陛下",
   emote: "👑",
-  line: "哎呀～父王既然如此『不幸』被魔王擄走並自願簽下切結書，本宮只好忍痛繼承大統了呢，呵呵呵～",
+  line: "哎呀～父王既然如此『不幸』被撒旦擄走並自願簽下切結書，本宮只好忍痛繼承大統了呢，呵呵呵～",
 });
 
 export const ENDING_TITLE = "真結局：打散魔力只為與你相愛 💍";
@@ -144,7 +144,7 @@ export const ENDING_ACTS = Object.freeze([
     scene: "fate",
     panels: [
       {
-        narration: "最後一擊落下，猛男魔王體內暴走百年的魔力被打得四散——",
+        narration: "最後一擊落下，撒旦體內暴走百年的魔力被打得四散——",
         sfx: "嘭!!\n（魔力解除!!）",
         cast: "purify",
         voice: "narrator",
@@ -155,7 +155,7 @@ export const ENDING_ACTS = Object.freeze([
         cast: "human",
         voice: "demon",
         focus: "right",
-        speaker: "前魔王",
+        speaker: "撒旦",
         emote: "///",
         line: "太好了……困擾我百年的魔王詛咒終於被你們打散了！現在我只是個普通人，再也沒有種族隔閡能阻止我了！",
       },
@@ -164,26 +164,26 @@ export const ENDING_ACTS = Object.freeze([
   {
     id: "vow",
     act: "第二幕",
-    title: "美男子國王的深情告白與『順便』簽名",
+    title: "美男子國王別西卜的深情告白與『順便』簽名",
     scene: "throne",
     panels: [
       {
-        narration: "眼角帶淚的美男子國王從王座（其實是彈簧床）上彈起來，撲進前魔王結實的懷裡，兩人深情對視。💕",
+        narration: "眼角帶淚的別西卜從王座（其實是彈簧床）上彈起來，撲進撒旦結實的懷裡，兩人深情對視。💕",
         sfx: "抱緊!!",
         cast: "hug",
         voice: "king",
         focus: "right",
-        speaker: "美男子國王",
+        speaker: "別西卜",
         emote: "///",
         line: "親愛的，就算你沒有魔界城堡了也沒關係！反正我本來就不想當國王，每天批公文腰好酸啊～",
       },
       {
-        narration: "國王隨手抓起桌上的《王位自願放棄暨繼承權移交切結書》，刷刷簽下大名——",
+        narration: "別西卜隨手抓起桌上的《王位自願放棄暨繼承權移交切結書》，刷刷簽下大名——",
         sfx: "刷刷!!",
         cast: "toss",
         voice: "king",
         focus: "right",
-        speaker: "美男子國王",
+        speaker: "別西卜",
         emote: "✨",
         line: "這張拿回去交差吧，這輩子別再來打擾我們度蜜月了！",
       },

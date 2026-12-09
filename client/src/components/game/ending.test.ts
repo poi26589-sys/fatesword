@@ -18,7 +18,7 @@ describe("魔王城真結局（測試版）", () => {
     expect(dispel.panels[0].sfx?.replace("\n", "")).toBe("嘭!!（魔力解除!!）");
     expect(dispel.panels[1].emote).toBe("///");
     expect(dispel.panels[1].line).toContain("再也沒有種族隔閡能阻止我了");
-    expect(vow.title).toBe("美男子國王的深情告白與『順便』簽名");
+    expect(vow.title).toBe("美男子國王別西卜的深情告白與『順便』簽名");
     expect(vow.panels[0].line).toContain("每天批公文腰好酸啊");
     expect(vow.panels[1].narration).toContain("王位自願放棄暨繼承權移交切結書");
     expect(vow.panels[1].line).toContain("別再來打擾我們度蜜月了");

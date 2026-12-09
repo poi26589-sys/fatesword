@@ -341,3 +341,58 @@ img.goblin-portrait,
   width: clamp(88px, 16dvh, 140px);
   object-position: 50% 30%;
 }
+
+/* v1.0 皇家好感度禮物專區 */
+.merchant-gifts {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+.merchant-gifts-title {
+  margin: 0;
+  font-size: calc(16px * var(--fs-up, 1));
+  font-weight: 900;
+}
+.merchant-gifts-title small {
+  margin-left: 6px;
+  color: #c62828;
+  font-size: calc(14px * var(--fs-up, 1));
+}
+.merchant-gift-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 8px;
+}
+.merchant-gift {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 3px solid #1a1a1a;
+  border-radius: 10px;
+  background: #fff4f8;
+  color: #2a1600;
+  box-shadow: 2px 2px 0 #1a1a1a;
+}
+.merchant-gift .merchant-item-icon {
+  font-size: 26px;
+}
+.merchant-gift b {
+  font-size: calc(14px * var(--fs-up, 1));
+}
+.merchant-gift p {
+  margin: 2px 0 0;
+  font-size: calc(14px * var(--fs-up, 1));
+  line-height: 1.35;
+}
+.merchant-gift.is-chain {
+  background: linear-gradient(120deg, #ffe0ef, #ffd36b);
+  box-shadow: 2px 2px 0 #1a1a1a, 0 0 12px #ff80c0;
+}
+.merchant-gift.is-sold {
+  opacity: 0.55;
+}
+.merchant-gift .merchant-buy {
+  white-space: nowrap;
+}

@@ -38,23 +38,23 @@ export function portraitFor(player: {
 export const ENDING_COUPLE = image("story/ending-human-couple.png");
 
 export const STORY_ART: Record<string, { src: string; position: string; alt: string }> = {
-  // 破窗而入登場：月光、玻璃碎片、伸手的猛男魔王，右下角抱貓咪頸枕的國王
-  demon: { src: image("story/intro-1a-breakin.png"), position: "100% 0%", alt: "猛男魔王破窗而入，國王抱著貓咪頸枕在床邊等著" },
-  carry: { src: image("story/intro-1b-carry.webp"), position: "75% 8%", alt: "魔王公主抱起哭哭的美男子國王" },
-  princess: { src: image("story/intro-2a-fakecry.png"), position: "20% 0%", alt: "公主用蕾絲手帕擦假眼淚" },
-  scroll: { src: image("story/intro-2b-slam.webp"), position: "56% 50%", alt: "公主把王位放棄契約書拍在桌上" },
+  // 破窗而入登場：月光、玻璃碎片、伸手的撒旦，右下角抱貓咪頸枕的別西卜
+  demon: { src: image("story/intro-1a-breakin.png"), position: "100% 0%", alt: "撒旦破窗而入，別西卜抱著貓咪頸枕在床邊等著" },
+  carry: { src: image("story/intro-1b-carry.webp"), position: "75% 8%", alt: "撒旦公主抱起哭哭的別西卜" },
+  princess: { src: image("story/intro-2a-fakecry.png"), position: "20% 0%", alt: "莉莉絲用蕾絲手帕擦假眼淚" },
+  scroll: { src: image("story/intro-2b-slam.webp"), position: "56% 50%", alt: "莉莉絲把王位放棄契約書拍在桌上" },
   goddess: { src: image("story/goddess-smug.webp"), position: "66% 15%", alt: "腹黑機率女神托腮擲骰偷笑" },
   // 序章第三幕：命運雙骰規則說明（祭壇上的兩個骰槽）
   dicerules: { src: image("shrine-dice-altar.png"), position: "50% 40%", alt: "命運祭壇上兩個發光的骰槽，旁邊散落水晶骰子" },
   // True ending 第一幕左格：惡魔角化光消散、魔力解除的瞬間
-  purify: { src: image("story/ending-1a-purify.png"), position: "15% 0%", alt: "猛男魔王的惡魔角化作光點消散，魔力解除" },
+  purify: { src: image("story/ending-1a-purify.png"), position: "15% 0%", alt: "撒旦的惡魔角化作光點消散，魔力解除" },
   // True ending (魔王城) — one 16:9 picture, each panel frames a different part.
-  human: { src: ENDING_COUPLE, position: "22% 0%", alt: "變回人類的前魔王爽朗大笑" },
-  hug: { src: ENDING_COUPLE, position: "59% 0%", alt: "前魔王緊緊抱住哭著笑的美男子國王" },
-  // True ending 第二幕右格：窩在前魔王懷裡、羽毛筆刷刷簽下王位放棄契約書
-  // True ending 第三幕左格：御姐公主拿著簽好的契約書加冕登基
-  coronation: { src: image("story/ending-3-coronation.png"), position: "42% 0%", alt: "御姐公主手持簽好的王位放棄契約書，頭戴王冠露出計畫通的女王微笑" },
-  toss: { src: image("story/ending-2b-sign.png"), position: "50% 0%", alt: "美男子國王窩在前魔王懷裡，用羽毛筆簽下王位放棄契約書" },
+  human: { src: ENDING_COUPLE, position: "22% 0%", alt: "變回人類的撒旦爽朗大笑" },
+  hug: { src: ENDING_COUPLE, position: "59% 0%", alt: "撒旦緊緊抱住哭著笑的別西卜" },
+  // True ending 第二幕右格：窩在撒旦懷裡、羽毛筆刷刷簽下王位放棄契約書
+  // True ending 第三幕左格：莉莉絲拿著簽好的契約書加冕登基
+  coronation: { src: image("story/ending-3-coronation.png"), position: "42% 0%", alt: "莉莉絲手持簽好的王位放棄契約書，頭戴王冠露出計畫通的女王微笑" },
+  toss: { src: image("story/ending-2b-sign.png"), position: "50% 0%", alt: "別西卜窩在撒旦懷裡，用羽毛筆簽下王位放棄契約書" },
 };
 /** The smug goddess picture used by the goddess-nap pop-in and the lake. */
 export const GODDESS_SMUG = image("story/goddess-smug.webp");
@@ -138,6 +138,47 @@ const MONSTER_TILE_BY_TYPE: Record<string, number> = {
   demon: 6,
   human: 4,
 };
+/**
+ * v1.0 chapter sheets (3×3, same frame as monsters-sheet):
+ * 第二章 monsters-ch2-sheet — 0 泡泡鴨鴨史萊姆, 1 溫泉饅頭猴, 2 石蛙地藏, 3 溫泉蛋火球,
+ *   4 搓澡赤鬼, 5 竹筒水鹿, 6 偷拍狸貓狗仔, 7 鴨鴨國王浴車, 8 九尾狐娘.
+ * 第三章 monsters-ch3-sheet — 0 骷髏女僕長, 1 情書蝙蝠, 2 婚禮蛋糕寶箱怪, 3 愛心重裝騎士,
+ *   4 抱枕幽靈, 5 三頭戀愛犬, 6 魔王秘書官, 7 烈焰魔將, 8 戀愛腦完全體撒旦.
+ */
+export const MONSTER_SHEET_CH2 = image("monsters-ch2-sheet.webp");
+export const MONSTER_SHEET_CH3 = image("monsters-ch3-sheet.webp");
+const CHAPTER_MONSTERS: Record<string, { src: string; tile: number }> = {
+  duckslime: { src: MONSTER_SHEET_CH2, tile: 0 },
+  monkey: { src: MONSTER_SHEET_CH2, tile: 1 },
+  toad: { src: MONSTER_SHEET_CH2, tile: 2 },
+  eggslime: { src: MONSTER_SHEET_CH2, tile: 3 },
+  oni: { src: MONSTER_SHEET_CH2, tile: 4 },
+  deer: { src: MONSTER_SHEET_CH2, tile: 5 },
+  tanuki: { src: MONSTER_SHEET_CH2, tile: 6 },
+  duckking: { src: MONSTER_SHEET_CH2, tile: 7 },
+  foxboss: { src: MONSTER_SHEET_CH2, tile: 8 },
+  maid: { src: MONSTER_SHEET_CH3, tile: 0 },
+  letterbat: { src: MONSTER_SHEET_CH3, tile: 1 },
+  cakemimic: { src: MONSTER_SHEET_CH3, tile: 2 },
+  heartknight: { src: MONSTER_SHEET_CH3, tile: 3 },
+  pillowghost: { src: MONSTER_SHEET_CH3, tile: 4 },
+  cerberus: { src: MONSTER_SHEET_CH3, tile: 5 },
+  secretary: { src: MONSTER_SHEET_CH3, tile: 6 },
+  debtcollector: { src: MONSTER_SHEET_CH3, tile: 6 },
+  general: { src: MONSTER_SHEET_CH3, tile: 7 },
+  satanboss: { src: MONSTER_SHEET_CH3, tile: 8 },
+};
+/** Sheet + tile for an enemy: the chapter sheets first, then monsters-sheet. */
+export function monsterArt(enemy: { id?: string; type?: string }): { src: string; tile: number } {
+  const id = String(enemy?.id ?? "").replace(/-[ab]$/, "");
+  return CHAPTER_MONSTERS[id] ?? { src: MONSTER_SHEET, tile: monsterTile(enemy) };
+}
+/** Heart halo (top) and heart laser (bottom) for the 愛心閃光攻擊 mode. */
+export const VFX_HEART_ATTACK = image("vfx-heart-attack.webp");
+/** 皇家設定集 banner and the 婚後特典 CG. */
+export const CODEX_CHARACTERS = image("codex-characters.webp");
+export const CODEX_HONEYMOON_CG = image("codex-honeymoon-cg.webp");
+
 /** Which tile of the monster sheet an enemy uses (by id, then by type). */
 export function monsterTile(enemy: { id?: string; type?: string }): number {
   const raw = String(enemy?.id ?? "");

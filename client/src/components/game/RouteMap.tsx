@@ -5,7 +5,7 @@
  */
 import type { CSSProperties } from "react";
 import {
-  CHAPTER_NODES,
+  chapterNodes,
   NODE_KINDS,
   chapterInfo,
   chapterSteps,
@@ -41,7 +41,7 @@ export default function RouteMap({
 }) {
   const chapter = chapterInfo(route.chapter);
   const steps = chapterSteps(route.chapter);
-  const nodes = CHAPTER_NODES[route.chapter] ?? [];
+  const nodes = chapterNodes(route.chapter, route.seed);
   const seen = visibleIds(route);
   const here = routeNode(route);
   const step = routeStep(route);

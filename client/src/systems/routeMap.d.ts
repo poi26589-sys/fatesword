@@ -28,12 +28,15 @@ export interface ChapterInfo {
   bg: string | null;
   theme: string;
   layers: unknown[];
+  monsterSheet: string;
 }
 
 export interface RouteState {
   chapter: number;
   at: string | null;
   visited: string[];
+  /** v1.0 random topology seed (absent = hand-made layout). */
+  seed?: number;
 }
 
 export const NODE_KINDS: Readonly<Record<RouteNodeType, { icon: string; label: string }>>;
@@ -44,7 +47,15 @@ export const ROUTE_NODES_BY_ID: Readonly<Record<string, RouteNode>>;
 export function linkTargets(j: number, n: number, m: number, layerIndex?: number): number[];
 export function chapterInfo(chapter: number): ChapterInfo;
 export function chapterSteps(chapter: number): number;
-export function startRoute(chapter?: number): RouteState;
+export function startRoute(chapter?: number, seed?: number): RouteState;
+export function seededRng(seed: number): () => number;
+export function newRouteSeed(rng?: () => number): number;
+export const REQUIRED_ON_EVERY_PATH: readonly RouteNodeType[];
+export function everyPathHas(nodes: readonly RouteNode[], kind: RouteNodeType): boolean;
+export function validLayout(nodes: readonly RouteNode[]): boolean;
+export function chapterNodes(chapter: number, seed?: number): readonly RouteNode[];
+export function nodeById(route: RouteState | null | undefined, id: string | null | undefined): RouteNode | null;
+export function routeKinds(route: RouteState | null | undefined): string[];
 export function routeNode(route: RouteState | null | undefined): RouteNode | null;
 export function routeStep(route: RouteState | null | undefined): number;
 export function nextChoices(route: RouteState | null | undefined): RouteNode[];

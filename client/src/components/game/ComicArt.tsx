@@ -230,7 +230,7 @@ function MuscleArm({ d, human = false }: { d: string; human?: boolean }) {
 }
 
 /**
- * The pretty-boy king (美男子國王): no beard, golden swept hair, a refined
+ * The pretty-boy king (別西卜): no beard, golden swept hair, a refined
  * jaw, a tiny tilted crown, big watery "crying cat" eyes with tear drops
  * at the corners and a /// blush. Centred on the face.
  */

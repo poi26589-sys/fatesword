@@ -5,6 +5,9 @@
 import { FUSIONS, SKILLS } from "../data/skills.js";
 import {
   DAIFUKU_GOSSIP,
+  GIFTS,
+  LOVE_BOOK,
+  SUNGLASSES,
   MERCHANT_ITEMS,
   MERCHANT_ITEMS_BY_ID,
   MERCHANT_RULES,
@@ -32,12 +35,30 @@ export function drawShelf(rng = Math.random, size = MERCHANT_RULES.shelfSize, it
   return shelf;
 }
 
-/** A fresh visit: shelf, nothing sold yet, one refresh available. */
-export function openShop(rng = Math.random, items = {}) {
+/**
+ * v1.0 皇家好感度禮物專區: the five gifts, plus — once 撒旦 is jealous — the
+ * 108 姿勢 book (100%, until delivered) and the 抗閃光墨鏡 (until owned).
+ */
+export function giftShelf(romance = null, items = {}) {
+  const out = GIFTS.map(gift => gift.id);
+  const chain = Boolean(romance?.jealous || romance?.heartMode);
+  if (romance?.jealous && !romance?.bookDelivered && !itemCount(items, LOVE_BOOK.stashKey))
+    out.push(LOVE_BOOK.id);
+  if (chain && !itemCount(items, SUNGLASSES.stashKey)) out.push(SUNGLASSES.id);
+  return out;
+}
+
+/**
+ * A fresh visit: shelf, nothing sold yet, one refresh available.
+ * `surcharge` (莉莉絲 ≤ -2 debt list) is added to every price.
+ */
+export function openShop(rng = Math.random, items = {}, { romance = null, surcharge = 0 } = {}) {
   return {
     shelf: drawShelf(rng, MERCHANT_RULES.shelfSize, items),
     sold: [],
     refreshesLeft: MERCHANT_RULES.maxRefreshes,
+    gifts: giftShelf(romance, items),
+    surcharge: Math.max(0, Number(surcharge) || 0),
   };
 }
 
@@ -46,11 +67,12 @@ export function isRelic(itemId) {
 }
 
 /** Price after the 皇家 VIP 折扣卡 (relics are never discounted). */
-export function priceFor(itemId, items = {}) {
+export function priceFor(itemId, items = {}, surcharge = 0) {
   const item = MERCHANT_ITEMS_BY_ID[itemId];
   if (!item) return Infinity;
-  if (item.kind === "relic" || !itemCount(items, "vipCard")) return item.price;
-  return Math.round(item.price * (1 - MERCHANT_RULES.vipDiscount));
+  const extra = Math.max(0, Number(surcharge) || 0);
+  if (item.kind === "relic" || !itemCount(items, "vipCard")) return item.price + extra;
+  return Math.round(item.price * (1 - MERCHANT_RULES.vipDiscount)) + extra;
 }
 
 /** 四葉草胸針: a natural roll's 0 faces become 1 (forced rolls untouched). */
@@ -83,8 +105,10 @@ export function refreshShop(shop, gold, rng = Math.random, items = {}) {
   if (!canRefresh(shop, gold)) return { shop, gold };
   return {
     shop: {
+      ...shop,
       shelf: drawShelf(rng, MERCHANT_RULES.shelfSize, items),
-      sold: [],
+      // Gifts bought this visit stay sold.
+      sold: shop.sold.filter(id => shop.gifts?.includes(id)),
       refreshesLeft: shop.refreshesLeft - 1,
     },
     gold: gold - MERCHANT_RULES.refreshCost,
@@ -95,10 +119,10 @@ export function canBuy(shop, itemId, gold, items = {}) {
   const item = MERCHANT_ITEMS_BY_ID[itemId];
   return Boolean(
     item &&
-      shop.shelf.includes(itemId) &&
+      (shop.shelf.includes(itemId) || Boolean(shop.gifts?.includes(itemId))) &&
       (item.repeatable || !shop.sold.includes(itemId)) &&
       !(item.kind === "relic" && itemCount(items, item.stashKey)) &&
-      gold >= priceFor(itemId, items)
+      gold >= priceFor(itemId, items, shop.surcharge)
   );
 }
 
@@ -110,7 +134,7 @@ export function buyItem(shop, itemId, gold, items = {}) {
   if (!canBuy(shop, itemId, gold, items)) return null;
   const item = MERCHANT_ITEMS_BY_ID[itemId];
   const sold = item.repeatable ? shop.sold : [...shop.sold, itemId];
-  return { shop: { ...shop, sold }, gold: gold - priceFor(itemId, items), item };
+  return { shop: { ...shop, sold }, gold: gold - priceFor(itemId, items, shop.surcharge), item };
 }
 
 /** Held-item counts helpers (player.items). */

@@ -47,12 +47,12 @@ describe("技能成長欄位：疊加、事件、祭壇都不會被洗掉", () =
     const before = { ...skills[0] };
     const player = { ...createPlayer("swordsman"), skills };
 
-    // 隨機事件：日記 +1 骰面 (rng 0 → 第一招)
-    const event = applyRoadEventChoice(player, "diary", "study", { rng: () => 0 });
+    // 隨機事件（v1.0 支線：見習女巫魔藥鍋）不會動到技能的成長欄位
+    const event = applyRoadEventChoice(player, "witchPot", "calc", { rng: () => 0 });
     const afterEvent = event.player.skills[0];
-    expect(afterEvent.level).toBeGreaterThanOrEqual(3);
+    expect(afterEvent.level).toBe(before.level);
     expect(afterEvent.goddessMultiplierCount).toBe(1);
-    expect(afterEvent.finalPower).toBeGreaterThan(before.finalPower);
+    expect(afterEvent.finalPower).toBeCloseTo(before.finalPower, 9);
 
     // 祭壇選卡：同名技能再疊一次（弱骰也不降框）
     const altar = learnInto(event.player.skills, { ...makeSkill("slash", diceResult(0, 1)), replaceIndex: 0 });
@@ -110,7 +110,7 @@ describe("自動存檔與續關", () => {
     completed: false,
     combat: null,
     gold: 87,
-    eventId: "diary",
+    eventId: "witchPot",
     pity: { mageShrineFailCount: 2, assassinShrineFailCount: 0 },
   });
 
@@ -150,7 +150,7 @@ describe("自動存檔與續關", () => {
     expect(store.map.has(SAVE_KEY)).toBe(false);
     writeSave(run(), store);
     expect(
-      writeSave({ ...run(), route: { chapter: 3, at: "c3-4-1", visited: [] }, completed: true }, store)
+      writeSave({ ...run(), route: { chapter: 3, at: "c3-8-1", visited: [] }, completed: true }, store)
     ).toBe(false);
     expect(readSave(store)).toBeNull();
   });

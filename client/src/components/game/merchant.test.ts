@@ -48,7 +48,30 @@ describe("黑市介面", () => {
     expect(html).toContain("購買 20 金");
     expect(html).toMatch(/<button class="merchant-buy" disabled="">金幣不足（65）/);
     expect(html).toContain("刷新貨架（15 金 · 剩 1 次）");
-    expect(html).toContain("別跟魔王說是我賣給你的");
+    expect(html).toContain("別跟撒旦說是我賣給你的");
+  });
+
+  it("v1.0 皇家好感度禮物專區：吃醋後必刷 108 本與墨鏡，討債加價會顯示", () => {
+    const html = renderToStaticMarkup(
+      createElement(
+        MerchantShop,
+        shopProps({
+          gold: 60,
+          shop: {
+            shelf: ["daifuku"],
+            sold: ["stampSet"],
+            refreshesLeft: 1,
+            surcharge: 5,
+            gifts: ["stampSet", "catPillow", "loveBook", "sunglasses"],
+          },
+        })
+      )
+    );
+    expect(html).toContain("皇家好感度禮物專區");
+    expect(html).toContain("皇家黑名單加價 +5 金");
+    expect(html).toContain("已送出");
+    expect(html).toContain("50 金"); // 108 本 45 + 5
+    expect(html).toContain("merchant-gift is-chain");
   });
 
   it("已售出顯示 SOLD 狀態；刷新次數用完時刷新鈕停用", () => {

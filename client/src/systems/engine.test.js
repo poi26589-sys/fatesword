@@ -623,30 +623,6 @@ describe("只升不降：疊加與升級保底正向成長", () => {
     expect(result.after).toBeGreaterThan(result.before);
     expect(FLOOR_LINE).toBe("雖然骰子很臉黑，但看在你這麼努力的份上，保底 +4 威力！");
   });
-
-  it("日記骰面 +1：6+5 → 6+6 同為強效，觸發保底 +4，並保留 Lv 與疊加加成", () => {
-    const old = owned("slash", diceResult(6, 5), { level: 3, bonusFlat: 10, locked: true });
-    const player = { ...createPlayer("swordsman"), skills: [old] };
-    const out = applyRoadEventChoice(player, "diary", "study", { rng: () => 0 });
-    const next = out.player.skills[0];
-    expect(next.dice).toEqual([6, 6]);
-    expect(out.floored).toBe(true);
-    expect(out.message).toContain(FLOOR_LINE);
-    expect(stackValue(next)).toBeCloseTo(stackValue(old) + GROWTH_FLOOR, 9);
-    expect(next.level).toBe(4);
-    expect(next.locked).toBe(true);
-  });
-
-  it("信鴿祝福升強效時不會吃掉原本的 Lv 與疊加加成", () => {
-    const old = owned("slash", diceResult(2, 2), { level: 2, bonusFlat: 20 });
-    const player = { ...createPlayer("swordsman"), skills: [old] };
-    const out = applyRoadEventChoice(player, "pigeon", "pray", { rng: () => 0, roll: () => diceResult(6, 6) });
-    const next = out.player.skills[0];
-    expect(next.quality).toBe("strong");
-    expect(next.level).toBe(2);
-    expect(next.bonusFlat).toBe(20);
-    expect(stackValue(next)).toBeGreaterThan(stackValue(old));
-  });
 });
 
 describe("低點數保底緩衝", () => {

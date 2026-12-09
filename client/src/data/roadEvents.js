@@ -1,75 +1,22 @@
 /**
- * Road-side comedy events for the map's "?" node: eyewitness reports of the
- * Demon King and the Uncle King's honeymoon. Data only; the effects are
- * resolved in systems/roadEventEngine.js by (eventId, choiceId).
+ * Road-side comedy events for the map's "?" node: eyewitness reports of
+ * 撒旦 and 別西卜's honeymoon. Data only; the effects are resolved in
+ * systems/roadEventEngine.js by (eventId, choiceId).
+ *
+ * v1.0 20 則奇遇支線抽卡池: the five classics + 古代骰子自動販賣機 here, and
+ * 14 new declarative side quests in sideQuests.js. `chapters` says which
+ * chapter pools an event belongs to.
  */
-export const ROAD_EVENTS = Object.freeze([
-  {
-    id: "diary",
-    title: "《腹肌魔王愛上哭哭美男》遺落日記",
-    icon: "book",
-    line: "第 3 天，美男子國王含著淚說魔王城床太硬，本王連夜把地脈魔晶拆了改造成彈簧床……",
-    note: "你在路邊草叢撿到一本粉紅色日記本，封面燙金寫著「魔王の秘密♡」。",
-    choices: [
-      {
-        id: "study",
-        label: "認真研讀魔力結構",
-        effect: "回復 20 HP · 隨機 1 招技能骰子點數 +1",
-      },
-      {
-        id: "blinded",
-        label: "被閃瞎雙眼",
-        effect: "受到 5 點精神傷害 · 下場戰鬥攻擊力 +25%",
-        risky: true,
-      },
-    ],
-  },
-  {
-    id: "goblins",
-    title: "採購蜜月伴手禮的魔界小兵",
-    icon: "bag",
-    line: "魔王大人說國王只吃人類村莊的草莓大福……我們已經排隊排了三個小時了！",
-    note: "兩隻提著大包小包的哥布林在路邊抱怨，購物清單比牠們還高。",
-    choices: [
-      {
-        id: "courier",
-        label: "假裝是外送員幫忙指路",
-        effect: "獲得治療藥水 · 回復 30% 最大生命",
-      },
-      {
-        id: "steal",
-        label: "直接搶走草莓大福",
-        effect: "回復 15 HP · 下場戰鬥首回合無敵護盾",
-        risky: true,
-      },
-    ],
-  },
-  {
-    id: "pigeon",
-    title: "公主派來的「催簽名」信鴿",
-    icon: "mail",
-    line: "別忘了重點是簽名！人帶不回來沒關係，手印蓋好也算數！",
-    note: "一隻眼神犀利的信鴿俯衝而下，腳上綁著公主的加急信，信紙還有香水味。",
-    choices: [
-      {
-        id: "reply",
-        label: "回信敷衍公主",
-        effect: "獲得 12 點護盾（帶進下場戰鬥）",
-      },
-      {
-        id: "pray",
-        label: "向信鴿祈禱好運",
-        effect: "免費擲雙骰：總和 ≥ 8 時隨機 1 招技能升為「強效」",
-        risky: true,
-      },
-    ],
-  },
+import { SIDE_QUESTS } from "./sideQuests.js";
+
+const CLASSIC_EVENTS = Object.freeze([
   {
     id: "vending",
-    title: "路邊的「機率之神」自動販賣機",
+    chapters: [1, 2],
+    title: "古代骰子自動販賣機",
     icon: "dice",
     line: "投幣決定命運。（本機不找零、不退貨、不保證有貨）",
-    note: "荒郊野外擺著一台破舊販賣機，按鈕上的字被磨得只剩「運」和「命」。",
+    note: "古代遺蹟裡擺著一台會發光的骰子販賣機，按鈕上的字被磨得只剩「運」和「命」。",
     choices: [
       {
         id: "smack",
@@ -86,28 +33,30 @@ export const ROAD_EVENTS = Object.freeze([
   },
   {
     id: "kingWatch",
-    title: "國王的心不在焉委託",
+    chapters: [1],
+    title: "別西卜的心不在焉委託",
     icon: "crown",
-    line: "魔王蜜月時一直偷看懷錶、寫小本本……他、他是不是變心了？變心機率至少 80%！（拭淚）",
-    note: "美男子國王偷偷溜出套房，抓著你的袖子不放，眼眶紅得像兔子。",
+    line: "撒旦蜜月時一直偷看懷錶、寫小本本……他、他是不是變心了？變心機率至少 80%！（拭淚）",
+    note: "別西卜偷偷溜出套房，抓著你的袖子不放，眼眶紅得像兔子。",
     choices: [
       {
         id: "home",
-        label: "勸國王快回宮",
-        effect: "+30 金幣 · 下場戰鬥首回合手忙腳亂（傷害 -15%）",
+        label: "勸別西卜快回宮",
+        effect: "+30 金幣・別西卜 +1 · 下場戰鬥首回合手忙腳亂（傷害 -15%）",
       },
       {
         id: "spy",
         label: "幫忙當狗仔偷查",
-        effect: "真相大白：國王賞你 1 顆【黑市灌鉛魔骰】＋回復 40 HP",
+        effect: "真相大白：別西卜賞你 1 顆【黑市灌鉛魔骰】＋回復 40 HP・別西卜 +1・撒旦 +1",
       },
     ],
   },
   {
     id: "sunglasses",
+    chapters: [1],
     title: "救救單身魔物！抗閃光墨鏡委託",
     icon: "glasses",
-    line: "魔王跟國王在湖邊互餵馬卡龍……那道粉紅聖光，我們單身魔物的眼睛要瞎了啦！",
+    line: "撒旦跟別西卜在湖邊互餵馬卡龍……那道粉紅聖光，我們單身魔物的眼睛要瞎了啦！",
     note: "一隻哥布林和一隻魔狼抱頭蹲在樹下，眼睛被閃得只剩兩條線。",
     choices: [
       {
@@ -125,6 +74,7 @@ export const ROAD_EVENTS = Object.freeze([
   },
   {
     id: "cardsharp",
+    chapters: [1],
     title: "數學詐欺犯：期望值三張牌老千",
     icon: "cards",
     line: "三張牌，找到紅心王后就賠你三倍！期望值超划算的啦～（袖口露出一角紅心）",
@@ -146,6 +96,7 @@ export const ROAD_EVENTS = Object.freeze([
   },
   {
     id: "slimeCombo",
+    chapters: [1],
     title: "史萊姆情侶的排列組合選擇困難",
     icon: "jelly",
     line: "5 種果凍豆挑 3 種當伴手禮……到底有幾種挑法啦？算不出來我們就要吵架了！",
@@ -166,7 +117,8 @@ export const ROAD_EVENTS = Object.freeze([
   },
   {
     id: "pigeonExpress",
-    title: "公主的皇家飛鴿催簽快遞",
+    chapters: [1],
+    title: "莉莉絲的皇家飛鴿催簽快遞",
     icon: "mail",
     line: "速乾印泥已附上！請父王立刻按手印，本宮的加冕禮服都訂好了喔～",
     note: "一隻戴著小皇冠的信鴿降落，背上綁著野餐籃和一盒「速乾印泥」。",
@@ -174,12 +126,12 @@ export const ROAD_EVENTS = Object.freeze([
       {
         id: "snack",
         label: "偷吃野餐籃裡的馬卡龍",
-        effect: "回復 25 HP · 被信鴿啄走 5 金幣（滿血時改為下場戰鬥護盾 +20）",
+        effect: "回復 25 HP · 被信鴿啄走 5 金幣（滿血時改為下場戰鬥護盾 +20）・莉莉絲 -1",
       },
       {
         id: "tip",
-        label: "收下公主的加急小費",
-        effect: "+25 金幣 · 「催簽工具人」：下場戰鬥攻擊 +10%",
+        label: "收下莉莉絲的加急小費",
+        effect: "+25 金幣 · 「催簽工具人」：下場戰鬥攻擊 +10%・莉莉絲 +1",
       },
     ],
   },
@@ -189,6 +141,18 @@ export const ROAD_EVENTS = Object.freeze([
     choices: Object.freeze(event.choices.map(choice => Object.freeze(choice))),
   })
 ));
+
+export const ROAD_EVENTS = Object.freeze([...CLASSIC_EVENTS, ...SIDE_QUESTS]);
+
+/** Event ids by chapter pool (an event may sit in several pools). */
+export const CHAPTER_EVENT_POOLS = Object.freeze(
+  Object.fromEntries(
+    [1, 2, 3].map(ch => [
+      ch,
+      Object.freeze(ROAD_EVENTS.filter(e => e.chapters.includes(ch)).map(e => e.id)),
+    ])
+  )
+);
 
 export const ROAD_EVENTS_BY_ID = Object.freeze(
   Object.fromEntries(ROAD_EVENTS.map(event => [event.id, event]))

@@ -181,7 +181,7 @@ export default function MerchantShop({
             const owned = relic && itemCount(items, item.stashKey ?? "") > 0;
             const sold = owned || (!item.repeatable && shop.sold.includes(id));
             const affordable = canBuy(shop, id, gold, items);
-            const price = priceFor(id, items);
+            const price = priceFor(id, items, shop.surcharge);
             return (
               <article
                 key={id}
@@ -208,6 +208,47 @@ export default function MerchantShop({
           })}
         </section>
       )}
+
+      {!busy && shop.gifts?.length ? (
+        <section className="merchant-gifts" aria-label="皇家好感度禮物專區" data-testid="gift-shelf">
+          <h3 className="merchant-gifts-title">
+            👑 皇家好感度禮物專區
+            {shop.surcharge ? <small>（皇家黑名單加價 +{shop.surcharge} 金）</small> : null}
+          </h3>
+          <div className="merchant-gift-grid">
+            {shop.gifts.map(id => {
+              const item = MERCHANT_ITEMS_BY_ID[id];
+              const items = player?.items ?? {};
+              const sold = shop.sold.includes(id);
+              const affordable = canBuy(shop, id, gold, items);
+              const price = priceFor(id, items, shop.surcharge);
+              const chain = id === "loveBook" || id === "sunglasses";
+              return (
+                <article
+                  key={id}
+                  className={`merchant-gift ${chain ? "is-chain" : ""} ${sold ? "is-sold" : ""}`}
+                  data-item={id}
+                >
+                  <span className="merchant-item-icon" aria-hidden="true">
+                    {item.icon}
+                  </span>
+                  <div>
+                    <b>【{item.name}】</b>
+                    <p>{item.effect}</p>
+                  </div>
+                  <button
+                    className="merchant-buy"
+                    disabled={sold || !affordable}
+                    onClick={() => onBuy(id)}
+                  >
+                    {sold ? "已送出" : affordable ? `${price} 金` : `不足 ${price}`}
+                  </button>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
 
       <footer className="merchant-foot">
         <button

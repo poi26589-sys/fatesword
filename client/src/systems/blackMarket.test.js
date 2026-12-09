@@ -37,7 +37,7 @@ describe("黑市哥布林・阿財", () => {
       bananaPeel: 30,
       daifuku: 20,
     });
-    expect(MERCHANT.line).toContain("別跟魔王說");
+    expect(MERCHANT.line).toContain("別跟撒旦說");
   });
 
   it("貨架每次 3 件道具不重複 + 第 4 格永久遺物", () => {

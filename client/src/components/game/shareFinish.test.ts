@@ -40,7 +40,7 @@ describe("通關戰績統計", () => {
 describe("戰敗畫面與重看序章", () => {
   it("吐槽台詞固定挑選、來自公主或女神", () => {
     expect(defeatRoast(3, 2)).toBe(defeatRoast(3, 2));
-    for (const r of DEFEAT_ROASTS) expect(["御姐公主", "命運女神"]).toContain(r.speaker);
+    for (const r of DEFEAT_ROASTS) expect(["莉莉絲", "命運女神"]).toContain(r.speaker);
   });
 
   it("戰敗提供同職業再戰與返回選角；序章按鈕在導覽列", () => {
