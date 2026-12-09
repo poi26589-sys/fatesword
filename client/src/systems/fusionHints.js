@@ -24,6 +24,12 @@ function ownedSet(owned) {
   );
 }
 
+/** Alternatives worth advertising: exclusive gifts (神聖審判) can't be picked up. */
+function learnable(slot) {
+  const open = slot.filter(id => !SKILLS[id]?.exclusive);
+  return open.length ? open : slot;
+}
+
 export function skillName(id) {
   return SKILLS[id]?.name ?? id;
 }
@@ -42,9 +48,9 @@ export function fusionHintsForSkill(skillId, owned, { evil = false } = {}) {
     const slots = fusionSlots(fusion);
     const mine = slots.findIndex(slot => slot.includes(skillId));
     if (mine < 0) return [];
-    const missing = slots.filter(
-      (slot, i) => i !== mine && !slot.some(id => have.has(id))
-    );
+    const missing = slots
+      .filter((slot, i) => i !== mine && !slot.some(id => have.has(id)))
+      .map(learnable);
     return [
       {
         fusionId: fusion.id,
@@ -82,7 +88,7 @@ export function fusionHintsForCandidate(candidateId, owned, opts = {}) {
       .filter(slot => !slot.includes(candidateId))
       .map(slot => {
         const mine = slot.find(id => have.has(id));
-        return mine ? skillName(mine) : slot.map(skillName).join("/");
+        return mine ? skillName(mine) : learnable(slot).map(skillName).join("/");
       });
     (hint.complete ? ready : potential).push({ ...hint, partners });
   }

@@ -503,8 +503,9 @@ export function corruptPriest(player, rolls = []) {
     makeSkill("siphon", rollList[1]),
   ];
   // Any class can fall at the lake now (cross-class shrine).
-  next.name = `${String(next.name || "牧師").replace(/（邪惡）$/, "")}（邪惡）`;
+  next.name = `${baseTitle(next.name)}（邪惡）`;
   next.evil = true;
+  next.holy = false;
   next.baseAttackBonus = Math.max(Number(next.baseAttackBonus) || 0, 0.3);
   next.attackBonus = next.baseAttackBonus;
   next.holyLocked = true;
@@ -517,6 +518,45 @@ export function corruptPriest(player, rolls = []) {
     else if (next.skills.length < 4) next.skills.push(gift);
     else next.pendingSkills.push(gift);
   }
+  next.statuses = {};
+  next.fusionCooldowns = {};
+  return next;
+}
+
+/** 聖光路線 tuning: +25% healing/shields; 15% of non-pair rolls become a pair. */
+export const HOLY_RULES = Object.freeze({ healBonus: 0.25, pairChance: 0.15 });
+
+function baseTitle(name) {
+  return String(name || "牧師").replace(/（(邪惡|聖光)）$/, "");
+}
+
+/** Holy-path healing and shield amounts (+25%). */
+export function holyAmount(player, amount) {
+  const n = Math.max(0, Number(amount) || 0);
+  return player?.holy ? Math.round(n * (1 + HOLY_RULES.healBonus)) : n;
+}
+
+/**
+ * The faithful choice at the lake: stay holy as 牧師（聖光）. Holy cards stay
+ * usable, and 【神聖審判】 is gifted (stacked if already owned, pending when
+ * all four slots are full).
+ */
+export function sanctifyPriest(player, roll) {
+  const next = clone(player);
+  next.name = `${baseTitle(next.name)}（聖光）`;
+  next.holy = true;
+  next.evil = false;
+  next.holyLocked = false;
+  next.skills = (next.skills ?? []).map(entry => ({
+    ...entry,
+    locked: hasHolyTag(SKILLS[entry.id]) ? false : Boolean(entry.locked),
+  }));
+  next.pendingSkills = [];
+  const gift = makeSkill("holyjudgment", roll);
+  const index = next.skills.findIndex(entry => entry.id === gift.id);
+  if (index >= 0) next.skills[index] = stackSkill(next.skills[index], gift).skill;
+  else if (next.skills.length < 4) next.skills.push(gift);
+  else next.pendingSkills.push(gift);
   next.statuses = {};
   next.fusionCooldowns = {};
   return next;
@@ -687,7 +727,7 @@ function performAction(state, definition, actionSkill, targetId) {
       }
       break;
     case "guard":
-      player.shield += utilityAmount(definition.shield, qualityMultiplier);
+      player.shield += holyAmount(player, utilityAmount(definition.shield, qualityMultiplier));
       player.statuses.guard = {
         nextAttackBonus: utilityAmount(
           definition.nextAttackBonus,
@@ -844,12 +884,12 @@ function performAction(state, definition, actionSkill, targetId) {
       addHealingLog(
         state,
         player,
-        utilityAmount(definition.healing, qualityMultiplier),
+        holyAmount(player, utilityAmount(definition.healing, qualityMultiplier)),
         "神聖治癒"
       );
       break;
     case "sanctuary":
-      player.shield += utilityAmount(definition.shield, qualityMultiplier);
+      player.shield += holyAmount(player, utilityAmount(definition.shield, qualityMultiplier));
       if (definition.clearNegative) clearNegativeStatuses(player);
       break;
     case "judgment": {
@@ -865,9 +905,22 @@ function performAction(state, definition, actionSkill, targetId) {
           )
         );
       }
-      healPlayer(player, Math.round(total * definition.healRatio));
+      healPlayer(player, holyAmount(player, Math.round(total * definition.healRatio)));
       break;
     }
+    case "holyjudgment":
+      for (const enemy of targets)
+        applyEnemyDamage(
+          enemy,
+          damageAmount(player, definition.damage, actionSkill, permanentMultiplier)
+        );
+      addHealingLog(
+        state,
+        player,
+        holyAmount(player, utilityAmount(definition.healing, qualityMultiplier)),
+        "聖光大治療"
+      );
+      break;
     case "backstab":
       if (targets[0]) {
         const critical = hasNegativeStatus(targets[0]);
@@ -993,7 +1046,7 @@ function performAction(state, definition, actionSkill, targetId) {
         )
       );
       if (definition.evilVariant) healPlayer(player, dealt);
-      else player.shield += Math.round(dealt * definition.shieldRatio);
+      else player.shield += holyAmount(player, Math.round(dealt * definition.shieldRatio));
       break;
     }
     case "iaisatsujin": {
@@ -1253,6 +1306,10 @@ function performEnemyCopy(state, enemy, copy) {
       for (let index = 0; index < hits; index += 1) hit(hitDamage);
       break;
     }
+    case "holyjudgment":
+      hit(definition.damage);
+      healEntity(enemy, utilityAmount(definition.healing, qualityMultiplier));
+      break;
     case "shadowlash":
       hit(definition.damage);
       enemy.flatAttackBonus =

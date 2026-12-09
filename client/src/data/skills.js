@@ -29,6 +29,7 @@ export const SKILL_IDS = Object.freeze({
   CLONES: "clones",
   SHADOW_LASH: "shadowlash",
   SIPHON: "siphon",
+  HOLY_JUDGMENT: "holyjudgment",
 });
 
 const skill = definition =>
@@ -300,6 +301,21 @@ export const SKILLS = Object.freeze({
     tags: ["暗黑"],
     lifesteal: true,
   }),
+  // 聖光路線 gift: never offered in shrine pools or the blind box.
+  holyjudgment: skill({
+    id: "holyjudgment",
+    name: "神聖審判",
+    classId: "priest",
+    exclusive: true,
+    cooldown: 2,
+    description: "對全體造成 16 點神聖傷害，並施放聖光大治療恢復自身 18 點生命。",
+    icon: "sparkles",
+    targeting: "all",
+    tags: ["神聖"],
+    damage: 16,
+    damageType: "holy",
+    healing: 18,
+  }),
 });
 
 export const SKILL_LIST = Object.freeze(Object.values(SKILLS));
@@ -345,7 +361,7 @@ export const FUSIONS = [
     name: "聖殿十字斬",
     description: "22 點神聖物理傷害，將 50% 傷害轉為護盾；牧師黑化時變異。",
     icon: "sparkles",
-    materials: ["slash", "smite"],
+    materials: ["slash", ["smite", "holyjudgment"]],
     damage: 22,
     damageType: "holy",
     shieldRatio: 0.5,
@@ -369,7 +385,7 @@ export const FUSIONS = [
     name: "光暗混沌炮",
     description: "26 點全體混沌傷害，並重新隨機刷新所有技能骰子強弱一次。",
     icon: "sparkles",
-    materials: [["fireball"], ["judgment", "siphon"]],
+    materials: [["fireball"], ["judgment", "siphon", "holyjudgment"]],
     targeting: "all",
     damage: 26,
     refreshDice: true,

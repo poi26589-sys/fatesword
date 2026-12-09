@@ -40,6 +40,7 @@ import {
   createCombat,
   createPlayer,
   corruptPriest,
+  sanctifyPriest,
   getAvailableFusions,
   makeSkill,
   useSkill,
@@ -89,7 +90,7 @@ import {
 } from "../systems/skillStacking.js";
 import {
   addItem,
-  relicRoll,
+  blessedRoll,
   blindBoxSkill,
   buyItem,
   daifukuGossip,
@@ -379,9 +380,9 @@ export default function Home() {
   }, [dev]);
   const actionRef = useRef<(id: string) => void>(() => {});
   const playerRef = useRef<any>(null);
-  /** Every natural roll passes the 🍀 四葉草胸針 (forced dev rolls stay exact). */
+  /** Every natural roll passes the 🍀 四葉草胸針 and the 聖光 pair blessing (forced dev rolls stay exact). */
   const rollDice = (value?: Parameters<typeof rawRollDice>[0]) =>
-    value != null ? rawRollDice(value) : relicRoll(rawRollDice(value), playerRef.current?.items ?? {});
+    value != null ? rawRollDice(value) : blessedRoll(rawRollDice(value), playerRef.current);
   playerRef.current = player;
   const modalOpen = !!(
     init ||
@@ -994,6 +995,10 @@ export default function Home() {
   }
   function damagePlayer(n: number) {
     setPlayer((p: any) => ({ ...p, hp: Math.max(0, p.hp - n) }));
+  }
+  function sanctify(roll: any) {
+    setPlayer((p: any) => sanctifyPriest(p, roll));
+    setToast("大聖女覺醒：治療與護盾 +25%，命運開始偏愛對子。");
   }
   function blacken(rolls: any[]) {
     setPlayer((p: any) => corruptPriest(p, rolls));
@@ -1700,6 +1705,7 @@ export default function Home() {
                 forced={forced}
                 onDamage={damagePlayer}
                 onCorrupt={blacken}
+                onSanctify={sanctify}
                 onLearn={learn}
                 onFinish={finishShrine}
                 onUseItem={useHeldItem}

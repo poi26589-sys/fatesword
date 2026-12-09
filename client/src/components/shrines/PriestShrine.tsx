@@ -18,6 +18,8 @@ export type ShrineResult = {
   success: boolean;
   closed?: boolean;
   corrupt?: boolean;
+  /** 聖光路線: the priest kept the faith (no corruption). */
+  holy?: boolean;
   damageMultiplier?: number;
   doubleChance?: number;
   message: string;
@@ -26,6 +28,8 @@ export type ShrineResult = {
 export type ShrineProps = {
   onComplete: (result: ShrineResult) => void;
   onDamage?: (amount: number) => void;
+  /** A priest at their own lake chooses 聖光 or 暗影; other classes only fall. */
+  faithChoice?: boolean;
 };
 
 type Phase = "idle" | "lake" | "question1" | "question2" | "reward" | "settled";
@@ -75,7 +79,20 @@ export function shuffledOrder(n: number, rng: () => number = Math.random) {
   return order;
 }
 
-export default function PriestShrine({ onComplete }: ShrineProps) {
+const DARK_RESULT: ShrineResult = {
+  success: true,
+  corrupt: true,
+  message:
+    "連續吐槽答對！骷髏取回骨頭，並把邪惡力量塞進你的祈禱書。牧師將轉為【牧師（邪惡）】。",
+};
+const HOLY_RESULT: ShrineResult = {
+  success: true,
+  holy: true,
+  message:
+    "你把骷髏遞來的邪惡祈禱書退了回去。湖面亮起白光，女神親手淨化你的雙骰樣本空間：你成為【牧師（聖光）】，治療與護盾 +25%，擲出對子的機率提升，並獲得【神聖審判】。",
+};
+
+export default function PriestShrine({ onComplete, faithChoice = false }: ShrineProps) {
   const [phase, setPhase] = useState<Phase>("idle");
   const [remaining, setRemaining] = useState<number>(PRIEST_TIME_LIMIT);
   // Options are reshuffled every time a question is asked.
@@ -130,15 +147,11 @@ export default function PriestShrine({ onComplete }: ShrineProps) {
     }
     if (finishedRef.current) return;
     finishedRef.current = true;
-    const result: ShrineResult = {
-      success: true,
-      corrupt: true,
-      message:
-        "連續吐槽答對！骷髏取回骨頭，並把邪惡力量塞進你的祈禱書。牧師將轉為【牧師（邪惡）】。",
-    };
-    setPendingResult(result);
+    setPendingResult(DARK_RESULT);
     setMessage(
-      "骷髏把骨頭裝回去，立刻開始跳一支不太神聖的勝利舞。接受邪惡力量嗎？"
+      faithChoice
+        ? "骷髏遞來邪惡祈禱書，湖中女神同時舉起一盞聖光。你的信仰要往哪邊走？"
+        : "骷髏把骨頭裝回去，立刻開始跳一支不太神聖的勝利舞。接受邪惡力量嗎？"
     );
     setPhase("reward");
   };
@@ -177,9 +190,9 @@ export default function PriestShrine({ onComplete }: ShrineProps) {
     (phase === "question1" || phase === "question2") &&
     (urgency === "taunt" || urgency === "alarm");
 
-  const confirmReward = () => {
-    if (!pendingResult) return;
-    setFinalResult(pendingResult);
+  const confirmReward = (choice: ShrineResult | null = pendingResult) => {
+    if (!choice) return;
+    setFinalResult(choice);
     setPhase("settled");
   };
 
@@ -356,7 +369,38 @@ export default function PriestShrine({ onComplete }: ShrineProps) {
           </>
         )}
 
-        {phase === "reward" && pendingResult && (
+        {phase === "reward" && pendingResult && faithChoice && (
+          <div className="shrine-inline-result">
+            <div className="shrine-result success faith-fork">
+              <h3>
+                <Sparkles size={18} /> 信仰抉擇：光明，還是黑暗？
+              </h3>
+              <p>{message}</p>
+              <div className="faith-choice-grid" role="group" aria-label="選擇牧師的信仰路線">
+                <button
+                  className="faith-choice is-holy"
+                  type="button"
+                  onClick={() => confirmReward(HOLY_RESULT)}
+                >
+                  <img src={ASSETS.priest} alt="" />
+                  <strong>【堅守聖光・大聖女覺醒】</strong>
+                  <span>不黑化・保留神聖技能｜治療與護盾 +25%｜對子機率提升｜獲得【神聖審判】→ 牧師（聖光）</span>
+                </button>
+                <button
+                  className="faith-choice is-dark"
+                  type="button"
+                  onClick={() => confirmReward(DARK_RESULT)}
+                >
+                  <img src={ASSETS.priestevil} alt="" />
+                  <strong>【擁抱暗影・腹黑墮落】</strong>
+                  <span>神聖技能鎖定｜獲得【暗影鞭笞】【靈魂虹吸】｜攻擊 +30%｜不限職業黑化贈禮 → 牧師（邪惡）</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {phase === "reward" && pendingResult && !faithChoice && (
           <div className="shrine-inline-result">
             <div className="shrine-result success">
               <img
@@ -376,7 +420,7 @@ export default function PriestShrine({ onComplete }: ShrineProps) {
                 <button
                   className="shrine-button primary"
                   type="button"
-                  onClick={confirmReward}
+                  onClick={() => confirmReward()}
                 >
                   接受腐化並結算
                 </button>
@@ -392,7 +436,7 @@ export default function PriestShrine({ onComplete }: ShrineProps) {
             >
               <h3>
                 {finalResult.success ? (
-                  "牧師試煉完成：邪惡誕生"
+                  finalResult.holy ? "牧師試煉完成：大聖女覺醒" : "牧師試煉完成：邪惡誕生"
                 ) : finalResult.closed ? (
                   "祭壇關閉"
                 ) : (

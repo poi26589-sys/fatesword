@@ -11,6 +11,7 @@ import {
   RELICS,
 } from "../data/merchantItems.js";
 import { diceResult } from "./diceEngine.js";
+import { HOLY_RULES } from "./combatEngine.js";
 import { fusionHintsForCandidate } from "./fusionHints.js";
 
 const pick = (list, rng) => list[Math.floor(rng() * list.length) % list.length];
@@ -58,6 +59,19 @@ export function relicRoll(roll, items = {}) {
   const [a, b] = roll.dice ?? [];
   if (a !== 0 && b !== 0) return roll;
   return diceResult(Math.max(1, a), Math.max(1, b));
+}
+
+/**
+ * Natural roll for a player: relics first, then the 牧師（聖光） blessing —
+ * a non-pair may become a pair of the higher die (never 0+0).
+ */
+export function blessedRoll(roll, player, rng = Math.random) {
+  const r = relicRoll(roll, player?.items ?? {});
+  if (!r || !player?.holy) return r;
+  const [a, b] = r.dice ?? [];
+  if (a === b || rng() >= HOLY_RULES.pairChance) return r;
+  const high = Math.max(a, b);
+  return diceResult(high, high);
 }
 
 export function canRefresh(shop, gold) {
@@ -137,7 +151,7 @@ export function blindBoxSkill(player, rng = Math.random) {
   const own = player?.classId;
   const candidates = [];
   for (const skill of Object.values(SKILLS)) {
-    if (owned.includes(skill.id) || skill.classId === own) continue;
+    if (owned.includes(skill.id) || skill.classId === own || skill.exclusive) continue;
     const { ready } = fusionHintsForCandidate(skill.id, owned, { evil });
     if (ready.length) candidates.push({ id: skill.id, fusionName: ready[0].name });
   }
@@ -146,6 +160,7 @@ export function blindBoxSkill(player, rng = Math.random) {
     return { ...choice, roll: diceResult(...pickRollFaces(rng)) };
   }
   const pool = Object.values(SKILLS)
+    .filter(skill => !skill.exclusive)
     .map(skill => skill.id)
     .filter(id => !owned.includes(id));
   const id = pick(pool.length ? pool : Object.keys(SKILLS), rng);

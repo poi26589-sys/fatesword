@@ -122,9 +122,9 @@ describe("dice engine", () => {
 });
 
 describe("combat engine", () => {
-  it("exports the four classes, all 18 regular/dark skills, and six fusions", () => {
+  it("exports the four classes, all 19 regular/dark/holy skills, and six fusions", () => {
     expect(CLASSES).toHaveLength(4);
-    expect(Object.keys(SKILLS)).toHaveLength(18);
+    expect(Object.keys(SKILLS)).toHaveLength(19);
     expect(FUSIONS).toHaveLength(6);
   });
 

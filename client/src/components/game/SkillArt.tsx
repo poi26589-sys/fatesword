@@ -31,6 +31,7 @@ export const SKILL_ACCENT: Record<string, string> = {
   heal: "#ffb3c7",
   sanctuary: "#ffd84a",
   judgment: "#fff07a",
+  holyjudgment: "#fff7c2",
   backstab: "#e8283f",
   poison: "#b26bff",
   smoke: "#c9c3d6",

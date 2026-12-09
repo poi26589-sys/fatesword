@@ -63,6 +63,7 @@ export function shrineSkillPool(target, skills, { bonus = false } = {}) {
     skill =>
       skill.classId &&
       skill.classId !== "dark" &&
+      !skill.exclusive &&
       (bonus || skill.classId === target)
   );
 }

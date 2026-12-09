@@ -75,6 +75,12 @@ export function corruptPriest(
   player: PlayerState,
   rolls?: Array<DiceRollInput | 0 | 6 | 12 | null>
 ): PlayerState;
+export function sanctifyPriest(
+  player: PlayerState,
+  roll?: DiceRollInput | 0 | 6 | 12 | null
+): PlayerState;
+export const HOLY_RULES: { readonly healBonus: number; readonly pairChance: number };
+export function holyAmount(player: { holy?: boolean } | null | undefined, amount: number): number;
 export function resetForBattle(player: PlayerState): PlayerState;
 export type { DiceRoll, DiceQuality };
 export type { FusionDefinition, SkillDefinition };

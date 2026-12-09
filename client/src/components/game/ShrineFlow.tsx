@@ -36,7 +36,7 @@ import {
   fusionHintsForCandidate,
 } from "../../systems/fusionHints.js";
 import { stackPreview } from "../../systems/skillStacking.js";
-import { itemCount, loadedDieRoll, relicRoll } from "../../systems/blackMarket.js";
+import { blessedRoll, itemCount, loadedDieRoll } from "../../systems/blackMarket.js";
 import { ASSETS } from "./assets";
 import { AnomalyBadge, DICE_ROLL_MS, DiceResult, Die, QUALITY, SkillCard } from "./GameUI";
 import { emitComicImpact } from "./ComicImpact";
@@ -47,6 +47,7 @@ export type TrialResult = {
   success: boolean;
   closed?: boolean;
   corrupt?: boolean;
+  holy?: boolean;
   damageMultiplier?: number;
   doubleChance?: number;
   message: string;
@@ -98,6 +99,8 @@ function stageTitle(stage: string, bonus: boolean) {
   if (stage === "closed") return "祭壇已關閉";
   if (stage === "selectRoll") return "選擇命運結果";
   if (stage === "darkReplace") return "暗黑救急與替換";
+  if (stage === "holyDice") return "聖光技能品質";
+  if (stage === "holyReplace") return "聖光贈禮與替換";
   if (stage === "corruptDice") return "暗黑技能品質";
   return "命運祭壇擲骰";
 }
@@ -108,6 +111,7 @@ export default function ShrineFlow({
   player,
   onDamage,
   onCorrupt,
+  onSanctify,
   onLearn,
   onFinish,
   onUseItem,
@@ -122,6 +126,8 @@ export default function ShrineFlow({
   player: any;
   onDamage: (n: number) => void;
   onCorrupt: (rolls: any[]) => void;
+  /** 聖光路線: become 牧師（聖光） and receive 【神聖審判】 at this roll's quality. */
+  onSanctify: (roll: any) => void;
   onLearn: (skill: any) => void;
   onFinish: () => void;
   /** Consume a held black-market item (loaded die, flyer, banana peel). */
@@ -141,6 +147,8 @@ export default function ShrineFlow({
     | "bonus"
     | "corruptDice"
     | "darkReplace"
+    | "holyDice"
+    | "holyReplace"
   >(initialTarget ? "trial" : "pick");
   const [result, setResult] = useState<TrialResult | null>(null);
   const [rolls, setRolls] = useState<any[]>([]);
@@ -232,6 +240,8 @@ export default function ShrineFlow({
       );
     if (r.corrupt) {
       setStage("corruptDice");
+    } else if (r.holy) {
+      setStage("holyDice");
     } else setStage("dice");
   }
 
@@ -248,10 +258,10 @@ export default function ShrineFlow({
     }
     setRolling(true);
     playSfx("dice");
-    const cheat = loadedNext && !bonus && stage !== "corruptDice";
+    const cheat = loadedNext && !bonus && stage !== "corruptDice" && stage !== "holyDice";
     // 【灌鉛的幸運六面骰】 from the black market: the next shrine roll is 11/12.
     const leadDie = !cheat && (Number(player?.items?.loadedDie) || 0) > 0;
-    const r = cheat ? rollLoadedDice() : leadDie ? loadedDieRoll() : forced != null ? rollDice(forced) : relicRoll(rollDice(forced), player?.items ?? {});
+    const r = cheat ? rollLoadedDice() : leadDie ? loadedDieRoll() : forced != null ? rollDice(forced) : blessedRoll(rollDice(forced), player);
     if (cheat) setLoadedNext(false);
     if (!cheat && !leadDie && forced == null) onNaturalRoll?.(r);
     if (leadDie) {
@@ -263,6 +273,8 @@ export default function ShrineFlow({
       setRolling(false);
       if (stage === "corruptDice") {
         setDarkRolls(v => [...v, r]);
+      } else if (stage === "holyDice") {
+        // Shown until the player takes the gift.
       } else if (bonus) {
         setStage("skills");
       } else {
@@ -682,6 +694,7 @@ export default function ShrineFlow({
             onDamage={onDamage}
             perks={player?.items}
             onUseItem={onUseItem}
+            faithChoice={classId === "priest" && target === "priest" && !player?.evil}
           />
         )}
         {stage === "corruptDice" && (
@@ -723,6 +736,76 @@ export default function ShrineFlow({
                 )}
               </div>
             </div>
+          </section>
+        )}
+        {stage === "holyDice" && (
+          <section className="shrine-stage-panel shrine-holy-panel">
+            <div className="shrine-stage-copy">
+              <strong>女神的贈禮【神聖審判】，品質一樣交給骰子。</strong>
+              <span>
+                聖光加護：治療與護盾 +25%，擲出對子（雙重施法／神蹟）的機率提升。收下後還能照常擲骰學習牧師技能。
+              </span>
+            </div>
+            <div className="shrine-stage-columns">
+              <div className="shrine-dice-result-zone">
+                <DiceResult roll={chosen} rolling={rolling} altar tumbleKey={tumbleKey} />
+              </div>
+              <div className="shrine-stage-actions">
+                {chosen && !rolling ? (
+                  <button
+                    className="primary-button"
+                    onClick={() => {
+                      onSanctify(chosen);
+                      setChosen(null);
+                      setStage("holyReplace");
+                    }}
+                  >
+                    收下【神聖審判】 <ArrowRight size={17} />
+                  </button>
+                ) : (
+                  <button className="primary-button" disabled={rolling} onClick={roll}>
+                    <Dice5 size={18} />
+                    擲出聖光技能品質
+                  </button>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+        {stage === "holyReplace" && (
+          <section className="shrine-stage-panel shrine-dark-replace-panel">
+            {player.pendingSkills?.length > 0 ? (
+              <>
+                <div className="shrine-stage-copy">
+                  <strong>技能欄已滿：選一格換成【神聖審判】。</strong>
+                  <span>聖光路線不會鎖定任何技能，被換掉的那招會直接離開。</span>
+                </div>
+                <div className="replace-grid shrine-replace-grid">
+                  {player.skills.map((s: any, i: number) => (
+                    <SkillCard
+                      key={s.id}
+                      skill={s}
+                      compact
+                      player={player}
+                      actionLabel="替換"
+                      onClick={() =>
+                        onLearn({ ...player.pendingSkills[0], replaceIndex: i })
+                      }
+                    />
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="shrine-stage-copy">
+                  <strong>【神聖審判】已到帳，你現在是牧師（聖光）。</strong>
+                  <span>接著照常擲骰，向命運討一招牧師技能。</span>
+                </div>
+                <button className="primary-button" onClick={() => setStage("dice")}>
+                  繼續擲骰 <ArrowRight size={17} />
+                </button>
+              </>
+            )}
           </section>
         )}
         {stage === "darkReplace" && (

@@ -19,6 +19,7 @@ export const VFX_KIND = Object.freeze({
   siphon: "shadow",
   smite: "holy",
   judgment: "holy",
+  holyjudgment: "holy",
   heal: "heal",
   guard: "shield",
   magicshield: "shield",
