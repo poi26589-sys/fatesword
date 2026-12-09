@@ -126,10 +126,10 @@ describe("黑市灌鉛魔骰 bloodDie", () => {
 });
 
 describe("v0.5 永久遺物", () => {
-  it("遺物 75 金、只能買一次；擁有後不再上架", () => {
+  it("遺物 90 金、只能買一次；擁有後不再上架", () => {
     const shop = { shelf: ["daifuku", "flyer", "bananaPeel", "cloverBrooch"], sold: [], refreshesLeft: 1 };
     const sale = buyItem(shop, "cloverBrooch", 100);
-    expect(sale.gold).toBe(25);
+    expect(sale.gold).toBe(10);
     const owned = addItem({}, sale.item.stashKey);
     expect(canBuy({ ...shop, sold: [] }, "cloverBrooch", 999, owned)).toBe(false);
     for (let k = 0; k < 20; k++) expect(drawShelf(Math.random, 3, owned)).not.toContain("cloverBrooch");
@@ -139,7 +139,7 @@ describe("v0.5 永久遺物", () => {
     const vip = addItem({}, "vipCard");
     expect(priceFor("sleepPill", vip)).toBe(52);
     expect(priceFor("sleepPill", {})).toBe(65);
-    expect(priceFor("luckyCoin", vip)).toBe(75);
+    expect(priceFor("luckyCoin", vip)).toBe(90);
   });
 
   it("四葉草胸針：0 點骰面變成 1", () => {

@@ -331,3 +331,39 @@
 .route-map-foot {
   position: relative;
 }
+
+/* v0.5 final: name tags only on the current node and the next choices.
+   Every other node is just its glowing icon; hover / focus reveals the name. */
+.route-node {
+  width: auto;
+}
+.route-node .route-node-name {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 50%;
+  width: max-content;
+  max-width: 132px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  box-shadow: 1px 1px 0 #1a1a1a;
+}
+.route-node:not(.has-label) .route-node-name {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.12s;
+}
+.route-node.has-label {
+  z-index: 6;
+}
+.route-node:hover,
+.route-node:focus-visible {
+  z-index: 8;
+}
+.route-node:hover .route-node-name,
+.route-node:focus-visible .route-node-name {
+  opacity: 1;
+  visibility: visible;
+}

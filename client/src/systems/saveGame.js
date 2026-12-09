@@ -22,8 +22,9 @@ import {
 export const SAVE_KEY = "fatesword_save_v1";
 /** Earlier builds wrote here; read once, then moved to SAVE_KEY. */
 export const LEGACY_SAVE_KEYS = Object.freeze(["fatesword-save-v1"]);
-/** v2: the linear 9-node route became the three-chapter branching map. */
-export const SAVE_VERSION = 2;
+/** v2: the linear 9-node route became the three-chapter branching map.
+ *  v3: v0.5 balance (multi-hit growth, level caps) — older saves are dropped. */
+export const SAVE_VERSION = 3;
 
 function storageOrNull(storage) {
   if (storage !== undefined) return storage;
@@ -120,8 +121,11 @@ export function readSave(storage) {
   const store = storageOrNull(storage);
   if (!store) return null;
   try {
-    const current = parseSave(store.getItem(SAVE_KEY));
+    const raw = store.getItem(SAVE_KEY);
+    const current = parseSave(raw);
     if (current) return current;
+    // An old-version / broken save can never load again: clear it out.
+    if (raw != null) store.removeItem(SAVE_KEY);
     for (const key of LEGACY_SAVE_KEYS) {
       const legacy = parseSave(store.getItem(key));
       if (!legacy) continue;

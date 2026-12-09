@@ -326,3 +326,14 @@ describe("v0.5 balance", () => {
     expect(layer8.map(n => n.encounter).sort()).toEqual(["gargoyle", "wraithlord"]);
   });
 });
+
+describe("v0.5 multi-hit growth", () => {
+  it("splits the stack step across hits so 影分身 can't snowball", () => {
+    let clones = makeSkill("clones", diceResult(3, 4));
+    for (let i = 0; i < 2; i++) clones = stackSkill(clones, makeSkill("clones", diceResult(3, 4))).skill;
+    expect(clones.level).toBe(3);
+    // 4 hits × (5 + 1 + 1) = 28 total, not 4 × (5 + 5 + 5) = 60.
+    expect(clones.bonusFlat ?? 0).toBeLessThanOrEqual(2);
+    expect(effectiveCooldown(clones)).toBeGreaterThanOrEqual(1);
+  });
+});

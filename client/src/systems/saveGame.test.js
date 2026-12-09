@@ -170,3 +170,15 @@ describe("自動存檔與續關", () => {
     expect(parseSave({ ...buildSave(run()), route: { chapter: 9, at: null, visited: [] } })).toBeNull();
   });
 });
+
+describe("v0.5 save version bump", () => {
+  it("drops a pre-v0.5 (version 2) save instead of loading stale balance", () => {
+    const store = memoryStorage();
+    store.setItem(
+      SAVE_KEY,
+      JSON.stringify({ version: 2, player: { classId: "assassin", skills: [] }, route: { chapter: 1, at: null, visited: [] } })
+    );
+    expect(readSave(store)).toBeNull();
+    expect(store.getItem(SAVE_KEY)).toBeNull();
+  });
+});

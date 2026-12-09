@@ -18,6 +18,8 @@ export interface RoadEventOutcome {
   player: PlayerState;
   message: string;
   roll?: DiceRoll;
+  /** Set when the roll is an ability check rather than a skill roll. */
+  check?: { target: number };
   upgradedSkillId?: string;
   /** The +4 floor kicked in (只升不降). */
   floored?: boolean;

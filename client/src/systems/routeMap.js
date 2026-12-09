@@ -203,10 +203,17 @@ export function linkTargets(j, n, m, layerIndex = 0) {
   return Math.floor(x) === Math.ceil(x) ? [x] : [Math.floor(x), Math.ceil(x)];
 }
 
+/** Map label for every side-event node (the event itself is rolled on arrival). */
+export const UNKNOWN_EVENT_NAME = "奇遇・未知傳聞";
+export const UNKNOWN_EVENT_SUBTITLE = "傳聞滿天飛，點開才知道是哪段支線";
+
 function buildChapter(chapter) {
   const nodes = [];
   chapter.layers.forEach((layer, li) => {
     layer.forEach(([kind, name, subtitle, encounter], j) => {
+      // Side events are drawn at random, so every ❓ node carries the same
+      // honest label instead of a flavour name that promises one event.
+      const unknown = kind === "event";
       nodes.push({
         id: `c${chapter.id}-${li + 1}-${j + 1}`,
         chapter: chapter.id,
@@ -214,8 +221,8 @@ function buildChapter(chapter) {
         lane: j,
         lanes: layer.length,
         type: kind,
-        name,
-        subtitle,
+        name: unknown ? UNKNOWN_EVENT_NAME : name,
+        subtitle: unknown ? UNKNOWN_EVENT_SUBTITLE : subtitle,
         encounter: encounter ?? null,
         links: [],
       });

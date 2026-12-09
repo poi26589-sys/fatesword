@@ -333,3 +333,11 @@ img.goblin-portrait {
 .merchant-item.is-relic h3 {
   color: #ffd36b;
 }
+.merchant-item.is-relic p {
+  color: #f3e6ff;
+}
+img.goblin-portrait,
+.single-screen .merchant-head img.goblin-portrait {
+  width: clamp(88px, 16dvh, 140px);
+  object-position: 50% 30%;
+}

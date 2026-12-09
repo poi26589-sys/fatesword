@@ -13,7 +13,7 @@ export const MERCHANT = Object.freeze({
 export const MERCHANT_RULES = Object.freeze({
   shelfSize: 3,
   /** v0.5: one extra slot for a permanent relic. */
-  relicPrice: 75,
+  relicPrice: 90,
   vipDiscount: 0.2,
   luckyCoinBonus: 0.2,
   refreshCost: 15,
@@ -98,7 +98,7 @@ export const MERCHANT_ITEMS = Object.freeze([
 ]);
 
 /**
- * 永久被動改運遺物 (75 金): one per visit in the 4th slot, never twice.
+ * 永久被動改運遺物 (90 金): one per visit in the 4th slot, never twice.
  * Kept forever in `player.items[stashKey]`.
  */
 export const RELICS = Object.freeze([
@@ -106,7 +106,7 @@ export const RELICS = Object.freeze([
     id: "cloverBrooch",
     name: "四葉草胸針",
     icon: "🍀",
-    price: 75,
+    price: 90,
     kind: "relic",
     stashKey: "cloverBrooch",
     effect: "永久：擲出 0 點的骰子自動變成 1 點（再也不會丟生雞蛋）。",
@@ -115,7 +115,7 @@ export const RELICS = Object.freeze([
     id: "luckyCoin",
     name: "雙面幸運硬幣",
     icon: "🪙",
-    price: 75,
+    price: 90,
     kind: "relic",
     stashKey: "luckyCoin",
     effect: "永久：骰面總和為偶數的技能，傷害 +20%。",
@@ -124,7 +124,7 @@ export const RELICS = Object.freeze([
     id: "vipCard",
     name: "皇家 VIP 折扣卡",
     icon: "💳",
-    price: 75,
+    price: 90,
     kind: "relic",
     stashKey: "vipCard",
     effect: "永久：之後阿財的所有商品打 8 折（遺物本身除外）。",

@@ -160,8 +160,8 @@ function croppedTile(col: number, row: number, n: number, zoom: number) {
   return { size, position: `${at(col).toFixed(2)}% ${at(row).toFixed(2)}%` };
 }
 /** How much the battle tiles are zoomed to hide their painted frames. */
-export const HERO_TILE_ZOOM = 1.12;
-export const MONSTER_TILE_ZOOM = 1.1;
+export const HERO_TILE_ZOOM = 1.14;
+export const MONSTER_TILE_ZOOM = 1.18;
 export function heroSprite(classId: string) {
   const tile = HERO_TILE[classId] ?? 0;
   return { tile, ...croppedTile(tile % 2, Math.floor(tile / 2), 2, HERO_TILE_ZOOM) };

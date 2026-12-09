@@ -273,6 +273,7 @@ export function applyRoadEventChoice(
       return {
         player,
         roll: insight,
+        check: { target: R.insightTarget },
         achievements: ["mathWhiz"],
         message: `洞察擲骰 ${insight.total} ≥ ${R.insightTarget}，識破！你一把掀桌，從骷髏袖口抽出紅心王后：獲得【紅心王后護身符】，本局攻擊有 ${R.heartQueenCrit * 100}% 機率暴擊 ×1.5。`,
       };
@@ -281,6 +282,7 @@ export function applyRoadEventChoice(
     return {
       player,
       roll: insight,
+      check: { target: R.insightTarget },
       message: `洞察擲骰 ${insight.total} < ${R.insightTarget}……你看漏了袖口！老千趁亂偷襲，-${R.ambushDamage} HP，然後捲走折疊桌跑了。`,
     };
   }

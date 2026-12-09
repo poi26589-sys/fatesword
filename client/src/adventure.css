@@ -779,3 +779,7 @@
 @media (max-height: 740px) {
   .single-screen .battle-field { --sprite: clamp(140px, 26dvh, 300px); }
 }
+/* The target ring lives on the magic circle; no rectangular card outline. */
+.single-screen .battle-field .enemy-card.targeted,
+.single-screen .battle-field .enemy-card:focus-visible { outline: none; }
+.single-screen .battle-field .enemy-card:focus-visible .enemy-portrait::after { filter: brightness(1.4); }

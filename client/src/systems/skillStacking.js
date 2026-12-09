@@ -34,24 +34,30 @@ export const MAX_SKILL_LEVEL = 5;
 export function chapterLevelCap(chapter = 1) {
   return Math.min(MAX_SKILL_LEVEL, Math.max(1, Number(chapter) || 1) + 2);
 }
+/** Multi-hit skills split a step across their hits (影分身 ×4 grows ~+5 total, not +20). */
+function perHit(id, step) {
+  const hits = Number(SKILLS[id]?.hits) || 1;
+  return hits > 1 ? Math.max(1, Math.round(step / hits)) : step;
+}
 function stackStep(id, quality) {
   const step = STACK_STEP[quality] ?? STACK_STEP.normal;
-  return stackStat(id)?.kind === "pct" ? step / 100 : step;
+  return stackStat(id)?.kind === "pct" ? step / 100 : perHit(id, step);
 }
 
-/** Damage skills hitting this hard (per hit, after stacking) need CD ≥ 1. */
+/** Damage skills hitting this hard (all hits, after stacking) need CD ≥ 1. */
 export const HIGH_POWER_DAMAGE = 28;
 /** Cooldown after a cast: the skill's own CD, at least 1 for big hitters. */
 export function effectiveCooldown(entry) {
   const def = SKILLS[entry?.id];
   const base = Number(def?.cooldown) || 0;
   if (stackStat(entry?.id)?.kind !== "damage") return base;
-  return stackValue(entry) >= HIGH_POWER_DAMAGE ? Math.max(1, base) : base;
+  const hits = Number(def?.hits) || 1;
+  return stackValue(entry) * hits >= HIGH_POWER_DAMAGE ? Math.max(1, base) : base;
 }
 export const FLOOR_LINE = "雖然骰子很臉黑，但看在你這麼努力的份上，保底 +4 威力！";
 
 function floorStep(id) {
-  return stackStat(id)?.kind === "pct" ? GROWTH_FLOOR / 100 : GROWTH_FLOOR;
+  return stackStat(id)?.kind === "pct" ? GROWTH_FLOOR / 100 : perHit(id, GROWTH_FLOOR);
 }
 
 /** Card-face fields taken from a roll (quality frame, dice, egg name). */

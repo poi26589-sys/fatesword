@@ -57,3 +57,5 @@ export function isFinalNode(node: RouteNode | null | undefined): boolean;
 export function nextChapterRoute(route: RouteState): RouteState;
 export function isValidRoute(route: unknown): route is RouteState;
 export function overallProgress(route: RouteState): { done: number; total: number };
+export const UNKNOWN_EVENT_NAME: string;
+export const UNKNOWN_EVENT_SUBTITLE: string;

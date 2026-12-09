@@ -148,11 +148,14 @@ export default function RouteMap({
                   : n.layer <= step
                     ? "is-skipped"
                     : "is-known";
+          // Only where you stand and where you can go carry a name tag; the
+          // rest show it on hover / focus so 12 layers never pile up text.
+          const labeled = state === "is-current" || state === "is-choice";
           return (
             <button
               key={n.id}
               type="button"
-              className={`route-node kind-${n.type} ${state} ${pickable ? "is-pickable" : ""}`}
+              className={`route-node kind-${n.type} ${state} ${pickable ? "is-pickable" : ""} ${labeled ? "has-label" : ""}`}
               style={{ left: `${p.x}%`, top: `${p.y}%` }}
               disabled={!pickable}
               onClick={() => onPick(n.id)}

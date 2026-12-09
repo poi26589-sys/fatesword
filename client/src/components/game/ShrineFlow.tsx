@@ -36,7 +36,7 @@ import {
   fusionHintsForCandidate,
 } from "../../systems/fusionHints.js";
 import { stackPreview } from "../../systems/skillStacking.js";
-import { itemCount, loadedDieRoll } from "../../systems/blackMarket.js";
+import { itemCount, loadedDieRoll, relicRoll } from "../../systems/blackMarket.js";
 import { ASSETS } from "./assets";
 import { AnomalyBadge, DICE_ROLL_MS, DiceResult, Die, QUALITY, SkillCard } from "./GameUI";
 import { emitComicImpact } from "./ComicImpact";
@@ -251,7 +251,7 @@ export default function ShrineFlow({
     const cheat = loadedNext && !bonus && stage !== "corruptDice";
     // 【灌鉛的幸運六面骰】 from the black market: the next shrine roll is 11/12.
     const leadDie = !cheat && (Number(player?.items?.loadedDie) || 0) > 0;
-    const r = cheat ? rollLoadedDice() : leadDie ? loadedDieRoll() : rollDice(forced);
+    const r = cheat ? rollLoadedDice() : leadDie ? loadedDieRoll() : forced != null ? rollDice(forced) : relicRoll(rollDice(forced), player?.items ?? {});
     if (cheat) setLoadedNext(false);
     if (!cheat && !leadDie && forced == null) onNaturalRoll?.(r);
     if (leadDie) {

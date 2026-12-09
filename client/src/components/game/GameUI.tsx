@@ -163,16 +163,19 @@ export function DiceResult({
   rolling = false,
   altar = false,
   tumbleKey = 0,
+  check,
 }: {
   roll: any;
   rolling?: boolean;
+  /** A plain ability check (e.g. 洞察擲骰 ≥ 6): no skill anomalies, just pass / fail. */
+  check?: { target: number };
   /** Shrine stage: crystal dice on the 命運雙骰魔法陣 with quality auras. */
   altar?: boolean;
   /** Bump to make the settled dice tumble again (a cheat rewrote the roll). */
   tumbleKey?: number;
 }) {
   const shown = useRef<any>(null);
-  const anomaly = roll?.dice ? anomalyFor(roll.dice) : null;
+  const anomaly = roll?.dice && !check ? anomalyFor(roll.dice) : null;
   const [settledKey, setSettledKey] = useState(tumbleKey);
   const [landKey, setLandKey] = useState(0);
   const tumbling = altar && tumbleKey !== settledKey;
@@ -249,9 +252,15 @@ export function DiceResult({
         ) : roll ? (
           <>
             總和 <b>{roll.total}</b>
-            <span className={`quality-label ${roll.quality}`}>
-              {QUALITY[roll.quality]?.name}
-            </span>
+            {check ? (
+              <span className={`quality-label ${roll.total >= check.target ? "strong" : "weak"}`}>
+                {roll.total >= check.target ? "成功" : "失敗"}
+              </span>
+            ) : (
+              <span className={`quality-label ${roll.quality}`}>
+                {QUALITY[roll.quality]?.name}
+              </span>
+            )}
           </>
         ) : (
           "兩顆骰子，無限可能"
@@ -266,7 +275,11 @@ export function DiceResult({
             </div>
           )}
           <p className="result-copy">
-            {anomaly === "egg"
+            {check
+              ? roll.total >= check.target
+                ? `檢定成功（≥ ${check.target}）`
+                : `檢定失敗（< ${check.target}）`
+              : anomaly === "egg"
               ? "這招被世界惡搞成「丟生雞蛋」。"
               : anomaly === "doublecast"
                 ? "同調暴走！連發兩次，但小心敵人照抄。"
@@ -534,10 +547,14 @@ export function SkillCard({
                 : `效力 ×${skill.multiplier || 1}`}
         </span>
       </div>
-      {skill.dice && (
-        <small className="skill-roll">
-          擲骰 {skill.dice[0]} + {skill.dice[1]} = {skill.total}
-        </small>
+      {skill.rollHint ? (
+        <small className="skill-roll">{skill.rollHint}</small>
+      ) : (
+        skill.dice && (
+          <small className="skill-roll">
+            擲骰 {skill.dice[0]} + {skill.dice[1]} = {skill.total}
+          </small>
+        )
       )}
     </button>
   );
@@ -615,7 +632,7 @@ export function Rules({ onClose }: { onClose: () => void }) {
           <Coins />
           <h3>黑市商人・阿財</h3>
           <p>
-            只在地圖的 🛒「黑市商人・阿財」節點擺攤。每次 3 件貨＋1 件 75 金的永久改運遺物，可花 15
+            只在地圖的 🛒「黑市商人・阿財」節點擺攤。每次 3 件貨＋1 件 90 金的永久改運遺物，可花 15
             金刷新一次；離開後他就消失。背包道具會顯示在金幣旁，用掉即消失。【黑市灌鉛魔骰】（30 金）可重複購買、無限堆疊，是祭壇禁忌改運的唯一門票。
           </p>
         </article>

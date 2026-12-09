@@ -247,6 +247,12 @@ const CLASS_EXTRA: Record<
 const BATTLE_GOLD: Record<string, number> = { battle: 30, elite: 60, boss: 80 };
 /** 營火休整站: heal share of max HP. */
 const CAMP_HEAL = 0.35;
+/** Between chapters the party rests (ch2 is the hot-spring town): heal 50% max HP. */
+const CHAPTER_HEAL = 0.5;
+function chapterHealAmount(p: any) {
+  if (!p) return 0;
+  return Math.max(0, Math.min(p.maxHp - p.hp, Math.round(p.maxHp * CHAPTER_HEAL)));
+}
 /** Gold given instead when a stack would pass the chapter level cap. */
 const CAP_REFUND_GOLD = 10;
 /** Post-battle mending: a scratch after normal fights, more after elites / bosses. */
@@ -805,9 +811,13 @@ export default function Home() {
   function enterNextChapter() {
     setChapterClear(null);
     setCombat(null);
+    const healed = chapterHealAmount(player);
+    if (healed > 0) setPlayer((p: any) => ({ ...p, hp: Math.min(p.maxHp, p.hp + healed) }));
     setRoute(nextChapterRoute(route));
     setCompleted(true);
-    setToast(`踏入【${chapterInfo(route.chapter + 1).title}】！等級、血量、金幣與道具全數繼承。`);
+    setToast(
+      `踏入【${chapterInfo(route.chapter + 1).title}】！${healed > 0 ? `章節間休整回復 ${healed} HP，` : ""}等級、金幣與道具全數繼承。`
+    );
   }
   /** 營火休整站: heal, or sharpen one skill (Lv+1). */
   function campRest() {
@@ -2221,7 +2231,11 @@ export default function Home() {
             </p>
             <p className="chapter-clear-sub">{chapterInfo(chapterClear + 1).tagline}</p>
             <ul className="chapter-clear-carry">
-              <li>❤️ HP {player?.hp} / {player?.maxHp}</li>
+              <li>
+                ❤️ HP {player?.hp}
+                {chapterHealAmount(player) > 0 && <> → {player.hp + chapterHealAmount(player)}</>} / {player?.maxHp}
+                {chapterHealAmount(player) > 0 && <small>（章節間休整 +{Math.round(CHAPTER_HEAL * 100)}%）</small>}
+              </li>
               <li>🪙 金幣 {gold}</li>
               <li>🩸 灌鉛魔骰 ×{itemCount(player?.items, "bloodDie")}</li>
               <li>⚔️ 技能 {player?.skills?.length} 招 · 融合 {fusions.length} 招</li>
@@ -2402,7 +2416,13 @@ export default function Home() {
                   return (
                     <div className="reward-pick" key={id}>
                       <SkillCard
-                        skill={{ ...makeSkill(id, diceResult(2, 4)), level: owned?.level ?? 1 }}
+                        skill={{
+                          ...makeSkill(id, diceResult(2, 4)),
+                          level: owned?.level ?? 1,
+                          rollHint: owned
+                            ? `🎲 點擊擲骰 → 升到 Lv.${Math.min(levelCap, (Number(owned.level) || 1) + 1)}`
+                            : "🎲 點擊擲骰，決定這招的品質",
+                        }}
                         onClick={() => rollReward(id)}
                         disabled={capped}
                       />
@@ -2495,7 +2515,7 @@ export default function Home() {
                       message already spells out the dice faces. */}
                   {eventOutcome.roll && !eventOutcome.needsReplace && (
                     <div className="road-event-roll">
-                      <DiceResult roll={eventOutcome.roll} />
+                      <DiceResult roll={eventOutcome.roll} check={eventOutcome.check} />
                     </div>
                   )}
                   <p className="road-event-result" role="status">
