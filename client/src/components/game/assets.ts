@@ -39,11 +39,11 @@ export const ENDING_COUPLE = image("story/ending-human-couple.png");
 
 export const STORY_ART: Record<string, { src: string; position: string; alt: string }> = {
   // 破窗而入登場：月光、玻璃碎片、伸手的猛男魔王，右下角抱貓咪頸枕的國王
-  demon: { src: image("story/intro-1a-breakin.png"), position: "12% 0%", alt: "猛男魔王破窗而入，國王抱著貓咪頸枕在床邊等著" },
-  carry: { src: image("story/intro-1b-carry.webp"), position: "55% 30%", alt: "魔王公主抱起哭哭的美男子國王" },
-  princess: { src: image("story/intro-2a-fakecry.png"), position: "0% 0%", alt: "公主用蕾絲手帕擦假眼淚" },
+  demon: { src: image("story/intro-1a-breakin.png"), position: "100% 0%", alt: "猛男魔王破窗而入，國王抱著貓咪頸枕在床邊等著" },
+  carry: { src: image("story/intro-1b-carry.webp"), position: "75% 8%", alt: "魔王公主抱起哭哭的美男子國王" },
+  princess: { src: image("story/intro-2a-fakecry.png"), position: "20% 0%", alt: "公主用蕾絲手帕擦假眼淚" },
   scroll: { src: image("story/intro-2b-slam.webp"), position: "56% 50%", alt: "公主把王位放棄契約書拍在桌上" },
-  goddess: { src: image("story/goddess-smug.webp"), position: "24% 25%", alt: "腹黑機率女神托腮擲骰偷笑" },
+  goddess: { src: image("story/goddess-smug.webp"), position: "66% 15%", alt: "腹黑機率女神托腮擲骰偷笑" },
   // 序章第三幕：命運雙骰規則說明（祭壇上的兩個骰槽）
   dicerules: { src: image("shrine-dice-altar.png"), position: "50% 40%", alt: "命運祭壇上兩個發光的骰槽，旁邊散落水晶骰子" },
   // True ending 第一幕左格：惡魔角化光消散、魔力解除的瞬間

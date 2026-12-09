@@ -843,3 +843,9 @@
     grid-template-rows: repeat(3, minmax(0, 1fr));
   }
 }
+/* Two faces across the top of the art (魔王公主抱): text goes to the bottom. */
+.comic-panel.text-bottom .comic-text {
+  top: auto;
+  bottom: clamp(6px, 1.4dvh, 12px);
+  width: 62%;
+}

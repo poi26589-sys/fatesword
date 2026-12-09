@@ -73,7 +73,7 @@ export function Panel({
   );
   return (
     <article
-      className={`comic-panel focus-${panel.focus || "right"} ${revealed ? "is-revealed" : "is-pending"} ${speaking ? "is-speaking" : ""}`}
+      className={`comic-panel focus-${panel.focus || "right"} ${panel.textAt === "bottom" ? "text-bottom" : ""} ${revealed ? "is-revealed" : "is-pending"} ${speaking ? "is-speaking" : ""}`}
     >
       <span className="speed-lines" aria-hidden="true" />
       {illustrated ? (

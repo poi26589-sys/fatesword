@@ -21,6 +21,8 @@ export interface ProloguePanel {
   voice?: string;
   /** Which side of the frame the character art sits on; text takes the other. */
   focus?: "left" | "right" | "center";
+  /** Put caption + bubble at the bottom when the faces fill the top of the art. */
+  textAt?: "bottom";
   speaker?: string;
   emote?: string;
   line?: string;
