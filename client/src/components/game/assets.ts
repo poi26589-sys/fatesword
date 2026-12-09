@@ -61,9 +61,12 @@ export const GODDESS_SMUG = image("story/goddess-smug.webp");
 
 /** 2×2 skill icon sheets: top-left, top-right, bottom-left, bottom-right. */
 const SHEET_2X2 = ["0% 0%", "100% 0%", "0% 100%", "100% 100%"];
-function sheet(file: string, ids: string[]) {
+/** null leaves a cell unused. */
+function sheet(file: string, ids: (string | null)[]) {
   return Object.fromEntries(
-    ids.map((id, i) => [id, { src: image(`skills/${file}`), size: "200% 200%", position: SHEET_2X2[i] }])
+    ids.flatMap((id, i) =>
+      id ? [[id, { src: image(`skills/${file}`), size: "200% 200%", position: SHEET_2X2[i] }]] : []
+    )
   );
 }
 /** 3×2 fusion sheet, in FUSIONS order. */
@@ -93,6 +96,8 @@ export const SKILL_ICONS: Record<string, { src: string; size: string; position: 
   ...sheet("skills-swordsman.webp", ["slash", "guard", "whirlwind", "resolve"]),
   ...sheet("skills-mage.webp", ["fireball", "frost", "magicshield", "meteor"]),
   ...sheet("skills-cleric.webp", ["smite", "heal", "sanctuary", "shadowlash"]),
+  // Advanced cleric sheet: 靈魂虹吸 / 墮落血腥斬 (evil 聖殿十字斬) / 腹黑詛咒 (no card yet) / 神聖審判.
+  ...sheet("skills-cleric-adv.webp", ["siphon", "fallenbloodyslash", null, "holyjudgment"]),
   ...sheet("skills-assassin.webp", ["backstab", "poison", "smoke", "clones"]),
   ...Object.fromEntries(
     FUSION_ORDER.map((id, i) => [
