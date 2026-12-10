@@ -347,15 +347,12 @@ export default function Home(props: object = {}) {
   const [selected, setSelected] = useState("swordsman");
   // v1.2: the site opens on the 封面首頁 (title), then 職業大廳 (selection).
   const [mode, setMode] = useState<HomeMode>(initialMode);
-  // The prologue plays on a first visit only; after it is finished or skipped
-  // once, reloads go straight to the title (it can be replayed from there).
-  const [prologue, setPrologue] = useState(() => {
-    try {
-      return globalThis.localStorage?.getItem(PROLOGUE_SEEN_KEY) !== "1";
-    } catch {
-      return true;
-    }
-  });
+  // v1.3 開場流程: 封面 →「開始新冒險」→ 序章 → 選擇你的冒險者.
+  // `prologueToLobby`: this showing was started from the cover, so finishing
+  // or skipping it opens the class lobby. A replay from the lobby simply
+  // returns there (name + class untouched).
+  const [prologue, setPrologue] = useState(false);
+  const [prologueToLobby, setPrologueToLobby] = useState(false);
   const [hoveredClass, setHoveredClass] = useState<string | null>(null);
   const [quipClass, setQuipClass] = useState<string | null>(null);
   const [heroRoll, setHeroRoll] = useState(() => ({
@@ -2062,7 +2059,8 @@ export default function Home(props: object = {}) {
                 data-testid="title-new-game"
                 onClick={() => {
                   play();
-                  setMode("selection");
+                  setPrologueToLobby(true);
+                  setPrologue(true);
                 }}
               >
                 ⚔️ 開始新冒險
@@ -3014,10 +3012,12 @@ export default function Home(props: object = {}) {
         <PrologueComic
           onFinish={() => {
             setPrologue(false);
+            if (prologueToLobby || mode === "selection") setMode("selection");
+            setPrologueToLobby(false);
             try {
               globalThis.localStorage?.setItem(PROLOGUE_SEEN_KEY, "1");
             } catch {
-              /* private mode: just show it again next time */
+              /* private mode */
             }
           }}
           muted={muted}

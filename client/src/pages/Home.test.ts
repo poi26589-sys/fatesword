@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import Home, { DEBUG_TAPS, debugFromUrl } from "./Home";
+import PrologueComic from "../components/game/PrologueComic";
+
+const prologue = () =>
+  renderToStaticMarkup(
+    createElement(PrologueComic, { onFinish: () => {}, muted: true, onToggleMute: () => {} })
+  );
 
 // Node render intentionally has no browser storage or DOM. Effects do not run.
 describe("v0.5 一屏首頁整合", () => {
@@ -43,9 +49,16 @@ describe("v0.5 一屏首頁整合", () => {
     expect(DEBUG_TAPS).toBe(5);
   });
 
-  it("先顯示三段式漫畫開場（第一幕、下一幕、跳過），舊的四句開場已移除", () => {
-    const page = renderToStaticMarkup(createElement(Home));
+  it("v1.3 封面不自動播序章：按「開始新冒險」才播，結束後才進選擇冒險者", () => {
+    const cover = renderToStaticMarkup(createElement(Home));
+    expect(cover).toContain('data-testid="title-screen"');
+    expect(cover).not.toContain('data-testid="prologue"');
+  });
+
+  it("三段式漫畫開場（第一幕、下一幕、跳過序章、前往選擇冒險者），舊的四句開場已移除", () => {
+    const page = prologue();
     expect(page).toContain('data-testid="prologue"');
+    expect(page).toContain("跳過序章");
     expect(page).toContain("月黑風高的王宮寢室");
     expect(page).toContain("1 / 3");
     expect(page).toContain("下一幕");
@@ -59,10 +72,13 @@ describe("v0.5 一屏首頁整合", () => {
     // 📜 / 🎲 are allowed as v1.0 button icons (皇家設定集, 隨機社畜名), not as characters.
     for (const emoji of ["😈", "🧔", "👸", "👑", "💢", "💧", "💦", "😢"])
       expect(page).not.toContain(emoji);
-    expect(page).toContain("comic-illustrated"); // painted story illustration panel
-    expect(page).toContain("story/intro-1a-breakin.png");
-    expect(page).toContain("speed-lines");
-    expect(page).toContain("comic-bubble");
+    const comic = prologue();
+    for (const emoji of ["😈", "🧔", "👸", "👑", "💢", "💧", "💦", "😢"])
+      expect(comic).not.toContain(emoji);
+    expect(comic).toContain("comic-illustrated"); // painted story illustration panel
+    expect(comic).toContain("story/intro-1a-breakin.png");
+    expect(comic).toContain("speed-lines");
+    expect(comic).toContain("comic-bubble");
     expect(page).toContain('class="hero-dice'); // centre-stage dice
     expect(page).not.toContain("初始兩招技能的強弱，交給骰子決定");
     expect(page).not.toContain("兩顆 0～6 骰子 · 最多 4 招技能");

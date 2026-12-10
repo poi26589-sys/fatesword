@@ -228,9 +228,9 @@ export default function PrologueComic({
             type="button"
             className="prologue-skip"
             onClick={onFinish}
-            aria-label="跳過開場，直接選擇職業"
+            aria-label="跳過序章，前往選擇冒險者"
           >
-            跳過 <FastForward size={15} />
+            跳過序章 <FastForward size={15} />
           </button>
         </div>
       </header>
@@ -253,7 +253,7 @@ export default function PrologueComic({
           className={`primary-button ${allTyped ? "is-ready" : ""}`}
           onClick={nextAct}
         >
-          {lastAct ? "選擇你的冒險者" : "下一幕"} <ChevronRight size={17} />
+          {lastAct ? "前往選擇冒險者・踏上征途" : "下一幕"} <ChevronRight size={17} />
         </button>
       </footer>
     </section>
