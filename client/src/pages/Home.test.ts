@@ -5,9 +5,23 @@ import Home, { DEBUG_TAPS, debugFromUrl } from "./Home";
 
 // Node render intentionally has no browser storage or DOM. Effects do not run.
 describe("v0.5 一屏首頁整合", () => {
-  it("四職業與開發面板入口可無瀏覽器安全渲染", () => {
+  it("v1.2 打開網站先看到封面首頁：主視覺、主標題與兩個入口", () => {
     const page = renderToStaticMarkup(createElement(Home));
-    expect(page).toContain("AMERIME · v1.1");
+    expect(page).toContain('data-testid="title-screen"');
+    expect(page).toContain("title-cover.webp");
+    expect(page).toContain("美男子國王別西卜");
+    expect(page).toContain("⚔️ 開始新冒險");
+    expect(page).toContain("📂 讀取存檔（已解鎖 3/9 格）");
+    expect(page).toContain("🎬 重看序章");
+    expect(page).not.toContain('data-testid="to-title"');
+  });
+
+  it("四職業與開發面板入口可無瀏覽器安全渲染", () => {
+    const page = renderToStaticMarkup(createElement(Home, { initialMode: "selection" }));
+    expect(page).toContain("AMERIME · v1.2");
+    // v1.2: the old continue button moved into the 存檔庫; 🏠 back to the cover.
+    expect(page).not.toContain('data-testid="continue-run"');
+    expect(page).toContain('data-testid="to-title"');
     // v1.0: 皇家設定集 entry and the adventurer name field.
     expect(page).toContain('data-testid="open-codex"');
     expect(page).toContain('data-testid="hero-name"');
@@ -41,7 +55,7 @@ describe("v0.5 一屏首頁整合", () => {
   });
 
   it("開場與選角不再使用系統 Emoji 當角色，改用漫畫插畫；選角移除長段說明", () => {
-    const page = renderToStaticMarkup(createElement(Home));
+    const page = renderToStaticMarkup(createElement(Home, { initialMode: "selection" }));
     // 📜 / 🎲 are allowed as v1.0 button icons (皇家設定集, 隨機社畜名), not as characters.
     for (const emoji of ["😈", "🧔", "👸", "👑", "💢", "💧", "💦", "😢"])
       expect(page).not.toContain(emoji);

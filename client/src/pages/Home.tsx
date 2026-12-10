@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   ArrowRight,
   BookOpen,
@@ -111,10 +111,19 @@ import { PRIEST_TRIAL_SECONDS } from "../systems/shrineTargets.js";
 import {
   clearSave,
   readSave,
-  saveSummary,
   writeSave,
   type SaveData,
 } from "../systems/saveGame.js";
+import {
+  MAX_SLOTS,
+  TYCOON_SAVE_HEAL,
+  unlockNextSlot,
+  unlockedSlots,
+  usedSlots,
+  writeSlot,
+} from "../systems/saveSlots.js";
+import { resolveSkillTarget } from "../systems/targeting.js";
+import { SaveVault } from "../components/game/SaveVault";
 import {
   FLOOR_LINE,
   GODDESS_LINE,
@@ -330,9 +339,14 @@ const FUSION_NAMES = [
   "毒爆元素陣",
   "暗影安魂曲",
 ];
-export default function Home() {
+type HomeMode = "title" | "selection" | "adventure";
+
+// `props` is loose: the router passes its own route props too.
+export default function Home(props: object = {}) {
+  const initialMode: HomeMode = (props as { initialMode?: HomeMode }).initialMode ?? "title";
   const [selected, setSelected] = useState("swordsman");
-  const [mode, setMode] = useState<"selection" | "adventure">("selection");
+  // v1.2: the site opens on the 封面首頁 (title), then 職業大廳 (selection).
+  const [mode, setMode] = useState<HomeMode>(initialMode);
   // The prologue plays on a first visit only; after it is finished or skipped
   // once, reloads go straight to the title (it can be replayed from there).
   const [prologue, setPrologue] = useState(() => {
@@ -442,6 +456,15 @@ export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
   // 「擲骰，啟程」 with a save on disk asks before throwing the old run away.
   const [newRunConfirm, setNewRunConfirm] = useState(false);
+  // 💾 皇家時光存檔庫 (9 slots); slotTick re-reads the library after a change.
+  const [vaultOpen, setVaultOpen] = useState(false);
+  const [slotTick, setSlotTick] = useState(0);
+  // 單體技能 with 2+ enemies standing: waiting for the player to tap a target.
+  const [aiming, setAiming] = useState<string | null>(null);
+  const slotCounts = useMemo(
+    () => ({ used: usedSlots(), unlocked: unlockedSlots() }),
+    [slotTick, mode, vaultOpen]
+  );
   const [endingId, setEndingId] = useState<EndingId>("A");
   const runRecorded = useRef(false);
   // Real trial runs also change the counts; re-read whenever the panel opens.
@@ -465,7 +488,7 @@ export default function Home() {
     eventOpen ||
     shop ||
     ending ||
-    (prologue && mode === "selection") ||
+    (prologue && mode !== "adventure") ||
     fusionBook ||
     skillDetail ||
     resetConfirm ||
@@ -626,10 +649,14 @@ export default function Home() {
     setMerchantPending(null);
     setShop(emergencyShop(r, p.items ?? {}, merchantSurcharge(r)));
   }, [rescuePending, popups.length, shop, eventOpen, combat?.phase]);
+  // Target picking ends with the player's turn.
+  useEffect(() => {
+    if (!combat || combat.phase !== "player") setAiming(null);
+  }, [combat?.phase]);
   // v1.1 彈窗佇列: romance pop-ups wait until no other dialog is open.
   const modalBusy = Boolean(
     reward || eventOpen || shop || ending || resetConfirm || newRunConfirm ||
-      rules || medals || codex || fusionBook || skillDetail || menuOpen
+      rules || medals || codex || fusionBook || skillDetail || menuOpen || vaultOpen
   );
   // A defeat closes the run too (route history for the QAQ medal).
   useEffect(() => {
@@ -752,15 +779,42 @@ export default function Home() {
       );
     }
   }
+  /** 繼續上次冒險: the auto-save. */
   function resume() {
     const s = readSave();
     if (!s) {
       setSavedRun(null);
       return;
     }
+    loadRun(s);
+  }
+  /**
+   * Restore a whole run (auto-save or one of the 9 slots): seeded map,
+   * affinity, items, gold and the in-run state exactly as saved.
+   */
+  function loadRun(s: SaveData) {
+    // Leave whatever is open now behind.
+    setVaultOpen(false);
+    setMenuOpen(false);
+    setShop(null);
+    setMerchantPicking(false);
+    setMerchantPending(null);
+    setEventOpen(false);
+    setEventOutcome(null);
+    setCamp(false);
+    setShrine(null);
+    setReward(false);
+    setChapterClear(null);
+    setEnding(false);
+    setPopups([]);
+    setAiming(null);
+    setInit(null);
     if (s.pity) setPity(restorePity(s.pity));
     setPrologue(false);
-    setPlayer(s.player);
+    // Loading an older save of the same run must not keep newer runStats.
+    playerRef.current = s.player;
+    setPlayerRaw(s.player);
+    setTarget(null);
     setSelected(s.player.classId);
     setRoute(s.route);
     setCompleted(s.completed);
@@ -951,6 +1005,11 @@ export default function Home() {
       );
       return;
     }
+    if (item.kind === "crystal") {
+      unlockSlot(true);
+      setMerchantNote(`🔮【${item.name}】碎成星光，存檔庫多出一格！阿財：「時間就是金錢，存檔也是。」`);
+      return;
+    }
     if (item.kind === "premium") {
       const base = playerRef.current;
       const p: any = { ...base };
@@ -1134,7 +1193,7 @@ export default function Home() {
     setCamp(false);
     setCompleted(true);
   }
-  function act(id: string) {
+  function act(id: string, chosen: string | null = null) {
     if (!combat || combat.phase !== "player" || busy || modalOpen) return;
     const skill = player.skills.find((s: any) => s.id === id);
     if (
@@ -1142,8 +1201,17 @@ export default function Home() {
       (player.evil && SKILLS[id]?.tags?.includes("神聖"))
     )
       return;
+    // 單體技能智慧目標: 1 enemy → fire at once; 2+ → pick a target first.
+    const resolved = resolveSkillTarget(combat, id, chosen);
+    if (resolved.pick) {
+      setAiming(id);
+      setToast("🎯 選擇要攻擊的敵人（點擊敵人卡片）");
+      return;
+    }
+    setAiming(null);
     setBusy(true);
-    const aim = target || combat.enemies.find((e: any) => e.hp > 0)?.id;
+    const aim = resolved.aim ?? combat.enemies.find((e: any) => e.hp > 0)?.id;
+    if (aim) setTarget(aim);
     const next = useSkill(combat, id, aim, forced ?? undefined);
     // VFX: projectile / beam → hit (shake + comic word) → state lands.
     const plan = planVfx(combat, next, id, aim);
@@ -1457,6 +1525,66 @@ export default function Home() {
       finishRun();
     }
   }
+  /** 🏠 返回封面首頁: the run stays in the auto-save. */
+  function toTitle() {
+    setMode("title");
+    setMenuOpen(false);
+    setVaultOpen(false);
+    setPlayer(null);
+    setCombat(null);
+    setCamp(false);
+    setShrine(null);
+    setReward(false);
+    setShop(null);
+    closeRoadEvent();
+    setChapterClear(null);
+    setEnding(false);
+    setPopups([]);
+    setAiming(null);
+    setInit(null);
+    setSavedRun(readSave());
+  }
+  /** Why the vault cannot save right now ("" = it can). */
+  function saveBlocked(): string {
+    if (mode !== "adventure" || !player) return "從封面讀檔；冒險途中才能存檔與擴充存檔格。";
+    if (combat && combat.phase !== "won" && combat.phase !== "lost") return "⚔️ 戰鬥中無法存檔，先打贏這場吧！";
+    if (player.hp <= 0) return "倒下的冒險者無法存檔。";
+    return "";
+  }
+  function saveToSlot(n: number) {
+    if (saveBlocked()) return;
+    let p = playerRef.current;
+    // 【存檔大戶】「S/L 時間管理大師」: saving heals 5 HP once per chapter.
+    let healed = 0;
+    if (
+      readAchievements().includes("saveTycoon") &&
+      Number(p.tycoonHealChapter) !== route.chapter &&
+      p.hp < p.maxHp
+    ) {
+      healed = Math.min(TYCOON_SAVE_HEAL, p.maxHp - p.hp);
+      p = { ...p, hp: p.hp + healed, tycoonHealChapter: route.chapter };
+      playerRef.current = p;
+      setPlayer(p);
+    }
+    const ok = writeSlot(n, { player: p, route, completed, combat, gold, eventId, pity: readPity() });
+    setSlotTick(t => t + 1);
+    playSfx(ok ? "gold" : "click");
+    setToast(
+      ok
+        ? `💾 已存到 Slot ${n}！${healed ? `⏳ S/L 時間管理大師：回復 ${healed} HP。` : ""}`
+        : "存檔失敗（瀏覽器儲存空間不可用）。"
+    );
+  }
+  /** Gold → next save slot (40～90). Nine open → 【存檔大戶】. */
+  function unlockSlot(free = false) {
+    const res = unlockNextSlot({ gold, free });
+    if (!res) return false;
+    if (!free) setGold(res.gold);
+    setSlotTick(t => t + 1);
+    setToast(`🔓 存檔格擴充為 ${res.unlocked}/${MAX_SLOTS}！`);
+    if (res.complete) award(["saveTycoon"]);
+    return true;
+  }
   function reset() {
     setMode("selection");
     setPlayer(null);
@@ -1595,7 +1723,18 @@ export default function Home() {
           </section>
         )}
         <nav>
-          <span className="version-tag">AMERIME · v1.1</span>
+          <span className="version-tag">AMERIME · v1.2</span>
+          {mode === "adventure" && player && (
+            <button
+              type="button"
+              className="save-quick"
+              onClick={() => setVaultOpen(true)}
+              data-testid="open-save-vault"
+              title="皇家時光存檔庫"
+            >
+              💾 <span>存檔</span> <small>{slotCounts.used}/{slotCounts.unlocked}</small>
+            </button>
+          )}
           <button
             type="button"
             className="menu-toggle"
@@ -1624,7 +1763,16 @@ export default function Home() {
           >
             <span>📜 皇家設定集</span>
           </button>
-          {mode === "selection" && !player && (
+          {mode !== "title" && (
+            <button
+              className="nav-button home-button"
+              onClick={toTitle}
+              data-testid="to-title"
+            >
+              <span>🏠 返回封面首頁</span>
+            </button>
+          )}
+          {mode !== "adventure" && (
             <button
               className="nav-button replay-prologue"
               onClick={() => setPrologue(true)}
@@ -1892,7 +2040,50 @@ export default function Home() {
           <p>測試會覆蓋目前冒險。第 11 次祭壇擲骰仍會強制退出。</p>
         </aside>
       )}
-      {mode === "selection" ? (
+      {mode === "title" ? (
+        <main
+          className="title-screen"
+          data-testid="title-screen"
+          style={{ backgroundImage: `url(${ASSETS.titleCover})` }}
+        >
+          <div className="title-vignette" aria-hidden="true" />
+          <div className="title-content">
+            <p className="title-kicker">SWORD, SORCERY &amp; A LITTLE BAD LUCK</p>
+            <h1 onClick={tapTitle}>
+              機率之劍<span>與魔法</span>
+            </h1>
+            <h2>
+              拯救<span className="aside-title">（或搶回？）</span>美男子國王別西卜
+            </h2>
+            <div className="title-actions">
+              <button
+                type="button"
+                className="primary-button title-start"
+                data-testid="title-new-game"
+                onClick={() => {
+                  play();
+                  setMode("selection");
+                }}
+              >
+                ⚔️ 開始新冒險
+              </button>
+              <button
+                type="button"
+                className="secondary-button title-load"
+                data-testid="title-load"
+                onClick={() => {
+                  play();
+                  setSavedRun(readSave());
+                  setSlotTick(t => t + 1);
+                  setVaultOpen(true);
+                }}
+              >
+                📂 讀取存檔（已解鎖 {slotCounts.unlocked}/{MAX_SLOTS} 格）
+              </button>
+            </div>
+          </div>
+        </main>
+      ) : mode === "selection" ? (
         <main className="selection-page">
           <section
             className="hero"
@@ -2040,15 +2231,6 @@ export default function Home() {
                 ) : null}
               </div>
               <div className="embark-actions">
-                {savedRun && (
-                  <button
-                    className="secondary-button continue-run"
-                    onClick={resume}
-                    data-testid="continue-run"
-                  >
-                    📂 繼續上次冒險（{saveSummary(savedRun)}）
-                  </button>
-                )}
                 <button
                   className="primary-button embark"
                   onClick={() => (savedRun ? setNewRunConfirm(true) : begin())}
@@ -2149,10 +2331,13 @@ export default function Home() {
                         return (
                         <button
                           key={e.id}
-                          onClick={() => setTarget(e.id)}
+                          onClick={() => {
+                            setTarget(e.id);
+                            if (aiming) act(aiming, e.id);
+                          }}
                           disabled={e.hp <= 0 || busy}
                           data-enemy-id={e.id}
-                          className={`enemy-card ${e.heart ? "is-heart" : ""} ${(Number(e.romanceMultiplier) || 1) > 1 ? "is-rage" : ""} ${rank ? `is-${rank}` : ""} ${target === e.id ? "targeted" : ""} ${e.hp <= 0 ? "dead" : ""} ${hitIds.includes(e.id) ? "fx-hit" : ""} ${frosted.includes(e.id) ? "fx-frost" : ""} ${enemyStrike && e.hp > 0 ? "fx-pounce" : ""}`}
+                          className={`enemy-card ${e.heart ? "is-heart" : ""} ${(Number(e.romanceMultiplier) || 1) > 1 ? "is-rage" : ""} ${rank ? `is-${rank}` : ""} ${target === e.id ? "targeted" : ""} ${aiming && e.hp > 0 ? "is-aiming" : ""} ${e.hp <= 0 ? "dead" : ""} ${hitIds.includes(e.id) ? "fx-hit" : ""} ${frosted.includes(e.id) ? "fx-frost" : ""} ${enemyStrike && e.hp > 0 ? "fx-pounce" : ""}`}
                         >
                           <span className="enemy-type">
                             {e.type === "undead"
@@ -2733,6 +2918,19 @@ export default function Home() {
           heroName={hero}
         />
       )}
+      {vaultOpen && (
+        <SaveVault
+          key={slotTick}
+          canSave={!saveBlocked()}
+          saveBlockedReason={saveBlocked()}
+          gold={mode === "adventure" ? gold : null}
+          autoSave={mode === "adventure" ? null : savedRun}
+          onSave={saveToSlot}
+          onLoad={loadRun}
+          onUnlock={() => unlockSlot(false)}
+          onClose={() => setVaultOpen(false)}
+        />
+      )}
       {newRunConfirm && (
         <Modal title="開新局？" kicker="NEW ADVENTURE" onClose={() => setNewRunConfirm(false)}>
           <p className="modal-intro" data-testid="new-run-confirm">
@@ -2776,6 +2974,8 @@ export default function Home() {
               ["🏆 成就勳章", () => setMedals(true)],
               ["📖 冒險指南", () => setRules(true)],
               ["🎬 重看序章", () => setPrologue(true)],
+              ...(mode === "adventure" ? [["💾 存檔 / 讀檔", () => setVaultOpen(true)]] : []),
+              ...(mode !== "title" ? [["🏠 返回封面首頁", toTitle]] : []),
             ].map(([label, go]) => (
               <button
                 key={label as string}
@@ -2810,7 +3010,7 @@ export default function Home() {
           onClose={() => setPopups(list => list.slice(1))}
         />
       )}
-      {prologue && mode === "selection" && (
+      {prologue && mode !== "adventure" && (
         <PrologueComic
           onFinish={() => {
             setPrologue(false);

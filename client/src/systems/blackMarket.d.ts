@@ -15,14 +15,14 @@ export type Shop = {
 };
 export type Items = Record<string, number>;
 
-export function drawShelf(rng?: Rng, size?: number, items?: Items): MerchantItemId[];
+export function drawShelf(rng?: Rng, size?: number, items?: Items, slots?: number): MerchantItemId[];
 export function giftShelf(romance?: any, items?: Items): MerchantItemId[];
 export function openShop(rng?: Rng, items?: Items, opts?: { romance?: any; surcharge?: number }): Shop;
 export const CHAIN_ITEMS: readonly MerchantItemId[];
 export function restockGifts(shop: Shop, romance?: any, items?: Items): Shop;
 export function emergencyShop(romance?: any, items?: Items, surcharge?: number): Shop;
 export function isRelic(itemId: string): boolean;
-export function priceFor(itemId: string, items?: Items, surcharge?: number): number;
+export function priceFor(itemId: string, items?: Items, surcharge?: number, slots?: number): number;
 export function relicRoll<T extends Roll | null | undefined>(roll: T, items?: Items): T;
 export function blessedRoll<T extends Roll | null | undefined>(roll: T, player?: { holy?: boolean; items?: Items } | null, rng?: Rng): T;
 export function canRefresh(shop: Shop, gold: number): boolean;

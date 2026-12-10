@@ -16,7 +16,7 @@ export const ACHIEVEMENT_GROUPS = Object.freeze([
 ]);
 
 /**
- * v1.0 30 枚皇家成就大全. `hidden` medals show 「？？？」 and only their riddle
+ * v1.2 31 枚皇家成就大全 (v1.0 的 30 枚 + 【存檔大戶】). `hidden` medals show 「？？？」 and only their riddle
  * until unlocked; `legend` marks the two 終極傳說 medals.
  */
 export const ACHIEVEMENTS = Object.freeze(
@@ -47,6 +47,7 @@ export const ACHIEVEMENTS = Object.freeze(
     { id: "bobaBribe", group: "route", icon: "🧋", title: "珍奶賄賂神明", formula: "神明好感 + 珍珠", hint: "請罷工的機率女神喝珍奶", hidden: true, riddle: "女神躺在雲上，只想喝一杯甜甜的東西。" },
     { id: "oneHp", group: "route", icon: "🩹", title: "死裡逃生 1 滴血奇蹟", formula: "HP ≤ 3 仍勝利", hint: "剩 3 HP 以下打贏一場戰鬥", hidden: true, riddle: "最後一滴血，往往最值錢。" },
     { id: "unlucky", group: "route", icon: "🥲", title: "也太倒楣了吧 QAQ", formula: "非酋補償金 +50", hint: "連續兩局走出一模一樣的路線，或同層連踩同一個陷阱", hidden: true, riddle: "命運也會跳針，跳兩次就有補償。" },
+    { id: "saveTycoon", group: "route", icon: "💾", title: "存檔大戶", formula: "9 / 9 存檔格", hint: "把皇家時光存檔庫的 9 個存檔格全部解鎖（支線與隨機彩蛋／系統大師）。獲得「S/L 時間管理大師」稱號：存檔時免費回復 5 HP（每章 1 次）" },
     { id: "debtor", group: "route", icon: "🧾", title: "皇家黑名單", formula: "莉莉絲 ≤ -2", hint: "被皇家討債刺客找上門", hidden: true, riddle: "惹公主生氣的人，帳單會自己長腳。" },
     // ---- 劇情結局 ----
     { id: "chapterOne", group: "story", icon: "🌲", title: "走出迷霧森林", formula: "12 / 12 步", hint: "擊敗第一章關底 Boss 空手道公雞宗師" },
@@ -62,6 +63,7 @@ export const ACHIEVEMENTS = Object.freeze(
 
 /** Story / ending medals: they never break the 「全程零成就」 condition. */
 export const PROGRESS_ACHIEVEMENTS = Object.freeze([
+  "saveTycoon",
   "chapterOne",
   "chapterTwo",
   "trueEnding",

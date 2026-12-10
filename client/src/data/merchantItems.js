@@ -132,6 +132,20 @@ export const PREMIUM_ITEMS = Object.freeze([
 ]);
 
 /**
+ * v1.2 🔮 空間記憶水晶: +1 存檔格, on every stall until all 9 slots are open.
+ * Its price follows the next slot (saveSlots.js SLOT_PRICES); `price` here is
+ * only the fallback.
+ */
+export const MEMORY_CRYSTAL = Object.freeze({
+  id: "memoryCrystal",
+  name: "空間記憶水晶",
+  icon: "🔮",
+  price: 40,
+  kind: "crystal",
+  effect: "永久擴充 +1 存檔格（跨局保存）。皇家時光存檔庫多一格可以 S/L！",
+});
+
+/**
  * 永久被動改運遺物 (90 金): one per visit in the 4th slot, never twice.
  * Kept forever in `player.items[stashKey]`.
  */
@@ -245,7 +259,7 @@ export const SUNGLASSES = Object.freeze({
 
 export const MERCHANT_ITEMS_BY_ID = Object.freeze(
   Object.fromEntries(
-    [...MERCHANT_ITEMS, ...PREMIUM_ITEMS, ...RELICS, ...GIFTS, LOVE_BOOK, SUNGLASSES].map(item => [item.id, item])
+    [...MERCHANT_ITEMS, ...PREMIUM_ITEMS, MEMORY_CRYSTAL, ...RELICS, ...GIFTS, LOVE_BOOK, SUNGLASSES].map(item => [item.id, item])
   )
 );
 

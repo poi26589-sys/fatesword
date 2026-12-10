@@ -128,7 +128,7 @@ describe("P1 #2 平衡與金幣去化", () => {
   });
   it("every stall carries one high-priced 高級補給", () => {
     for (let k = 0; k < 10; k++) {
-      const shelf = drawShelf(Math.random);
+      const shelf = drawShelf(Math.random, 3, {}, 9);
       expect(PREMIUM_ITEMS.map(i => i.id)).toContain(shelf[shelf.length - 1]);
     }
     expect(Math.min(...PREMIUM_ITEMS.map(i => i.price))).toBeGreaterThanOrEqual(75);

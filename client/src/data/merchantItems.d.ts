@@ -1,6 +1,7 @@
 export type MerchantItemId =
   | "sleepPill"
   | "whetstone"
+  | "memoryCrystal"
   | "vitalityPotion"
   | "goldenDie"
   | "copyScroll"
@@ -21,7 +22,7 @@ export interface MerchantItem {
   readonly name: string;
   readonly icon: string;
   readonly price: number;
-  readonly kind: "stash" | "instant" | "relic" | "gift" | "premium";
+  readonly kind: "stash" | "instant" | "relic" | "gift" | "premium" | "crystal";
   /** v1.1 高級補給: permanent attack %, max HP, or several stash items. */
   readonly attackBonus?: number;
   readonly maxHp?: number;
@@ -49,6 +50,7 @@ export const MERCHANT_RULES: Readonly<{
 export const MERCHANT_ITEMS: readonly MerchantItem[];
 export const RELICS: readonly MerchantItem[];
 export const PREMIUM_ITEMS: readonly MerchantItem[];
+export const MEMORY_CRYSTAL: MerchantItem;
 export const GIFTS: readonly MerchantItem[];
 export const LOVE_BOOK: MerchantItem;
 export const SUNGLASSES: MerchantItem;

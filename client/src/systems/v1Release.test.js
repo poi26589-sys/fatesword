@@ -323,9 +323,9 @@ describe("模組三：20 則奇遇支線抽卡池", () => {
 });
 
 describe("模組四：30 枚皇家成就", () => {
-  it("has 30 unique medals in six groups, including hidden riddles and two legends", () => {
-    expect(ACHIEVEMENTS).toHaveLength(30);
-    expect(new Set(ACHIEVEMENTS.map(a => a.id)).size).toBe(30);
+  it("has 31 unique medals in six groups, including hidden riddles and two legends", () => {
+    expect(ACHIEVEMENTS).toHaveLength(31);
+    expect(new Set(ACHIEVEMENTS.map(a => a.id)).size).toBe(31);
     const groups = new Set(ACHIEVEMENT_GROUPS.map(g => g.id));
     for (const a of ACHIEVEMENTS) expect(groups.has(a.group)).toBe(true);
     expect(ACHIEVEMENTS.filter(a => a.legend).map(a => a.id).sort()).toEqual(["allEndings", "endingD"]);

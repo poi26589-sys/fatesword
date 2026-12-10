@@ -7,6 +7,8 @@ const image = (file: string) => `${BASE}images/${file}`;
 
 export const ASSETS = {
   castle: image("castle.webp"),
+  /** v1.2 封面首頁主視覺 (art-source/title-cover.png → WebP). */
+  titleCover: image("title-cover.webp"),
   // New unified clean-anime portraits (pnpm run art → images/portraits/).
   swordsman: image("portraits/swordsman.webp"),
   mage: image("portraits/mage.webp"),

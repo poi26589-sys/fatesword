@@ -332,3 +332,235 @@
     right: auto;
   }
 }
+
+/* ================= v1.2 ================= */
+/* ---- 封面首頁 ---- */
+.title-screen {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  overflow: hidden;
+  background-size: cover;
+  background-position: center 30%;
+  background-color: #1a1024;
+}
+.title-vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 50% 35%, transparent 35%, rgba(12, 6, 20, 0.55) 75%, rgba(8, 4, 14, 0.9) 100%),
+    linear-gradient(to bottom, rgba(10, 5, 18, 0.15) 0%, transparent 35%, rgba(10, 5, 18, 0.82) 78%, rgba(10, 5, 18, 0.95) 100%);
+  pointer-events: none;
+}
+.title-content {
+  position: relative;
+  z-index: 1;
+  width: min(760px, 100%);
+  padding: 24px 20px clamp(28px, 7vh, 72px);
+  text-align: center;
+  color: #fff3de;
+}
+.title-kicker {
+  margin: 0 0 6px;
+  font-size: max(12px, var(--fs-min, 12px));
+  letter-spacing: 0.24em;
+  color: #ffd98a;
+  text-shadow: 0 2px 8px #000;
+}
+.title-content h1 {
+  margin: 0;
+  font-size: clamp(38px, 7vw, 76px);
+  line-height: 1.05;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 4px 0 #3a1650, 0 0 28px rgba(255, 140, 220, 0.55), 0 6px 18px #000;
+}
+.title-content h1 span {
+  color: #ffd257;
+}
+.title-content h2 {
+  margin: 10px 0 0;
+  font-size: clamp(16px, 2.4vw, 24px);
+  font-weight: 800;
+  text-shadow: 0 2px 10px #000;
+}
+.title-actions {
+  margin-top: clamp(18px, 4vh, 34px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+.title-actions button {
+  min-width: 220px;
+  min-height: 52px;
+  font-size: 18px;
+  justify-content: center;
+}
+@media (max-width: 620px) {
+  .title-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .title-actions button {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+/* ---- 頂欄 💾 存檔 ---- */
+.save-quick {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 2px solid #1a1a1a;
+  border-radius: 999px;
+  background: #e8f4ff;
+  box-shadow: 2px 2px 0 #1a1a1a;
+  color: #1a1a1a;
+  font-weight: 900;
+  font-size: max(12px, var(--fs-min, 12px));
+  white-space: nowrap;
+  cursor: pointer;
+}
+.save-quick small {
+  font-size: max(12px, var(--fs-min, 12px));
+  opacity: 0.75;
+}
+@media (max-width: 1100px) {
+  .save-quick > span {
+    display: none;
+  }
+  .save-quick {
+    padding: 4px 7px;
+  }
+}
+
+/* ---- 皇家時光存檔庫 ---- */
+.save-vault {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.save-vault-note {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fff4d6;
+  color: #6a3d00;
+  font-weight: 800;
+}
+.save-slot-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 820px) {
+  .save-slot-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 460px) {
+  .save-slot-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.save-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 132px;
+  padding: 10px;
+  border: 2px solid #1a1a1a;
+  border-radius: 12px;
+  background: #fffaf0;
+  box-shadow: 3px 3px 0 #1a1a1a;
+  color: #1a1a1a;
+}
+.save-slot header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+}
+.save-slot.is-auto {
+  background: #eef7ff;
+}
+.save-slot.is-locked {
+  align-items: center;
+  justify-content: center;
+  background: repeating-linear-gradient(135deg, #ece4f4 0 10px, #e2d8ee 10px 20px);
+  color: #5a4a70;
+}
+.save-slot-free {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #d6f5dc;
+  color: #1f6a32;
+  font-weight: 900;
+}
+.save-slot-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.save-slot-class {
+  align-self: flex-start;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #3a1650;
+  color: #fff3de;
+  font-weight: 800;
+  font-size: max(12px, var(--fs-min, 12px));
+}
+.save-slot-empty {
+  margin: 0;
+  color: #8a7a9a;
+}
+.save-slot-actions {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.save-slot-actions .is-confirm {
+  background: #ffd6d6;
+}
+
+/* ---- 單體技能選目標 ---- */
+.enemy-card.is-aiming {
+  outline: 3px dashed #ffd257;
+  outline-offset: 3px;
+  animation: aimPulse 0.9s ease-in-out infinite alternate;
+}
+@keyframes aimPulse {
+  to {
+    outline-color: #ff6fae;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .enemy-card.is-aiming {
+    animation: none;
+  }
+}
+
+/* v1.2: during a run the text nav buttons (指南／勳章／設定集／🏠) live in
+   the ☰ 皇家選單 drawer at every width, leaving 💾 存檔 + ☰ beside the
+   status row so nothing overlaps the affinity chips. */
+.single-screen.adventure .topbar nav .nav-button {
+  display: none;
+}
+.single-screen.adventure .menu-toggle {
+  display: inline-flex;
+}
+/* 821～1100px: the chapter strip right below shows progress already. */
+@media (min-width: 821px) and (max-width: 1100px) {
+  .single-screen.adventure .progress-stat {
+    display: none;
+  }
+}

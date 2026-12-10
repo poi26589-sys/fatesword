@@ -177,8 +177,8 @@ describe("encounters", () => {
 });
 
 describe("achievements", () => {
-  it("defines 30 unique medals (v1.0 皇家成就大全)", () => {
-    expect(ACHIEVEMENTS.length).toBe(30);
+  it("defines 31 unique medals (v1.2 皇家成就大全)", () => {
+    expect(ACHIEVEMENTS.length).toBe(31);
     expect(new Set(ACHIEVEMENTS.map(a => a.id)).size).toBe(ACHIEVEMENTS.length);
   });
 

@@ -13,7 +13,9 @@ import {
   MERCHANT_RULES,
   RELICS,
   PREMIUM_ITEMS,
+  MEMORY_CRYSTAL,
 } from "../data/merchantItems.js";
+import { MAX_SLOTS, nextSlotPrice, unlockedSlots } from "./saveSlots.js";
 import { diceResult } from "./diceEngine.js";
 import { HOLY_RULES } from "./combatEngine.js";
 import { fusionHintsForCandidate } from "./fusionHints.js";
@@ -24,7 +26,7 @@ const pick = (list, rng) => list[Math.floor(rng() * list.length) % list.length];
  * `size` distinct random goods (default 3), plus — in the 4th slot — one
  * random relic the player does not own yet (none once all are owned).
  */
-export function drawShelf(rng = Math.random, size = MERCHANT_RULES.shelfSize, items = {}) {
+export function drawShelf(rng = Math.random, size = MERCHANT_RULES.shelfSize, items = {}, slots = unlockedSlots()) {
   const pool = MERCHANT_ITEMS.map(item => item.id);
   const shelf = [];
   while (shelf.length < size && pool.length) {
@@ -35,6 +37,8 @@ export function drawShelf(rng = Math.random, size = MERCHANT_RULES.shelfSize, it
   if (relics.length) shelf.push(pick(relics, rng).id);
   // v1.1 金幣去化: one 高級補給 per stall.
   shelf.push(pick(PREMIUM_ITEMS, rng).id);
+  // v1.2 🔮 空間記憶水晶: on sale until all 9 save slots are open.
+  if (slots < MAX_SLOTS) shelf.push(MEMORY_CRYSTAL.id);
   return shelf;
 }
 
@@ -101,10 +105,15 @@ export function isRelic(itemId) {
 }
 
 /** Price after the 皇家 VIP 折扣卡 (relics are never discounted). */
-export function priceFor(itemId, items = {}, surcharge = 0) {
+export function priceFor(itemId, items = {}, surcharge = 0, slots = unlockedSlots()) {
   const item = MERCHANT_ITEMS_BY_ID[itemId];
   if (!item) return Infinity;
   const extra = Math.max(0, Number(surcharge) || 0);
+  // The crystal costs exactly what the next save slot costs (no VIP discount).
+  if (item.kind === "crystal") {
+    const price = nextSlotPrice(slots);
+    return price == null ? Infinity : price + extra;
+  }
   if (item.kind === "relic" || !itemCount(items, "vipCard")) return item.price + extra;
   return Math.round(item.price * (1 - MERCHANT_RULES.vipDiscount)) + extra;
 }
