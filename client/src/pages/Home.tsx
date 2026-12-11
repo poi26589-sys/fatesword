@@ -2337,13 +2337,9 @@ export default function Home(props: object = {}) {
                           data-enemy-id={e.id}
                           className={`enemy-card ${e.heart ? "is-heart" : ""} ${(Number(e.romanceMultiplier) || 1) > 1 ? "is-rage" : ""} ${rank ? `is-${rank}` : ""} ${target === e.id ? "targeted" : ""} ${aiming && e.hp > 0 ? "is-aiming" : ""} ${e.hp <= 0 ? "dead" : ""} ${hitIds.includes(e.id) ? "fx-hit" : ""} ${frosted.includes(e.id) ? "fx-frost" : ""} ${enemyStrike && e.hp > 0 ? "fx-pounce" : ""}`}
                         >
-                          <span className="enemy-type">
-                            {e.type === "undead"
-                              ? "不死系"
-                              : e.type === "demon"
-                                ? "惡魔系"
-                                : "魔物"}
-                          </span>
+                          {/* v1.3: rank badge + type/intent pills sit in a head row
+                              above the card frame, never over the face. */}
+                          <span className="enemy-head">
                           {rank === "boss" && (
                             <span className="enemy-rank-badge boss">
                               {e.id === "satanboss"
@@ -2366,8 +2362,23 @@ export default function Home(props: object = {}) {
                                     : "🛡 ELITE"}
                             </span>
                           )}
+                          <span className="enemy-head-pills">
+                          <span className="enemy-type">
+                            {e.type === "undead"
+                              ? "不死系"
+                              : e.type === "demon"
+                                ? "惡魔系"
+                                : "魔物"}
+                          </span>
+                            <span className="enemy-intent">
+                              <Sword size={12} /> 下次攻擊{" "}
+                              {Math.round(e.attack * (1 + (Number(e.attackBonus) || 0)) + (Number(e.flatAttackBonus) || 0))}
+                              {e.rageTurns > 0 && " 🔥"}
+                            </span>
+                          </span>
+                          </span>
                           {e.hp > 0 && (
-                            <span className={`enemy-taunt side-${tauntSide}`} role="note" data-testid="enemy-taunt">
+                            <span key={enemyTaunt(e)} className={`enemy-taunt side-${tauntSide}`} role="note" data-testid="enemy-taunt">
                               {enemyTaunt(e)}
                             </span>
                           )}
@@ -2432,11 +2443,6 @@ export default function Home(props: object = {}) {
                                 </span>
                               ))}
                           </div>
-                          <span className="enemy-intent">
-                            <Sword size={12} /> 下次攻擊{" "}
-                            {Math.round(e.attack * (1 + (Number(e.attackBonus) || 0)) + (Number(e.flatAttackBonus) || 0))}
-                            {e.rageTurns > 0 && " 🔥"}
-                          </span>
                         </button>
                         );
                       })}

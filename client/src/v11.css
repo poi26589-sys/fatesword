@@ -564,3 +564,100 @@
     display: none;
   }
 }
+
+/* v1.3: faces stay clear. The rank badge and the 屬性／下次攻擊 pills form a
+   head row above the card frame; the taunt bubble sits outside the card's
+   top-right on a frosted backing and fades out after a few seconds. */
+.single-screen .battle-field .enemy-card {
+  --enemy-head: 30px;
+  margin-top: var(--enemy-head);
+}
+.single-screen .battle-field .enemy-card:is(.is-boss, .is-elite) {
+  --enemy-head: 58px;
+}
+.single-screen .battle-field .enemy-card .enemy-head {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + 4px);
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  pointer-events: none;
+}
+.single-screen .battle-field .enemy-card .enemy-head .enemy-rank-badge {
+  position: static;
+  translate: none;
+}
+.single-screen .battle-field .enemy-card .enemy-head-pills {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  white-space: nowrap;
+}
+.single-screen .battle-field .enemy-card .enemy-head :is(.enemy-type, .enemy-intent) {
+  position: static;
+  margin: 0;
+}
+.single-screen .battle-field .enemy-card .enemy-taunt {
+  top: 0;
+  background: #fffafcc7;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation:
+    tauntPop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both,
+    tauntFade 0.8s ease 6s forwards;
+}
+.single-screen .battle-field .enemy-card.is-boss .enemy-taunt {
+  background: #fff4f6c7;
+}
+.single-screen .battle-field .enemy-line.is-multi .enemy-card .enemy-taunt {
+  top: auto;
+  bottom: calc(100% + var(--enemy-head) + 6px);
+}
+@media (max-width: 760px) {
+  .single-screen .battle-field .enemy-line:not(.is-multi) .enemy-card .enemy-taunt {
+    top: auto;
+    bottom: calc(100% + var(--enemy-head) + 6px);
+    left: 45% !important;
+    translate: none;
+  }
+}
+@keyframes tauntFade {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .single-screen .battle-field .enemy-card .enemy-taunt {
+    animation: tauntFade 0.01s linear 6s forwards;
+  }
+}
+/* Desktop stage has a fixed height with bottom-aligned cards: give the head
+   row its room by trimming the enemy sprite by the same amount. */
+@media (min-width: 761px) {
+  .single-screen .battle-field .enemy-line .enemy-card {
+    width: calc(var(--sprite) - var(--enemy-head) + 16px);
+  }
+  .single-screen .battle-field .enemy-line.is-multi .enemy-card {
+    width: min(48%, calc(var(--sprite) * 0.86 - var(--enemy-head) + 16px));
+  }
+}
+/* Narrow multi-enemy cards: stack 屬性 over 下次攻擊 so neither spills. */
+@media (max-width: 760px) {
+  .single-screen .battle-field .enemy-line.is-multi .enemy-card {
+    --enemy-head: 48px;
+  }
+  .single-screen .battle-field .enemy-line.is-multi .enemy-card:is(.is-boss, .is-elite) {
+    --enemy-head: 76px;
+  }
+  .single-screen .battle-field .enemy-line.is-multi .enemy-head-pills {
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+  }
+}
