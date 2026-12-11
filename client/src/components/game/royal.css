@@ -170,20 +170,51 @@
   animation: romanceIn 0.35s ease-out both, redAlert 0.9s steps(2) 3;
 }
 .romance-popup.is-heart {
+  /* Halo and card stack in one column so the ring floats above the card. */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
   background: radial-gradient(circle, #ff8ac0cc, #3a0a2aee);
 }
 .romance-popup.is-lilith {
   background: radial-gradient(circle, #ffd36bcc, #3a1a00ee);
 }
+/* vfx-heart-attack.webp is a 2-frame sheet: the halo ring on top, a heart
+   beam below. Crop to the ring (top 42% of the sheet), feather the edges so
+   the sheet's dark backdrop never shows as a box, and size it by width and
+   height so it always fits, floating right above the card. */
 .romance-fireworks {
-  position: absolute;
-  inset: 0;
-  background-size: min(90vw, 760px) auto;
-  background-position: center 8%;
+  position: relative;
+  flex: none;
+  width: min(84vw, 520px, 48dvh);
+  aspect-ratio: 1024 / 430;
+  margin-bottom: 4px;
+  background-size: 100% auto;
+  background-position: 50% 0%;
+  -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%);
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 62%, transparent 100%);
   background-repeat: no-repeat;
-  opacity: 0.85;
+  mix-blend-mode: screen;
+  opacity: 0.95;
   pointer-events: none;
   animation: fireworksPulse 1.6s ease-in-out infinite alternate;
+}
+.romance-popup.is-heart .romance-card {
+  flex: none;
+}
+@media (max-height: 700px) {
+  .romance-popup.is-heart {
+    padding-block: 8px;
+  }
+  .romance-popup.is-heart .romance-card {
+    gap: 6px;
+    padding: 14px 16px 12px;
+  }
+  .romance-popup.is-heart .romance-icon {
+    font-size: 40px;
+  }
 }
 @keyframes fireworksPulse {
   from {
