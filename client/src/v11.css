@@ -661,3 +661,62 @@
     gap: 3px;
   }
 }
+
+/* v1.3: 開新局？ dialog — 繼續舊進度 (primary) · 確定開新局 (warning) · 取消. */
+.new-run-summary {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border: 2px dashed #ffd36b88;
+  border-radius: 10px;
+  color: #fff4d6;
+  font-weight: 800;
+  text-align: center;
+}
+.new-run-actions {
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.secondary-button.danger-action {
+  border-color: #1a1a1a;
+  background: #ff5d73;
+  color: #fff;
+  box-shadow: 3px 3px 0 #1a1a1a;
+}
+.secondary-button.danger-action:hover {
+  background: #ff3d58;
+}
+.new-run-vault {
+  display: block;
+  margin: 12px auto 0;
+  border: 0;
+  background: none;
+  color: #ffd36b;
+  font: 800 max(13px, var(--fs-min, 13px))/1.3 "Noto Sans TC", sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+/* Lobby: 📂 讀取存檔 beside 擲骰，啟程. */
+.embark-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.embark-actions .embark-load {
+  white-space: nowrap;
+}
+/* Class-select quip (表面聖潔 etc.): keep clear of the card's suit corner on
+   desktop and below the 名稱／HP row on phones, so no text overlaps. */
+.single-screen .class-card .class-quip {
+  left: 42px;
+  right: 8px;
+}
+@media (max-width: 760px) {
+  .single-screen .class-card .class-quip {
+    top: 38px;
+    left: 6px;
+    right: 6px;
+  }
+}

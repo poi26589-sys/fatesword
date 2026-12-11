@@ -462,6 +462,8 @@ export default function Home(props: object = {}) {
     () => ({ used: usedSlots(), unlocked: unlockedSlots() }),
     [slotTick, mode, vaultOpen]
   );
+  // Any autosave or filled slot: show the lobby / nav 📂 讀取存檔 shortcuts.
+  const hasSaves = Boolean(savedRun) || slotCounts.used > 0;
   const [endingId, setEndingId] = useState<EndingId>("A");
   const runRecorded = useRef(false);
   // Real trial runs also change the counts; re-read whenever the panel opens.
@@ -1523,6 +1525,13 @@ export default function Home(props: object = {}) {
     }
   }
   /** 🏠 返回封面首頁: the run stays in the auto-save. */
+  /** Open the 皇家時光存檔庫 for loading (cover, lobby, nav, new-run dialog). */
+  function openVaultForLoad() {
+    play();
+    setSavedRun(readSave());
+    setSlotTick(t => t + 1);
+    setVaultOpen(true);
+  }
   function toTitle() {
     setMode("title");
     setMenuOpen(false);
@@ -1760,6 +1769,15 @@ export default function Home(props: object = {}) {
           >
             <span>📜 皇家設定集</span>
           </button>
+          {mode === "selection" && hasSaves && (
+            <button
+              className="nav-button load-button"
+              onClick={openVaultForLoad}
+              data-testid="nav-load"
+            >
+              <span>📂 讀取存檔</span>
+            </button>
+          )}
           {mode !== "title" && (
             <button
               className="nav-button home-button"
@@ -2069,12 +2087,7 @@ export default function Home(props: object = {}) {
                 type="button"
                 className="secondary-button title-load"
                 data-testid="title-load"
-                onClick={() => {
-                  play();
-                  setSavedRun(readSave());
-                  setSlotTick(t => t + 1);
-                  setVaultOpen(true);
-                }}
+                onClick={openVaultForLoad}
               >
                 📂 讀取存檔（已解鎖 {slotCounts.unlocked}/{MAX_SLOTS} 格）
               </button>
@@ -2237,6 +2250,16 @@ export default function Home(props: object = {}) {
                 >
                   擲骰，啟程 <ArrowRight size={18} />
                 </button>
+                {hasSaves && (
+                  <button
+                    type="button"
+                    className="secondary-button embark-load"
+                    data-testid="lobby-load"
+                    onClick={openVaultForLoad}
+                  >
+                    📂 讀取存檔（{slotCounts.unlocked}/{MAX_SLOTS} 格）
+                  </button>
+                )}
               </div>
             </div>
           </section>
@@ -2938,24 +2961,57 @@ export default function Home(props: object = {}) {
       {newRunConfirm && (
         <Modal title="開新局？" kicker="NEW ADVENTURE" onClose={() => setNewRunConfirm(false)}>
           <p className="modal-intro" data-testid="new-run-confirm">
-            你還有一場未完成的冒險進度，確定要放棄舊進度並開啟新的一局嗎？
+            你還有一場未完成的冒險進度，要繼續舊進度，還是放棄它開啟新的一局？
           </p>
-          <div className="modal-actions">
+          {savedRun && (
+            <p className="new-run-summary" data-testid="new-run-summary">
+              ⏱ 自動存檔：{savedRun.player?.heroName || "無名冒險者"} · 第 {savedRun.route?.chapter ?? 1} 章 · ❤️ {savedRun.player?.hp}/{savedRun.player?.maxHp} · 🪙 {savedRun.gold}
+            </p>
+          )}
+          <div className="modal-actions new-run-actions">
             <button
               type="button"
               className="primary-button"
+              data-testid="continue-old-run"
+              onClick={() => {
+                setNewRunConfirm(false);
+                if (savedRun) loadRun(savedRun);
+                else openVaultForLoad();
+              }}
+            >
+              📂 繼續舊進度
+            </button>
+            <button
+              type="button"
+              className="secondary-button danger-action"
               data-testid="confirm-new-run"
               onClick={() => {
                 setNewRunConfirm(false);
                 begin();
               }}
             >
-              確定開新局
+              ⚔️ 確定開新局
             </button>
-            <button type="button" className="secondary-button" onClick={() => setNewRunConfirm(false)}>
+            <button
+              type="button"
+              className="secondary-button"
+              data-testid="cancel-new-run"
+              onClick={() => setNewRunConfirm(false)}
+            >
               取消
             </button>
           </div>
+          <button
+            type="button"
+            className="text-link new-run-vault"
+            data-testid="new-run-open-vault"
+            onClick={() => {
+              setNewRunConfirm(false);
+              openVaultForLoad();
+            }}
+          >
+            或打開 9 格皇家存檔庫，選別的槽位讀檔 →
+          </button>
         </Modal>
       )}
       {menuOpen && (
@@ -2979,6 +3035,7 @@ export default function Home(props: object = {}) {
               ["📖 冒險指南", () => setRules(true)],
               ["🎬 重看序章", () => setPrologue(true)],
               ...(mode === "adventure" ? [["💾 存檔 / 讀檔", () => setVaultOpen(true)]] : []),
+              ...(mode === "selection" && hasSaves ? [["📂 讀取存檔", openVaultForLoad]] : []),
               ...(mode !== "title" ? [["🏠 返回封面首頁", toTitle]] : []),
             ].map(([label, go]) => (
               <button
