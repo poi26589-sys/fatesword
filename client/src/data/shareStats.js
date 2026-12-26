@@ -12,10 +12,11 @@ export function runSummary(player) {
   };
 }
 
-export function shareText({ className, evil, player, url }) {
+export function shareText({ className, evil, player, url, endingTitle = "" }) {
   const s = runSummary(player);
   return [
-    "⚔️《機率之劍與魔法》真結局通關！",
+    "⚔️《機率之劍與魔法》通關！",
+    endingTitle ? `📜 結局：【${endingTitle}】` : "",
     `🛡 通關職業：${className}${evil ? "（暗黑覺醒）" : ""}`,
     `⏱ 總回合數：${s.turns} 回合`,
     `⭐ 最終等級：Lv.${s.level}`,

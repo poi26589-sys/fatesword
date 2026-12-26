@@ -15,14 +15,14 @@ describe("Amerime 卡牌接線", () => {
     );
     expect(portraitFor({ classId: "priest" })).toBe(ASSETS.priest);
     expect(portraitFor({ classId: "mage", evil: true })).toBe(ASSETS.mage);
-    expect(Object.keys(ASSETS)).toHaveLength(10); // + diceAltar 命運雙骰魔法陣 + v1.2 titleCover
+    expect(Object.keys(ASSETS)).toHaveLength(9); // + diceAltar 命運雙骰魔法陣 + v1.2 titleCover
   });
-  it("雙零卡片改名、寫清固定1傷害與原融合材料", () => {
+  it("雙零卡片改名、寫清打空與原融合材料", () => {
     const card = html(
       createElement(SkillCard, { skill: makeSkill("slash", diceResult(0, 0)) })
     );
     expect(card).toContain("丟生雞蛋");
-    expect(card).toContain("固定傷害 1");
+    expect(card).toContain("打空");
     expect(card).toContain("原技能：重劈斬");
     expect(card).toContain("anomaly-egg");
     expect(card).toContain("♠");

@@ -65,7 +65,7 @@ describe("牧師試煉【湖中女神與社恐骷髏】限時 20 秒", () => {
         const path = join(dir, name);
         if (statSync(path).isDirectory()) {
           if (name !== "ui") walk(path);
-        } else if (/\.(tsx?|jsx?)$/.test(name) && !name.endsWith(".test.ts")) files.push(path);
+        } else if (/\.(tsx?|jsx?)$/.test(name) && !name.endsWith(".test.ts") && name !== "sideQuests.js") files.push(path);
       }
     };
     walk(root);

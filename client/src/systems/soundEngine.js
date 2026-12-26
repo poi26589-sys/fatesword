@@ -320,6 +320,32 @@ const SFX = {
     burst(ac, { dur: 0.03, gain: 0.08, freq: 5200, q: 1.2 });
     tone(ac, { freq: 1320, type: "square", at: 0.16, dur: 0.03, gain: 0.05 });
   },
+  /** Grade S (11–12): a full fanfare — brass stab, rising major arpeggio, sparkle tail. */
+  gradeS(ac) {
+    tone(ac, { freq: 130.8, slideTo: 65.4, type: "sine", dur: 0.4, gain: 0.2 });
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((freq, i) =>
+      tone(ac, { freq, type: "sawtooth", at: 0.04 + i * 0.06, dur: 0.5, gain: 0.03, attack: 0.01 })
+    );
+    [1046.5, 1318.5, 1568].forEach(freq =>
+      tone(ac, { freq, type: "triangle", at: 0.36, dur: 0.9, gain: 0.05, vibrato: 4 })
+    );
+    [3136, 3520, 4186, 4699].forEach((freq, i) =>
+      tone(ac, { freq, type: "sine", at: 0.42 + i * 0.06, dur: 0.22, gain: 0.02 })
+    );
+  },
+  /** Grade A (9–10): a bright two-step "ding-ding!" with a little bounce. */
+  gradeA(ac) {
+    [659.25, 987.77].forEach((freq, i) =>
+      tone(ac, { freq, type: "triangle", at: i * 0.09, dur: 0.32, gain: 0.07 })
+    );
+    tone(ac, { freq: 1318.5, type: "sine", at: 0.2, dur: 0.35, gain: 0.035 });
+  },
+  /** Grade F (0–2): a descending "bwomp" with a detuned wobble and a dull thud. */
+  gradeF(ac) {
+    tone(ac, { freq: 220, slideTo: 82, type: "sawtooth", dur: 0.55, gain: 0.05, attack: 0.02, vibrato: 9 });
+    tone(ac, { freq: 226, slideTo: 84, type: "square", dur: 0.55, gain: 0.025, attack: 0.02 });
+    burst(ac, { at: 0.05, dur: 0.18, gain: 0.12, freq: 380, filter: "lowpass" });
+  },
   /** Victory / success sting. */
   win(ac) {
     [392, 523.25, 659.25, 783.99].forEach((freq, i) =>
@@ -335,6 +361,13 @@ export function playSfx(kind) {
   try {
     SFX[kind](ac);
   } catch {}
+}
+
+/** Play the RollEngine grade sting: S fanfare, A ding, F bwomp; B/C stay quiet. */
+export function playGradeSting(grade) {
+  if (grade === "S") playSfx("gradeS");
+  else if (grade === "A") playSfx("gradeA");
+  else if (grade === "F") playSfx("gradeF");
 }
 
 /** Play the result sting for a finished roll (gold chord / sad trombone). */

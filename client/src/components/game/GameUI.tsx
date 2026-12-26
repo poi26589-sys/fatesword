@@ -25,9 +25,11 @@ import { ANOMALIES } from "../../data/anomalies.js";
 import { anomalyFor } from "../../systems/diceEngine.js";
 import { effectiveCooldown } from "../../systems/skillStacking.js";
 import { emitComicImpact } from "./ComicImpact";
-import { playRollResult, playSfx } from "../../systems/soundEngine.js";
+import { playGradeSting, playRollResult, playSfx } from "../../systems/soundEngine.js";
+import { GRADES, GRADE_BANDS, GRADE_INFO, MAX_FUMBLE_LAYERS, battleRolls, gradeOdds, type Grade } from "../../systems/rollEngine.js";
 import { ASSETS } from "./assets";
 import "./diceAltar.css";
+import "./rollFx.css";
 import { skillPreview } from "./skillPreview";
 import { SkillArt, accentFor } from "./SkillArt";
 import {
@@ -37,9 +39,9 @@ import {
 export { ASSETS, portraitFor } from "./assets";
 
 export const QUALITY: Record<string, { name: string; label: string }> = {
-  weak: { name: "弱", label: "命運欠佳 · ×0.7" },
-  normal: { name: "一般", label: "穩定發揮 · ×1.0" },
-  strong: { name: "強", label: "命運眷顧 · ×1.5" },
+  weak: { name: "弱", label: "0～5 點 · ×0.7（0 點打空）" },
+  normal: { name: "一般", label: "6～8 點 · 穩定發揮 ×1" },
+  strong: { name: "強", label: "9～12 點 · 命運眷顧 ×1.5～×2.5" },
 };
 const SUITS: Record<string, string> = {
   swordsman: "♠",
@@ -159,15 +161,59 @@ export function AnomalyBadge({
 export const DICE_ROLL_MS = 450;
 const STARDUST = Array.from({ length: 12 }, (_, i) => i);
 
+/**
+ * 即時機率分色條: F/C/B/A/S odds for the fumble layers in effect. Before a roll
+ * it reads the live battle engine; once a roll lands it shows the odds that
+ * roll was drawn with and lights up the grade it hit.
+ */
+export function RollOddsBar({ layers, hit }: { layers: number; hit?: Grade | null }) {
+  const odds = gradeOdds(layers);
+  return (
+    <div className="roll-odds" data-testid="roll-odds" data-layers={layers}>
+      <div className="roll-odds-bar" role="img" aria-label={GRADES.map(g => `${g} ${Math.round(odds[g] * 100)}%`).join("、")}>
+        {GRADES.map(g =>
+          odds[g] > 0 ? (
+            <span
+              key={g}
+              className={`roll-odds-seg grade-${g} ${hit === g ? "is-hit" : ""}`}
+              style={{ flexGrow: odds[g] }}
+              title={`${GRADE_INFO[g].name}（${GRADE_BANDS[g][0]}～${GRADE_BANDS[g][1]} 點）`}
+            >
+              <b>{g}</b>
+              <small>{(odds[g] * 100).toFixed(odds[g] < 0.1 ? 1 : 0)}%</small>
+            </span>
+          ) : null
+        )}
+      </div>
+      <div className="roll-odds-pity" aria-label={`失手保底 ${layers} / ${MAX_FUMBLE_LAYERS} 層`}>
+        <span>失手保底</span>
+        {Array.from({ length: MAX_FUMBLE_LAYERS }, (_, i) => (
+          <i key={i} className={i < layers ? "on" : ""} />
+        ))}
+        <em>
+          {layers >= MAX_FUMBLE_LAYERS
+            ? "滿層：本次不會擲出 F！"
+            : layers > 0
+              ? `高點權重 +${layers * 25}%`
+              : "擲出 F 累積保底"}
+        </em>
+      </div>
+    </div>
+  );
+}
+
 export function DiceResult({
   roll,
   rolling = false,
   altar = false,
   tumbleKey = 0,
   check,
+  odds = false,
 }: {
   roll: any;
   rolling?: boolean;
+  /** Show the 即時機率分色條 (RollEngine battle rolls). */
+  odds?: boolean;
   /** A plain ability check (e.g. 洞察擲骰 ≥ 6): no skill anomalies, just pass / fail. */
   check?: { target: number };
   /** Shrine stage: crystal dice on the 命運雙骰魔法陣 with quality auras. */
@@ -196,9 +242,11 @@ export function DiceResult({
       }
       // Gold chord for 11–12; on 0+0 the 手滑大失敗!! impact plays the trombone.
       if (anomaly === "egg") emitComicImpact("手滑大失敗!!");
+      else if (roll.grade) playGradeSting(roll.grade);
       else playRollResult(roll);
     }
   }, [busy, roll, anomaly, altar]);
+  const grade: Grade | null = !busy && roll?.grade && !check ? roll.grade : null;
   const settled = !busy && roll;
   const dice = (
     <div className="dice-pair" key={altar ? landKey : undefined}>
@@ -209,8 +257,15 @@ export function DiceResult({
   );
   return (
     <div
-      className={`dice-result ${roll?.quality || ""} ${anomaly ? `anomaly-${anomaly}` : ""} ${altar ? "dice-altar-mode" : ""}`}
+      className={`dice-result ${roll?.quality || ""} ${anomaly ? `anomaly-${anomaly}` : ""} ${altar ? "dice-altar-mode" : ""} ${grade ? `grade-${grade}` : ""}`}
+      data-grade={grade ?? undefined}
     >
+      {odds && (
+        <RollOddsBar
+          layers={roll?.fumbleLayers != null ? roll.fumbleLayers : battleRolls.fumbleCount}
+          hit={grade}
+        />
+      )}
       {altar ? (
         <div
           className={`dice-altar ${busy ? "is-rolling" : ""} ${settled ? `aura-${roll.quality}` : ""} ${landKey ? "has-landed" : ""}`}
@@ -253,6 +308,11 @@ export function DiceResult({
         ) : roll ? (
           <>
             總和 <b>{roll.total}</b>
+            {grade && (
+              <span className={`grade-chip grade-${grade}`} key={`g-${roll.total}-${roll.dice?.join("")}`}>
+                {GRADE_INFO[grade].name}
+              </span>
+            )}
             {check ? (
               <span className={`quality-label ${roll.total >= check.target ? "strong" : "weak"}`}>
                 {roll.total >= check.target ? "成功" : "失敗"}
@@ -269,6 +329,9 @@ export function DiceResult({
       </div>
       {!busy && roll && (
         <>
+          {roll.pity && (
+            <p className="roll-pity-note">🛡 失手保底發動：F 被命運重擲了！</p>
+          )}
           {anomaly && (
             <div className="dice-anomaly">
               <AnomalyBadge dice={roll.dice} />
@@ -535,7 +598,7 @@ export function SkillCard({
       {anomaly && <AnomalyBadge dice={skill.dice} />}
       <p>
         {anomaly === "egg"
-          ? "每次施放僅 1 點侮辱傷害，50% 機率讓敵人腳滑暈眩 1 回合。"
+          ? ANOMALIES.egg.description
           : data.description}
       </p>
       {anomaly && anomaly !== "egg" && (
@@ -554,7 +617,7 @@ export function SkillCard({
         </span>
         <span>
           {anomaly === "egg"
-            ? "固定傷害 1"
+            ? "打空 · 0 傷害"
             : skill.permanentMultiplier === 2
               ? "永久傷害 ×2"
               : skill.permanentMultiplier === 0.5
@@ -579,7 +642,7 @@ export function Rules({ onClose }: { onClose: () => void }) {
   return (
     <Modal
       title="命運的使用說明"
-      kicker="ADVENTURER'S HANDBOOK · v0.2"
+      kicker="ADVENTURER'S HANDBOOK · v7"
       onClose={onClose}
       wide
     >
@@ -588,15 +651,15 @@ export function Rules({ onClose }: { onClose: () => void }) {
           <Dice5 />
           <h3>連 0 都能擲出的世界</h3>
           <p>
-            獲得或升級技能時擲兩顆獨立 0～6 骰子。總和 0～5 弱（×0.7），6～10
-            一般（×1），11～12 強（×1.5）。共有 49 種等可能結果。
+            獲得或升級技能時擲兩顆獨立 0～6 骰子，共 49 種等可能結果：0 點打空、1～5
+            點 ×0.7、6～8 點 ×1、9～10 點 ×1.5、11 點 ×2.2、12 點 ×2.5。普通攻擊與融合技每次施放都現場擲骰；治療、護盾與增益最多 ×1.5。
           </p>
         </article>
         <article>
           <Zap />
           <h3>對子，就是世界的 Bug</h3>
           <p>
-            0+0 變成「丟生雞蛋」：1 傷害、50% 暈眩。1+1～5+5
+            0+0 變成「丟生雞蛋」：完全打空。1+1～5+5
             每次自動施放兩次，但下回合單一存活敵人有 50% 機率偷學反放一次。6+6
             神明偏愛：每次施放回最大 HP 的 15%，30% 重置所有基礎及融合冷卻。
           </p>
@@ -613,7 +676,7 @@ export function Rules({ onClose }: { onClose: () => void }) {
           <Sparkles />
           <h3>祭壇不保底，也不加班</h3>
           <p>
-            先選要偷學的職業，並通過「該職業」的試煉：劍士＝數學題迷宮、法師＝摸黑打空手道雞、牧師＝湖中女神（限時 20 秒）、刺客＝超社恐派對（潛行躲開大
+            先選職業（本職隨時可練；其他職業要有「跨職機緣」，一輪最多 3 次），並通過「該職業」的試煉：劍士＝數學題迷宮、法師＝摸黑打空手道雞、牧師＝湖中女神（限時 20 秒）、刺客＝超社恐派對（潛行躲開大
             E 人的粉紅視線、摸走鑰匙再溜回門口；右鍵／空白鍵丟「買一送一出國旅行」傳單引開人群，限 2
             張）。之後最多擲 10 次：1～3 次收手全部可選，4 次以上隨機抽 3 個；第 11
             次強制退出。最後從該職業技能中選一招。
@@ -633,7 +696,7 @@ export function Rules({ onClose }: { onClose: () => void }) {
           <Flame />
           <h3>兩招技能，一招大事</h3>
           <p>
-            裝備指定組合自動解鎖融合技，不佔四格、冷卻三回合。重劈斬＋火球術＝烈焰魔劍；冰霜新星＋塗毒匕首＝毒爆元素陣。融合技威力會跟著材料技能一起成長（等級、品質與女神倍率取平均）。其餘配方見「融合圖鑑」。雞蛋變異仍保留原材料身份。
+            裝備指定組合自動解鎖融合技，不佔四格、冷卻三回合。重劈斬＋火球術＝烈焰魔劍；冰霜新星＋塗毒匕首＝毒爆元素陣。融合技依職業基礎攻擊力計算：雙職 ×1.6、技能欄湊滿三職 ×2.6，跨到不擅長的武器會打折；材料技能升級也會一起成長。其餘配方見「融合圖鑑」。雞蛋變異仍保留原材料身份。
           </p>
         </article>
         <article>
@@ -644,19 +707,26 @@ export function Rules({ onClose }: { onClose: () => void }) {
           </p>
         </article>
         <article>
+          <Heart />
+          <h3>好感度、嘴遁與戰鬥道具</h3>
+          <p>
+            莉莉絲、別西卜、撒旦與機率女神的好感度範圍 -12～+12，會影響戰鬥、商店與結局。每場戰鬥可以「嘴遁」一次（小怪雙骰
+            ≥ 9、精英 ≥ 10、關底 Boss ≥ 11），成功直接獲勝，失敗會白白浪費回合。支線拿到的戰鬥道具每回合可用一個，不佔行動。
+          </p>
+        </article>
+        <article>
           <Coins />
           <h3>黑市商人・阿財</h3>
           <p>
-            只在地圖的 🛒「黑市商人・阿財」節點擺攤。每次 3 件貨＋1 件 90 金的永久改運遺物，可花 15
-            金刷新一次；離開後他就消失。背包道具會顯示在金幣旁，用掉即消失。【黑市灌鉛魔骰】（30 金）可重複購買、無限堆疊，是祭壇禁忌改運的唯一門票。
+            只在地圖的 🛒「黑市商人・阿財」節點擺攤，可花 15 金刷新一次。「雙刃劍專區」的商品很強，但會得罪某個人，買之前先看好感度變化；有些道具也能賣給他。背包道具會顯示在金幣旁，用掉即消失。【黑市灌鉛魔骰】（30 金）可重複購買、無限堆疊，是祭壇禁忌改運的唯一門票。
           </p>
         </article>
       </div>
       <div className="notice">
         <Skull size={18} />
         <p>
-          牧師取回白骨後黑化，立繪自動切換：攻擊
-          +30%、神聖全鎖，獲得兩暗黑救急技與額外跨職抽取。存檔留在此瀏覽器，重玩可重新選職。
+          牧師取回白骨後可選擇黑化，立繪自動切換：攻擊
+          +15%、神聖全鎖，獲得兩暗黑救急技與額外跨職抽取。存檔留在此瀏覽器，重玩可重新選職。
         </p>
       </div>
       <button className="primary-button centered" onClick={onClose}>

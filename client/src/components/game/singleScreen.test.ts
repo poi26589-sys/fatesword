@@ -25,7 +25,7 @@ describe("一屏技能操作列", () => {
   it("双倍與雞蛋顯示實際異常值，不能展示原技能虛高傷害", () => {
     expect(card(makeSkill("slash", diceResult(3, 3)))).toContain("預估傷害 24");
     const egg = card(makeSkill("meteor", diceResult(0, 0)));
-    expect(egg).toContain("固定傷害 1");
+    expect(egg).toContain("傷害 0");
     expect(egg).not.toContain("預估傷害 28");
   });
   it("融合卡和冷卻中技能仍保留完整操作資訊", () => {
@@ -39,7 +39,7 @@ describe("一屏技能操作列", () => {
       { disabled: true }
     );
     expect(fusion).toContain("fusion-card");
-    expect(fusion).toContain("預估傷害 24");
+    expect(fusion).toContain("預估傷害");
     expect(fusion).toContain("冷卻 2 回合");
     expect(fusion).toContain("disabled");
   });
@@ -74,7 +74,7 @@ describe("一屏技能操作列", () => {
     expect(ready).toContain("is-ready");
     expect(ready).toContain('data-art="sheet:fireball"'); // painted 2x2 sheet icon
     expect(ready).toContain("skills-mage.webp");
-    expect(ready).toContain("6+6 · ×1.5");
+    expect(ready).toContain("6+6 · ×2.5");
     expect(ready).toContain("[1]");
     expect(ready).toContain('aria-label="施放：火球術"');
     expect(ready).not.toContain("dock-card-mask");

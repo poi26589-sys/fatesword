@@ -30,7 +30,7 @@ const props = {
 };
 
 describe("ShrineFlow 單一舞台契約", () => {
-  it("先選偷學目標職業：排除自身職業，卡片標示對應試煉與可解鎖組合技", () => {
+  it("先選目標職業：本職可精進，卡片標示對應試煉與可解鎖組合技", () => {
     const markup = renderToStaticMarkup(
       createElement(ShrineFlow, {
         ...props,
@@ -40,8 +40,9 @@ describe("ShrineFlow 單一舞台契約", () => {
     expect(markup).toContain('data-shrine-stage="pick"');
     expect(markup).toContain("你想偷學哪個職業的禁忌絕學？");
     expect(markup).toContain("選擇後必須通過該職業的荒謬考驗！");
-    expect(markup.match(/class="shrine-target-card /g)).toHaveLength(3);
+    expect(markup.match(/class="shrine-target-card /g)).toHaveLength(4);
     expect(markup).not.toContain("偷學劍士");
+    expect(markup).toContain("精進本職・劍士");
     expect(markup).toContain("全黑環境打空手道雞");
     // Fireball + a priest/dark skill → 光暗混沌炮.
     expect(markup).toContain("可解鎖【光暗混沌炮】");
@@ -82,7 +83,7 @@ describe("ShrineFlow 單一舞台契約", () => {
     expect(source).toContain("pool.some");
     expect(source).toContain("pool.filter");
     expect(source).toContain("compact");
-    expect(source).toContain('actionLabel="學習"');
+    expect(source).toContain('"學習" : "跨職機緣不足"');
   });
   it("法師試煉的空手道雞：慢 45%、移動 1.2 秒後擺 Pose 0.8 秒、揮空嘲諷", () => {
     expect(CHICKEN_SPEED).toBeCloseTo(0.55);

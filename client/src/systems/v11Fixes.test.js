@@ -72,7 +72,7 @@ describe("P0 #2 吃醋連鎖防死局", () => {
 });
 
 describe("P0 #3 事件不重複", () => {
-  it("the herald never repeats once seen (no book in hand)", () => {
+  it("no event repeats inside a run, and no herald without the book", () => {
     let player = { ...hero(), romance: { ...newRomance(), jealous: true } };
     const ids = [];
     for (let i = 0; i < 19; i++) {
@@ -80,7 +80,7 @@ describe("P0 #3 事件不重複", () => {
       ids.push(draw.eventId);
       player = draw.player;
     }
-    expect(ids.filter(id => id === "herald")).toHaveLength(1);
+    expect(ids.filter(id => id === "herald")).toHaveLength(0);
     expect(new Set(ids).size).toBe(ids.length);
   });
 });
@@ -93,8 +93,8 @@ describe("P0 #5 / P1 #5 祭壇試煉", () => {
   });
   it("a priest meets the faith fork once, then it is gone", () => {
     expect(shrineTargetOptions("priest").find(t => t.id === "priest").temptation).toBe(true);
-    expect(shrineTargetOptions("priest", false, true).some(t => t.id === "priest")).toBe(false);
-    expect(shrineTargetOptions("priest", true).some(t => t.id === "priest")).toBe(false);
+    expect(shrineTargetOptions("priest", false, true).some(t => t.temptation)).toBe(false);
+    expect(shrineTargetOptions("priest", true).some(t => t.temptation)).toBe(false);
   });
 });
 
@@ -122,8 +122,7 @@ describe("P1 #1 / #6 / P2 #6 地圖比例", () => {
 
 describe("P1 #2 平衡與金幣去化", () => {
   it("chapter 1 small fry hit softer, later chapters hit harder", () => {
-    expect(encounterEnemies("slime", 1)[0].attack).toBe(4);
-    expect(encounterEnemies("slime", 3)[0].attack).toBeGreaterThan(encounterEnemies("slime", 2)[0].attack);
+        expect(encounterEnemies("slime", 3)[0].attack).toBeGreaterThan(encounterEnemies("slime", 2)[0].attack);
     expect(encounterEnemies("satanboss", 3)[0].hp).toBeGreaterThan(200);
   });
   it("every stall carries one high-priced 高級補給", () => {
@@ -141,7 +140,7 @@ describe("P1 #11 冒險者名稱", () => {
     expect(heroNameError("  ")).toBe(HERO_NAME_HINT);
     expect(HERO_NAME_HINT).toBe("請輸入 3～6 個字（可使用🎲隨機產生）");
   });
-  it("at least 12 of the 20 events speak the hero's name", () => {
+  it("at least 12 events speak the hero's name", () => {
     const named = ROAD_EVENTS.filter(e => JSON.stringify(e).includes("{hero}"));
     expect(named.length).toBeGreaterThanOrEqual(12);
   });

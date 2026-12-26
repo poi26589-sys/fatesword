@@ -1,0 +1,409 @@
+/* v7: chapter openings, defeat dialog, medal badges, special shelf, endings. */
+.chapter-opening {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  background: #120b1c;
+  overflow: hidden;
+}
+.chapter-opening-art {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 100dvh;
+  object-fit: cover;
+  animation: chapterOpeningIn 1.2s ease-out both;
+}
+@keyframes chapterOpeningIn {
+  from { transform: scale(1.08); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.chapter-opening-copy {
+  grid-area: 1 / 1;
+  align-self: end;
+  justify-self: center;
+  width: min(760px, calc(100vw - 32px));
+  margin-bottom: 28px;
+  padding: 16px 20px;
+  border: 4px solid #1a1a1a;
+  border-radius: 12px;
+  background: #fffbe8f2;
+  color: #2a1600;
+  box-shadow: 6px 6px 0 #1a1a1a;
+  text-align: center;
+  z-index: 1;
+}
+.chapter-opening-copy h2 {
+  margin: 0;
+  font-size: calc(24px * var(--fs-up, 1));
+  font-weight: 900;
+}
+.chapter-opening-copy p {
+  margin: 8px 0 12px;
+  font-size: calc(16px * var(--fs-up, 1));
+  line-height: 1.6;
+}
+
+.medal-badge {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.medal-icon:has(.medal-badge) {
+  width: 76px;
+  height: 76px;
+  margin-inline: auto;
+}
+.medal:not(.is-unlocked) .medal-badge {
+  filter: grayscale(1) brightness(0.55);
+  opacity: 0.6;
+}
+.medal-toast-icon:has(.medal-badge) {
+  width: 52px;
+  height: 52px;
+}
+.medal {
+  position: relative;
+}
+.medal-code {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  font-size: max(12px, var(--fs-min, 12px));
+  font-weight: 800;
+  opacity: 0.6;
+}
+.medal small.medal-reward {
+  color: #7a3b00;
+  font-weight: 800;
+}
+
+.defeat-dialog {
+  display: grid;
+  gap: 12px;
+  text-align: center;
+}
+.defeat-dialog p {
+  margin: 0;
+}
+.defeat-cause {
+  font-size: calc(18px * var(--fs-up, 1));
+  font-weight: 900;
+}
+.defeat-note {
+  font-size: max(12px, var(--fs-min, 12px));
+  opacity: 0.8;
+}
+.defeat-actions,
+.defeat-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.defeat-undying {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.defeat-hearts {
+  font-size: 26px;
+  animation: defeatHearts 2.4s ease-in-out infinite;
+}
+@keyframes defeatHearts {
+  0%, 100% { transform: translateY(0); opacity: 0.75; }
+  50% { transform: translateY(-8px); opacity: 1; }
+}
+.defeat-modal.is-sandbag {
+  outline: 6px dashed #d9a441;
+  outline-offset: -10px;
+}
+.stamp-card {
+  display: inline-grid;
+  justify-self: center;
+  gap: 4px;
+  padding: 6px 14px;
+  border: 3px dashed #7a5a2a;
+  border-radius: 8px;
+  background: #fff6dc;
+  color: #3a2508;
+}
+.stamp-card i {
+  margin: 0 3px;
+  font-size: 22px;
+  font-style: normal;
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+.stamp-card i.on {
+  filter: none;
+  opacity: 1;
+}
+
+.merchant-gift.is-special {
+  background: linear-gradient(170deg, #ffe3d6, #f6bfa2);
+}
+.merchant-buy-pair {
+  display: grid;
+  gap: 4px;
+}
+.goddess-hint {
+  color: #6a2fb5;
+  font-weight: 800;
+}
+.event-choice.is-suggested {
+  outline: 3px solid #ff80c0;
+}
+.combat-hint {
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.live-roll {
+  padding: 2px 9px;
+  border: 2px solid #1a1a1a;
+  border-radius: 999px;
+  background: #fffbe8;
+  color: #2a1600;
+  font-weight: 900;
+}
+.live-roll.grade-strong { background: #ffd84a; }
+.live-roll.grade-weak { background: #cfd3dc; }
+
+.shrine-target.is-closed,
+.is-closed {
+  filter: grayscale(0.8);
+  opacity: 0.65;
+}
+.codex-cg-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: 14px;
+}
+.codex-cg-grid figure {
+  margin: 0;
+}
+.codex-cg-grid img {
+  width: 100%;
+  border: 3px solid #1a1a1a;
+  border-radius: 8px;
+}
+.codex-cg-grid figcaption {
+  margin-top: 4px;
+  text-align: center;
+  font-weight: 800;
+}
+.codex-banner.is-lineart {
+  filter: grayscale(1) contrast(2.2) brightness(1.25);
+}
+.ending-note {
+  margin: 0;
+  font-weight: 800;
+}
+.branch-ending.is-B1 .branch-ending-story,
+.branch-ending.is-B2 .branch-ending-story,
+.branch-ending.is-B3 .branch-ending-story {
+  box-shadow: 6px 6px 0 #1a1a1a, 0 0 36px #ff80c0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chapter-opening-art,
+  .defeat-hearts {
+    animation: none;
+  }
+}
+
+/* 全職業制霸: golden crown border on the title cover. */
+.title-screen.is-crowned::after {
+  content: "👑";
+  position: absolute;
+  inset: 8px;
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  border: 6px double #ffd84a;
+  border-radius: 14px;
+  font-size: 34px;
+  pointer-events: none;
+}
+
+/* The ending CG leads; the result card carries the only ribbon. */
+.branch-ending .branch-ending-grid {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  width: min(1320px, 97vw);
+}
+.branch-ending-story > .ending-ribbon {
+  display: none;
+}
+@media (max-width: 1100px) {
+  .branch-ending .branch-ending-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+
+/* 黑化牧師 is a full-body cutout: small avatars frame her face instead
+   (browsers without object-view-box simply show the whole figure). */
+.player-status > img[src*="priestevil"],
+.faith-choice img[src*="priestevil"] {
+  object-view-box: inset(4% 24% 52% 28%);
+  background: #b79ae0;
+}
+
+/* ---- phones: skill cards two per row, full name and numbers ---- */
+@media (max-width: 620px) {
+  .fate-app.single-screen {
+    --dock-height: clamp(214px, 31dvh, 254px);
+  }
+  .fate-app.single-screen:has(.loadout-grid .fusion-card) {
+    --dock-height: clamp(240px, 38dvh, 330px);
+  }
+  .fate-app.single-screen .loadout-section:has(.fusion-card) {
+    flex-basis: var(--dock-height);
+    height: var(--dock-height);
+    max-height: var(--dock-height);
+  }
+  .fate-app.single-screen .loadout-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: minmax(106px, 1fr);
+    gap: 6px;
+    overflow-y: auto;
+  }
+  .fate-app.single-screen .loadout-section .loadout-grid .skill-card.dock-card,
+  .fate-app.single-screen .loadout-section:has(.fusion-card) .loadout-grid .skill-card.dock-card:has(.skill-art) {
+    --art: 40px;
+    grid-template-columns: var(--art) minmax(0, 1fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "top top"
+      "art name"
+      "art badge"
+      "art est"
+      "combo combo";
+    column-gap: 6px;
+    text-align: left;
+  }
+  .fate-app.single-screen .loadout-grid .skill-card-top .quality-label {
+    white-space: nowrap;
+  }
+  .fate-app.single-screen .loadout-grid .dock-card h3 {
+    min-height: 0;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+  .fate-app.single-screen .loadout-grid .skill-art,
+  .fate-app.single-screen .loadout-grid .anomaly-badge {
+    justify-self: start;
+  }
+  .fate-app.single-screen .loadout-section .loadout-grid .dock-card .skill-estimate {
+    align-items: flex-start;
+    min-height: 0;
+    margin-top: 1px;
+  }
+  .fate-app.single-screen .loadout-grid .skill-estimate strong {
+    font-size: max(12px, var(--fs-min));
+  }
+  .fate-app.single-screen .loadout-section .loadout-grid .dock-card:has(.skill-art) .skill-estimate small {
+    display: block;
+    max-width: 100%;
+    font-size: max(11px, var(--fs-min));
+  }
+  .fate-app.single-screen .loadout-grid .dock-card-meta {
+    display: none;
+  }
+  .fate-app.single-screen .loadout-grid .empty-skill {
+    min-height: 0;
+  }
+}
+
+/* ---- nothing in the bars gets cut off ---- */
+.romance-mode {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+.single-screen .player-status .status-name {
+  flex-shrink: 0;
+  max-width: none;
+}
+@media (max-width: 820px) {
+  .fate-app.single-screen .player-status .status-name {
+    flex-shrink: 1;
+  }
+  .single-screen .romance-mode-long,
+  .chapter-chip.current .chapter-pips,
+  .chapter-total > span {
+    display: none;
+  }
+  .single-screen .chapter-chip.current {
+    justify-content: center;
+    padding: 2px 6px;
+  }
+  .route-map-foot {
+    padding: 4px 8px 6px;
+    font-size: max(13px, var(--fs-min));
+    line-height: 1.35;
+    white-space: normal;
+  }
+  .fate-app.single-screen .battle-field .enemy-line .enemy-taunt,
+  .fate-app.single-screen .battle-field .enemy-line.is-multi .enemy-taunt {
+    display: block;
+    width: 150px;
+    max-width: 46vw;
+    overflow: visible;
+    padding: 4px 7px;
+    font-size: max(12px, var(--fs-min));
+    line-height: 1.25;
+  }
+}
+/* Phone battle stage: foes get the wider side, their bubbles the title's room. */
+@media (max-width: 620px) {
+  .fate-app.single-screen .arena-panel:has(.battle-field) .arena-title {
+    display: none;
+  }
+  .fate-app.single-screen .battle-field {
+    --sprite: clamp(88px, 14dvh, 124px);
+    grid-template-columns: minmax(0, 1.75fr) auto minmax(0, 0.8fr);
+    padding: 2px 4px 6px;
+  }
+  .fate-app.single-screen .battle-field .enemy-line,
+  .fate-app.single-screen .battle-field .enemy-line.is-multi {
+    justify-content: space-around;
+    gap: 4px;
+    padding: 2px 0 0;
+  }
+  .fate-app.single-screen .battle-field .enemy-line.is-multi .enemy-card {
+    --enemy-head: 24px;
+    width: 49%;
+    min-width: 0;
+  }
+  .fate-app.single-screen .battle-field .enemy-line.is-multi .enemy-card:is(.is-boss, .is-elite) {
+    --enemy-head: 52px;
+  }
+  .fate-app.single-screen .battle-field .enemy-card h3,
+  .fate-app.single-screen .battle-field .hero-card h3 {
+    padding: 1px 6px;
+    font-size: max(12px, var(--fs-min));
+    letter-spacing: 0;
+  }
+  .fate-app.single-screen .battle-field .enemy-line.is-multi .enemy-type {
+    display: none;
+  }
+  .fate-app.single-screen .battle-field .enemy-line.is-multi .enemy-taunt {
+    width: 100%;
+    max-width: none;
+    padding: 3px 4px;
+  }
+  .fate-app.single-screen .battle-field .enemy-line.is-multi .enemy-portrait {
+    width: 82%;
+  }
+}
+
+/* Phone map: labels at either edge lean inwards instead of leaving the frame. */
+@media (max-width: 620px) {
+  .route-node.is-edge-left .route-node-name {
+    translate: 22px 0;
+  }
+  .route-node.is-edge-right .route-node-name {
+    translate: -22px 0;
+  }
+}

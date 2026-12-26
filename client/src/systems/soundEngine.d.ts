@@ -22,7 +22,10 @@ export type SfxKind =
   | "fail"
   | "impact"
   | "hit"
-  | "win";
+  | "win"
+  | "gradeS"
+  | "gradeA"
+  | "gradeF";
 
 export const VOICES: Readonly<
   Record<VoiceId, { freq: number; type: OscillatorType; gain: number }>
@@ -37,5 +40,6 @@ export function unlockAudio(): AudioContext | null;
 export function installAudioUnlock(): () => void;
 export function playSfx(kind: SfxKind): void;
 export function playRollResult(roll: unknown): void;
+export function playGradeSting(grade: string | null | undefined): void;
 export function playBlip(voice?: string): void;
 export function installUiSounds(root?: Document | HTMLElement | null): () => void;

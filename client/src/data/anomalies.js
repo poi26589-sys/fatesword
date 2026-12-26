@@ -9,7 +9,7 @@ export const ANOMALIES = Object.freeze({
   egg: Object.freeze({
     id: "egg",
     name: "雙蛋黃大失敗",
-    description: `技能變成丟生雞蛋：固定 1 傷害，${ANOMALY_RULES.stunChance * 100}% 機率讓敵人腳滑暈眩 1 回合。`,
+    description: `技能變成丟生雞蛋：打空 0 傷害＋印堂發黑（黑雲下雨），${ANOMALY_RULES.stunChance * 100}% 機率讓敵人腳滑暈眩 1 回合。`,
   }),
   doublecast: Object.freeze({
     id: "doublecast",
@@ -19,6 +19,6 @@ export const ANOMALIES = Object.freeze({
   divine: Object.freeze({
     id: "divine",
     name: "神明偏愛",
-    description: `強效 ×1.5；每次施放回復最大生命 ${ANOMALY_RULES.maxHpHeal * 100}%，${ANOMALY_RULES.cooldownResetChance * 100}% 機率重置所有技能冷卻。`,
+    description: `雙六神技 ×2.5；每次施放回復最大生命 ${ANOMALY_RULES.maxHpHeal * 100}%，${ANOMALY_RULES.cooldownResetChance * 100}% 機率重置所有技能冷卻。`,
   }),
 });

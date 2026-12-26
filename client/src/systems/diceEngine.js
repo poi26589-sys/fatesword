@@ -1,4 +1,5 @@
 import { ANOMALIES } from "../data/anomalies.js";
+import { diceMultiplier } from "../data/balance.js";
 
 /**
  * Two independent 0..6 dice. `forced` is intended for the developer panel
@@ -24,7 +25,7 @@ export function diceResult(a, b) {
     dice,
     total,
     quality,
-    multiplier: multiplierForQuality(quality),
+    multiplier: diceMultiplier(total),
     anomaly: anomalyFor(dice),
   };
 }
@@ -45,10 +46,11 @@ export function qualityFor(total) {
     ? Math.max(0, Math.min(12, Math.floor(total)))
     : 0;
   if (safeTotal <= 5) return "weak";
-  if (safeTotal <= 10) return "normal";
+  if (safeTotal <= 8) return "normal";
   return "strong";
 }
 
+/** The lowest multiplier of a quality frame (the exact one follows the total). */
 export function multiplierForQuality(quality) {
   if (quality === "weak") return 0.7;
   if (quality === "strong") return 1.5;

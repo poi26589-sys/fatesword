@@ -9,12 +9,22 @@ export interface Romance {
   candyChapter: number;
   debtChapter: number;
   heraldSeen: boolean;
+  cheerleader: boolean;
+  goddessAngry: boolean;
   /** v1.1: the one extra 撒旦傳令官 visit to hand over the book was used. */
   heraldDelivery?: boolean;
+  /** 傳令官 already flew in because no ❓ was left. */
+  heraldStranded?: boolean;
+  /** 阿財緊急外送 came by; "short" = the book was not affordable then. */
+  rescueServed?: "done" | "short";
 }
 export const AFFINITY_MIN: number;
 export const AFFINITY_MAX: number;
 export const AFFINITY_MAX_STAGE: number;
+export const AFFINITY_NEGATIVE: number;
+export const AFFINITY_CLOSE: number;
+export const CHEERLEADER_STAGE: number;
+export function cheerleaderReady(player: any): boolean;
 export const ROMANCE_RULES: Readonly<Record<string, number>>;
 export const BOOK_KEY: string;
 export const SUNGLASSES_KEY: string;
@@ -26,11 +36,15 @@ export function applyAffinity(
 ): {
   player: any;
   changes: { id: CastId; from: number; to: number; delta: number }[];
-  triggers: ("lilithMax" | "jealousy")[];
+  triggers: ("lilithMax" | "jealousy" | "cheerleader" | "goddessAngry")[];
   achievements: string[];
 };
 export function canDeliverBook(player: any): boolean;
 export function deliverBook(player: any): { player: any; achievements: string[] } | null;
+export function jealousyRescue(
+  player: any,
+  road: { chapter: number; merchantAhead: boolean; eventAhead: boolean; gold?: number; bookPrice?: number }
+): "merchant" | "herald" | null;
 export function enemyDamageMultiplier(romance: Partial<Romance> | null | undefined): number;
 export function merchantSurcharge(romance: Partial<Romance> | null | undefined): number;
 export function debtCollectorDue(romance: Partial<Romance> | null | undefined, chapter: number): boolean;

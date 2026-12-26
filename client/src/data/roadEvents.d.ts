@@ -1,12 +1,28 @@
+import type { CastId } from "./cast.js";
+export type FateKind = "high" | "low" | "zero" | "floor7";
 export interface QuestOutcome {
   readonly gold?: number;
   readonly hp?: number;
-  readonly shield?: number;
-  readonly attack?: number;
-  readonly empower?: boolean;
-  readonly affinity?: Readonly<Partial<Record<"lilith" | "beelzebub" | "satan", number>>>;
+  readonly hurt?: number;
+  readonly maxHp?: number;
+  readonly fullHeal?: boolean;
+  readonly flatAttack?: number;
+  readonly armor?: number;
+  readonly affinity?: Readonly<Partial<Record<CastId, number>>>;
   readonly items?: Readonly<Record<string, number>>;
   readonly achievements?: readonly string[];
+  readonly buffs?: Readonly<Record<string, number>>;
+  readonly flags?: Readonly<Record<string, unknown>>;
+  readonly loot?: { readonly flat?: number; readonly pct?: number };
+  readonly fate?: readonly FateKind[];
+  readonly cheerleader?: boolean;
+  readonly longBuff?: { readonly label: string; readonly bonus: number; readonly battles: number };
+  /** Encounter key: a forced battle right now. */
+  readonly fight?: string;
+  readonly whenFull?: QuestOutcome;
+  readonly cleanse?: boolean;
+  readonly revealHint?: boolean;
+  readonly wedding?: "A" | "B";
   readonly message: string;
 }
 export interface RoadEventChoice {
@@ -18,10 +34,13 @@ export interface RoadEventChoice {
   readonly cost?: number;
   readonly outcome?: QuestOutcome;
   readonly check?: { readonly target: number; readonly pass: QuestOutcome; readonly fail: QuestOutcome };
+  readonly random?: readonly QuestOutcome[];
+  readonly ifItem?: { readonly key: string; readonly yes: QuestOutcome; readonly no: QuestOutcome };
 }
-
 export interface RoadEvent {
   readonly id: string;
+  /** Sheet id: SQ-01…SQ-36, WD-01…WD-03. */
+  readonly code: string;
   readonly title: string;
   readonly icon: "book" | "bag" | "mail" | "dice" | "crown" | "glasses" | "cards" | "jelly";
   readonly line: string;
@@ -29,38 +48,12 @@ export interface RoadEvent {
   /** Chapter pools the event belongs to. */
   readonly chapters: readonly number[];
   readonly choices: readonly RoadEventChoice[];
+  readonly wedding?: 1 | 2 | 3;
+  readonly rare?: boolean;
 }
-
 export const ROAD_EVENTS: readonly RoadEvent[];
-export const CHAPTER_EVENT_POOLS: Readonly<Record<number, readonly string[]>>;
 export const ROAD_EVENTS_BY_ID: Readonly<Record<string, RoadEvent>>;
-export const ROAD_EVENT_RULES: Readonly<{
-  diaryHeal: number;
-  blindedDamage: number;
-  angerAttackBonus: number;
-  potionMaxHpRatio: number;
-  daifukuHeal: number;
-  invulnerableTurns: number;
-  replyShield: number;
-  prayThreshold: number;
-  vendingCost: number;
-  bowHeal: number;
-  kingGold: number;
-  kingClumsy: number;
-  kingHeal: number;
-  sunglassesCost: number;
-  teaseGold: number;
-  teaseDamage: number;
-  sunglassesShield: number;
-  insightTarget: number;
-  ambushDamage: number;
-  snackShield: number;
-  betCost: number;
-  heartQueenCrit: number;
-  slimeHeal: number;
-  guessGold: number;
-  snackHeal: number;
-  snackGoldLoss: number;
-  tipGold: number;
-  tipAttack: number;
-}>;
+export const WEDDING_EVENTS: Readonly<Record<number, string>>;
+export const HERALD_ID: string;
+export const RARE_EVENT_CHANCE: number;
+export const CHAPTER_EVENT_POOLS: Readonly<Record<number, readonly string[]>>;

@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { ROAD_EVENT_RULES as R } from "../data/roadEvents.js";
 import { diceResult } from "./diceEngine.js";
 import {
   ACHIEVEMENTS,
@@ -59,9 +58,9 @@ function swordsman() {
 }
 
 describe("chapter route map", () => {
-  it("has 12 / 12 / 8 steps across three chapters", () => {
+  it("has 12 / 12 / 12 steps across three chapters", () => {
     expect(LAST_CHAPTER).toBe(3);
-    expect([1, 2, 3].map(chapterSteps)).toEqual([12, 12, 8]);
+    expect([1, 2, 3].map(chapterSteps)).toEqual([12, 12, 12]);
   });
 
   it("opens ch1 with the goblin outpost and ends on the karate rooster boss", () => {
@@ -76,7 +75,7 @@ describe("chapter route map", () => {
     const [rooster] = encounterEnemies("chickenboss", 1);
     expect(rooster.name).toContain("空手道公雞宗師");
     expect(rooster.hp).toBe(135);
-    expect(rooster.attack).toBe(10);
+    expect(rooster.attack).toBe(10); // v7 平衡表為 14，試玩後下修
   });
 
   it("mixes every node kind into ch1 (battle, shrine, merchant, camp, elite, event)", () => {
@@ -156,16 +155,13 @@ describe("chapter route map", () => {
 });
 
 describe("encounters", () => {
-  it("v1.1: scales foes by chapter (第一章小怪 −22% 攻擊，後期精英/Boss 更硬)", () => {
+  it("v7: ordinary foes scale by chapter; bosses use the balance sheet as is", () => {
     const [g1] = encounterEnemies("goblin", 1);
     const [g3] = encounterEnemies("goblin", 3);
     expect(g3.hp).toBeGreaterThan(g1.hp);
     expect(g3.attack).toBeGreaterThan(g1.attack);
     expect(encounterEnemies("chickenboss", 1)[0].hp).toBe(135);
-    expect(encounterEnemies("chickenboss", 3)[0].hp).toBeGreaterThan(135);
-    // 第一章史萊姆 5 → 4 攻擊; 撒旦 more tension in chapter 3.
-    expect(encounterEnemies("slime", 1)[0].attack).toBe(4);
-    expect(encounterEnemies("satanboss", 3)[0].hp).toBeGreaterThanOrEqual(250);
+    expect(encounterEnemies("satanboss", 3)[0]).toMatchObject({ hp: 320, attack: 21 });
   });
 
   it("starts a combat from an encounter key with the node label in the log", () => {
@@ -177,8 +173,8 @@ describe("encounters", () => {
 });
 
 describe("achievements", () => {
-  it("defines 31 unique medals (v1.2 皇家成就大全)", () => {
-    expect(ACHIEVEMENTS.length).toBe(31);
+  it("defines 44 royal medals plus the souvenirs (v7)", () => {
+    expect(ACHIEVEMENTS.filter(a => a.code)).toHaveLength(44);
     expect(new Set(ACHIEVEMENTS.map(a => a.id)).size).toBe(ACHIEVEMENTS.length);
   });
 
@@ -205,81 +201,73 @@ describe("achievements", () => {
   });
 });
 
-describe("v0.4 side events", () => {
+describe("經典支線（v7 數值）", () => {
+  const go = (id, choice, opts = {}, player = swordsman()) => applyRoadEventChoice(player, id, choice, opts);
+
   it("gates gold-costing choices on the purse", () => {
     const p = swordsman();
-    expect(roadChoiceAvailability(p, "cardsharp", "bet", R.betCost - 1).ok).toBe(false);
-    expect(roadChoiceAvailability(p, "cardsharp", "bet", R.betCost).ok).toBe(true);
-    expect(roadChoiceAvailability(p, "sunglasses", "buy", 0).ok).toBe(false);
-    expect(roadChoiceAvailability(p, "cardsharp", "flip", 0).ok).toBe(true);
+    expect(roadChoiceAvailability(p, "cardsharp", "a", 19).ok).toBe(false);
+    expect(roadChoiceAvailability(p, "cardsharp", "a", 20).ok).toBe(true);
+    expect(roadChoiceAvailability(p, "sunglasses", "a", 0).ok).toBe(false);
+    expect(roadChoiceAvailability(p, "cardsharp", "b", 0).ok).toBe(true);
   });
 
-  it("kingWatch: home pays gold and makes you clumsy; spy grants a blood die", () => {
-    const home = applyRoadEventChoice(swordsman(), "kingWatch", "home", { gold: 0 });
-    expect(home.goldDelta).toBe(R.kingGold);
-    expect(home.player.pendingBattleBuffs?.clumsyTurns).toBe(1);
-    const hurt = { ...swordsman(), hp: 20 };
-    const spy = applyRoadEventChoice(hurt, "kingWatch", "spy", { gold: 0 });
-    expect(spy.player.items.bloodDie).toBe(1);
-    expect(spy.player.hp).toBe(20 + R.kingHeal);
-    expect(spy.achievements).toEqual(["loveAdvisor"]);
+  it("SQ-01: the photo pays 30 gold and shakes your hands; the tip-off grants a loaded die", () => {
+    const photo = go("kingWatch", "a");
+    expect(photo.goldDelta).toBe(30);
+    expect(photo.player.romance.affinity.beelzebub).toBe(2);
+    expect(photo.player.pendingBattleBuffs.firstTurnPoints).toBe(-1);
+    const tip = go("kingWatch", "b", {}, { ...swordsman(), hp: 20 });
+    expect(tip.player.items.bloodDie).toBe(1);
+    expect(tip.player.hp).toBe(35);
+    expect(tip.player.romance.affinity.lilith).toBe(2);
   });
 
-  it("sunglasses/buy hires an escort past the next minor battle plus a shield", () => {
-    const out = applyRoadEventChoice(swordsman(), "sunglasses", "buy", { gold: 50 });
+  it("SQ-02: 15 gold hires an escort plus a shield; scaring them pays 25 for 8 HP", () => {
+    const out = go("sunglasses", "a", { gold: 50 });
     expect(out.goldDelta).toBe(-15);
     expect(out.achievements).toEqual(["monsterSaviour"]);
     expect(out.player.escort).toBe(true);
-    expect(out.player.pendingBattleBuffs?.shield).toBe(15);
+    expect(out.player.pendingBattleBuffs.shield).toBe(15);
+    const scare = go("sunglasses", "b");
+    expect(scare.goldDelta).toBe(25);
+    expect(scare.player.hp).toBe(swordsman().maxHp - 8);
   });
 
-  it("sunglasses/tease pays 25 gold but costs 8 HP", () => {
-    const out = applyRoadEventChoice(swordsman(), "sunglasses", "tease", { gold: 0 });
-    expect(out.goldDelta).toBe(25);
-    expect(out.player.hp).toBe(swordsman().maxHp - 8);
-  });
-
-  it("cardsharp: bet loses gold, flip grants the heart-queen amulet", () => {
-    const bet = applyRoadEventChoice(swordsman(), "cardsharp", "bet", { gold: 50 });
-    expect(bet.goldDelta).toBe(-R.betCost);
+  it("SQ-03: the bet always loses 20 gold; seeing through it grants the heart-queen amulet", () => {
+    const bet = go("cardsharp", "a", { gold: 50 });
+    expect(bet.goldDelta).toBe(-20);
     expect(bet.achievements).toEqual(["mathTeacherCries"]);
-    const flip = applyRoadEventChoice(swordsman(), "cardsharp", "flip", { gold: 0, roll: () => diceResult(3, 3) });
+    const flip = go("cardsharp", "b", { roll: () => diceResult(3, 3) });
     expect(flip.player.items.heartQueen).toBe(1);
     expect(flip.achievements).toEqual(["mathWhiz"]);
-    const miss = applyRoadEventChoice(swordsman(), "cardsharp", "flip", { gold: 0, roll: () => diceResult(2, 3) });
+    const miss = go("cardsharp", "b", { roll: () => diceResult(2, 3) });
     expect(miss.player.items?.heartQueen).toBeUndefined();
     expect(miss.player.hp).toBe(swordsman().maxHp - 12);
-    expect(miss.roll.total).toBe(5);
   });
 
-  it("slimeCombo/answer heals 25 and doubles the next battle's first skill", () => {
-    const p = swordsman();
-    p.hp = 10;
-    const out = applyRoadEventChoice(p, "slimeCombo", "answer", { gold: 0 });
+  it("SQ-04: C(5,3) heals 25 and doubles the next battle's first skill", () => {
+    const out = go("slimeCombo", "a", {}, { ...swordsman(), hp: 10 });
     expect(out.player.hp).toBe(35);
-    expect(out.player.pendingBattleBuffs?.empowerFirst).toBe(1);
-
+    expect(out.player.pendingBattleBuffs.empowerFirst).toBe(1);
     const plain = createCombat(swordsman(), "battle");
     const boosted = createCombat(out.player, "battle");
     const target = plain.enemies[0].id;
-    const dealt = s => s.enemies[0].maxHp - useSkill(s, "slash", target, diceResult(3, 3)).enemies[0].hp;
+    const dealt = s => s.enemies[0].maxHp - useSkill(s, "slash", target, diceResult(2, 4)).enemies[0].hp;
     expect(dealt(boosted)).toBeGreaterThan(dealt(plain) * 1.6);
-    const once = useSkill(boosted, "slash", target, diceResult(3, 3));
-    expect(once.player.statuses?.empower).toBeUndefined();
-    expect(applyRoadEventChoice(swordsman(), "slimeCombo", "guess", { gold: 0 }).goldDelta).toBe(R.guessGold);
+    expect(useSkill(boosted, "slash", target, diceResult(2, 4)).player.statuses?.empower).toBeUndefined();
   });
 
-  it("pigeonExpress: snack heals for a fee (or shields at full HP), tip pays and buffs attack", () => {
-    const full = applyRoadEventChoice(swordsman(), "pigeonExpress", "snack", { gold: 30 });
+  it("SQ-05: the macaron is free (a shield) at full HP; the stamp pays and buffs attack", () => {
+    const full = go("pigeonExpress", "a", { gold: 30 });
     expect(full.goldDelta ?? 0).toBe(0);
-    expect(full.player.pendingBattleBuffs?.shield).toBe(20);
-    const p = { ...swordsman(), hp: 50 };
-    const snack = applyRoadEventChoice(p, "pigeonExpress", "snack", { gold: 30 });
-    expect(snack.player.hp).toBe(50 + R.snackHeal);
-    expect(snack.goldDelta).toBe(-R.snackGoldLoss);
-    const tip = applyRoadEventChoice(swordsman(), "pigeonExpress", "tip", { gold: 0 });
-    expect(tip.goldDelta).toBe(R.tipGold);
-    expect(tip.player.pendingBattleBuffs?.attackBonus).toBeCloseTo(R.tipAttack);
+    expect(full.player.pendingBattleBuffs.shield).toBe(20);
+    const snack = go("pigeonExpress", "a", { gold: 30 }, { ...swordsman(), hp: 50 });
+    expect(snack.player.hp).toBe(70);
+    expect(snack.goldDelta).toBe(-5);
+    const tip = go("pigeonExpress", "b");
+    expect(tip.goldDelta).toBe(25);
+    expect(tip.player.pendingBattleBuffs.attackBonus).toBeCloseTo(0.1);
   });
 });
 
@@ -295,7 +283,8 @@ describe("v0.5 balance", () => {
       steps.push(out.after - out.before);
       skill = out.skill;
     }
-    expect(steps.slice(0, 2)).toEqual([5, 5]);
+    expect(steps[0]).toBeCloseTo(5, 9);
+    expect(steps[1]).toBeCloseTo(5, 9);
     expect(skill.level).toBe(3);
     expect(steps[2]).toBe(0);
     const { result } = learnInto([skill], makeSkill("slash", diceResult(3, 4)), null, { cap: 3 });
@@ -310,7 +299,7 @@ describe("v0.5 balance", () => {
     expect(effectiveCooldown({ ...skill, bonusFlat: (skill.bonusFlat ?? 0) + 10 })).toBeGreaterThanOrEqual(1);
   });
 
-  it("chicken boss has 135 HP and enters phase 2 at half HP", () => {
+  it("chicken boss has 135 HP and enters phase 2 once HP drops low", () => {
     const state = createCombat(swordsman(), "chickenboss");
     const boss = state.enemies[0];
     expect(boss.maxHp).toBe(135);
@@ -318,7 +307,7 @@ describe("v0.5 balance", () => {
     const next = useSkill(state, "basic", boss.id, null);
     const after = next.enemies[0];
     expect(after.phase2Done).toBe(true);
-    expect(after.flatAttackBonus).toBe(3);
+    expect(after.flatAttackBonus).toBe(CHICKEN_PHASE2.attack);
     expect(next.log.join("\n")).toContain("熱身結束——燃燒吧，必勝雞冠鬥氣！");
   });
 

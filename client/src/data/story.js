@@ -35,7 +35,7 @@ export const PROLOGUE_ACTS = Object.freeze([
   {
     id: "throne",
     act: "第二幕",
-    title: "王座廳的『孝順』御姐公主莉莉絲",
+    title: "王座廳的『兄妹情深』御姐公主莉莉絲",
     scene: "throne",
     panels: [
       {
@@ -45,7 +45,7 @@ export const PROLOGUE_ACTS = Object.freeze([
         focus: "left",
         speaker: "莉莉絲",
         emote: "😢",
-        line: "父王被可怕的撒旦抓走了……身為孝順的女兒，我好傷心呢。（嘴角冷笑）",
+        line: "哥哥被可怕的撒旦抓走了……身為乖巧的妹妹，我好傷心呢。（嘴角冷笑）",
       },
       {
         sfx: "拍!!",
@@ -54,7 +54,7 @@ export const PROLOGUE_ACTS = Object.freeze([
         focus: "right",
         speaker: "莉莉絲",
         emote: "✨",
-        line: "我懸賞一萬金幣！請務必把父王……至少把這張《王位自願放棄暨繼承權移交切結書》帶回來，上面一定要有他的親筆簽名！",
+        line: "我懸賞一萬金幣！請快救哥哥……至少把這張《王位自願放棄暨繼承權移交切結書》帶回來，上面一定要有他的親筆簽名！",
       },
     ],
   },
@@ -126,16 +126,16 @@ export const CLASS_QUIPS = Object.freeze({
  */
 /** True ending 3/3, left of the result card: the princess crowns herself (sort of). */
 export const ENDING_CORONATION = Object.freeze({
-  narration: "三天後，王都大教堂。莉莉絲手握簽好名的《王位放棄契約書》，在全體大臣的感動淚水中加冕登基——一切都在計畫之中。",
-  cast: "coronation",
+  narration: "三天後，莉莉絲手握簽好名的《王位放棄契約書》加冕登基。第一道女王勅令：「大赦天下，全王國＋全魔界一起公費員工旅遊！」",
+  cast: "cruise",
   voice: "princess",
   focus: "right",
   speaker: "女王陛下",
   emote: "👑",
-  line: "哎呀～父王既然如此『不幸』被撒旦擄走並自願簽下切結書，本宮只好忍痛繼承大統了呢，呵呵呵～",
+  line: "哎呀～哥哥既然『自願』簽了字，本宮只好忍痛登基了呢。（敷著面膜、戴上墨鏡）對了，你的時薪調漲 10 個銅板，頭等艙船票在桌上～",
 });
 
-export const ENDING_TITLE = "真結局：打散魔力只為與你相愛 💍";
+export const ENDING_TITLE = "真結局：女王登基，全員公費出遊 🛳️";
 export const ENDING_ACTS = Object.freeze([
   {
     id: "dispel",
@@ -190,3 +190,29 @@ export const ENDING_ACTS = Object.freeze([
     ],
   },
 ]);
+
+/** The comic's acts for this run: a fight won by 嘴遁 has no 「最後一擊」. */
+export function endingActsFor(player) {
+  if (!player?.wonByTalk) return ENDING_ACTS;
+  const [first, ...rest] = ENDING_ACTS;
+  const [blast, human] = first.panels;
+  return [
+    {
+      ...first,
+      panels: [
+        { ...blast, narration: "你的一番話正中紅心。撒旦放下拳頭，體內暴走百年的魔力自己散了開來——" },
+        { ...human, line: "太好了……困擾我百年的魔王詛咒，居然被你用嘴巴說散了！現在我只是個普通人，再也沒有種族隔閡能阻止我了！" },
+      ],
+    },
+    ...rest,
+  ];
+}
+
+/** 莉莉絲 ≤ -3 crowns herself all the same, but nobody gets a raise. */
+export function coronationFor(player) {
+  if ((Number(player?.romance?.affinity?.lilith) || 0) > -3) return ENDING_CORONATION;
+  return {
+    ...ENDING_CORONATION,
+    line: "哎呀～哥哥既然『自願』簽了字，本宮只好忍痛登基了呢。（敷著面膜、戴上墨鏡）至於你……加薪免談，郵輪站票一張，不要拉倒～",
+  };
+}

@@ -109,15 +109,16 @@ describe("模組一：冒險者名字 3～6 字", () => {
 });
 
 describe("模組二：三陣營好感度", () => {
-  it("clamps to -5..+5 and reports changes", () => {
-    const up = applyAffinity(hero(), { lilith: 9, satan: -9 });
-    expect(up.player.romance.affinity).toEqual({ lilith: AFFINITY_MAX, beelzebub: 0, satan: AFFINITY_MIN });
+  it("clamps to -12..+12 and reports changes", () => {
+    const up = applyAffinity(hero(), { lilith: 19, satan: -19 });
+    expect([AFFINITY_MIN, AFFINITY_MAX]).toEqual([-12, 12]);
+    expect(up.player.romance.affinity).toEqual({ lilith: 12, beelzebub: 0, satan: -12, goddess: 0 });
     expect(up.changes.map(c => c.id).sort()).toEqual(["lilith", "satan"]);
     expect(applyAffinity(up.player, { lilith: 1 }).changes).toEqual([]);
   });
 
   it("莉莉絲 MAX pops the tsundere window once and pays every chapter", () => {
-    const first = applyAffinity(hero(), { lilith: 4 });
+    const first = applyAffinity(hero(), { lilith: 12 });
     expect(first.triggers).toEqual(["lilithMax"]);
     expect(first.achievements).toContain("royalLittle");
     expect(applyAffinity(first.player, { lilith: 1 }).triggers).toEqual([]);
@@ -126,8 +127,8 @@ describe("模組二：三陣營好感度", () => {
     expect(chapterStartPerks({ affinity: { lilith: 0 } }).gold).toBe(0);
   });
 
-  it("莉莉絲 ≤ -2: debt collector once per chapter and +5 gold prices", () => {
-    const { player } = applyAffinity(hero(), { lilith: -2 });
+  it("莉莉絲 ≤ -3: debt collector once per chapter and +5 gold prices", () => {
+    const { player } = applyAffinity(hero(), { lilith: -3 });
     expect(debtCollectorDue(player.romance, 1)).toBe(true);
     expect(debtCollectorDue({ ...player.romance, debtChapter: 1 }, 1)).toBe(false);
     expect(merchantSurcharge(player.romance)).toBe(5);
@@ -135,7 +136,7 @@ describe("模組二：三陣營好感度", () => {
   });
 
   it("吃醋 → 108 → 愛心閃光 chain: ×2 damage, then lifted with heart attacks", () => {
-    const jealous = applyAffinity(hero(), { beelzebub: 4 });
+    const jealous = applyAffinity(hero(), { beelzebub: 12 });
     expect(jealous.triggers).toEqual(["jealousy"]);
     expect(jealous.player.romance.jealous).toBe(true);
     expect(enemyDamageMultiplier(jealous.player.romance)).toBe(2);
@@ -185,8 +186,8 @@ describe("模組二：三陣營好感度", () => {
     expect(again.log.join("")).not.toContain("皇家草莓糖");
   });
 
-  it("final fight: 撒旦 ≥ +1 holds back turn 1; 別西卜 ≤ -2 throws a slipper", () => {
-    const romance = { ...newRomance(), affinity: { lilith: 0, beelzebub: -2, satan: 1 } };
+  it("final fight: 撒旦 ≥ +1 holds back turn 1; 別西卜 ≤ -3 throws a slipper", () => {
+    const romance = { ...newRomance(), affinity: { lilith: 0, beelzebub: -3, satan: 1 } };
     const c = createCombat(hero({ romance }), "satanboss", { chapter: 3 });
     expect(c.log.join("")).toContain("收斂殺氣");
     expect(c.log.join("")).toContain("拖鞋");
@@ -202,16 +203,16 @@ describe("模組二：三陣營好感度", () => {
     expect(byId.catPillow).toMatchObject({ price: 30, affinity: { beelzebub: 2, satan: -1 } });
     expect(byId.macaron).toMatchObject({ price: 25, affinity: { beelzebub: 1, satan: 1 }, heal: 25 });
     expect(byId.cuteAlbum).toMatchObject({ price: 25, affinity: { satan: 2 } });
-    expect(byId.loveBook.price).toBe(45);
+    expect(byId.loveBook.price).toBe(40);
     const shop = openShop(Math.random, {}, { romance: newRomance() });
     const sale = buyItem(shop, "catPillow", 100);
     expect(sale.gold).toBe(70);
     expect(buyItem(sale.shop, "catPillow", 100)).toBeNull();
-    expect(buyItem(shop, "loveBook", 100)).toBeNull(); // not stocked before the jealousy
+    expect(buyItem({ ...shop, specials: [] }, "loveBook", 100)).toBeNull(); // not on the shelf
   });
 
   it("stage titles name every faction", () => {
-    expect(affinityStage("beelzebub", 4)).toMatchObject({ max: true });
+    expect(affinityStage("beelzebub", 12)).toMatchObject({ max: true });
     expect(affinityStage("lilith", -3).title).toBe("皇家黑名單");
   });
 });
@@ -226,7 +227,7 @@ describe("模組三：動態隨機路線", () => {
 
   it("keeps the entrance battle, the 第 8 步精英 gate and the boss", () => {
     for (const seed of [11, 222, 3333]) {
-      for (const ch of [1, 2]) {
+      for (const ch of [1, 2, 3]) {
         const nodes = chapterNodes(ch, seed);
         expect(nodes.filter(n => n.layer === 1).map(n => n.type)).toEqual(["battle"]);
         expect(nodes.filter(n => n.layer === 8).every(n => n.type === "elite")).toBe(true);
@@ -238,13 +239,11 @@ describe("模組三：動態隨機路線", () => {
   it("every path of every seeded map has a 祭壇 and a 營火; 奇遇/黑市 stay reachable (防呆)", () => {
     expect(REQUIRED_ON_EVERY_PATH).toEqual(["shrine", "camp"]);
     for (let seed = 1; seed <= 60; seed++)
-      for (const ch of [1, 2]) {
+      for (const ch of [1, 2, 3]) {
         const nodes = chapterNodes(ch, seed);
         expect(validLayout(nodes)).toBe(true);
         for (const kind of REQUIRED_ON_EVERY_PATH) expect(everyPathHas(nodes, kind)).toBe(true);
       }
-    // The fixed finale: every path meets the 黑市 (book) and the 傳令官 (delivery).
-    for (const kind of ["event", "merchant"]) expect(everyPathHas(chapterNodes(3), kind)).toBe(true);
   });
 
   it("walking a seeded route resolves the seeded nodes", () => {
@@ -272,39 +271,42 @@ describe("模組三：動態隨機路線", () => {
   });
 });
 
-describe("模組三：20 則奇遇支線抽卡池", () => {
+describe("模組三：39 則奇遇支線抽卡池", () => {
   it("each chapter deals 5～6 distinct events from its own pool", () => {
     for (let i = 0; i < 30; i++) {
       const deck = buildEventDeck(Math.random);
+      const rare = Object.values(deck).flat().filter(id => id === "bobaGoddess");
+      expect(rare.length).toBeLessThanOrEqual(1);
       for (const ch of [1, 2, 3]) {
         expect(deck[ch].length).toBeGreaterThanOrEqual(5);
-        expect(deck[ch].length).toBeLessThanOrEqual(6);
+        expect(deck[ch].length).toBeLessThanOrEqual(7);
         expect(new Set(deck[ch]).size).toBe(deck[ch].length);
-        for (const id of deck[ch]) expect(CHAPTER_EVENT_POOLS[ch]).toContain(id);
+        for (const id of deck[ch].filter(id => id !== "bobaGoddess")) expect(CHAPTER_EVENT_POOLS[ch]).toContain(id);
       }
     }
-    expect(ROAD_EVENTS).toHaveLength(20);
+    expect(ROAD_EVENTS).toHaveLength(39);
   });
 
-  it("deals the deck in order without repeats inside a run", () => {
+  it("deals the wedding first, then the deck in order without repeats", () => {
     let player = { ...hero(), eventDeck: { 1: ["witchPot", "cardsharp", "vending"] }, eventsSeen: [] };
     const got = [];
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 4; i++) {
       const draw = drawChapterEvent(player, 1, () => 0.5);
       got.push(draw.eventId);
       player = draw.player;
     }
-    expect(got).toEqual(["witchPot", "cardsharp", "vending"]);
+    expect(got).toEqual(["wedding1", "witchPot", "cardsharp", "vending"]);
     const extra = drawChapterEvent(player, 1, () => 0);
     expect(got).not.toContain(extra.eventId);
   });
 
-  it("撒旦傳令官: 80% while jealous, forced in chapter 3 with the book", () => {
-    const jealous = { ...hero(), romance: { ...newRomance(), jealous: true }, eventDeck: { 2: ["ledger"] } };
-    expect(drawChapterEvent(jealous, 2, () => 0.79).eventId).toBe("herald");
-    expect(drawChapterEvent(jealous, 2, () => 0.81).eventId).toBe("ledger");
-    const withBook = { ...jealous, items: { loveBook: 1 }, eventDeck: { 3: ["seating"] } };
+  it("撒旦傳令官: only once the book is in the bag, right after the wedding", () => {
+    const base = { ...hero(), eventDeck: { 2: ["ledger"], 3: ["seating"] }, eventsSeen: ["wedding2", "wedding3"] };
+    expect(drawChapterEvent(base, 2, () => 0).eventId).toBe("ledger");
+    const withBook = { ...base, items: { loveBook: 1 } };
+    expect(drawChapterEvent(withBook, 2, () => 0.99).eventId).toBe("herald");
     expect(drawChapterEvent(withBook, 3, () => 0.99).eventId).toBe("herald");
+    expect(drawChapterEvent({ ...withBook, eventsSeen: [] }, 3, () => 0.99).eventId).toBe("wedding3");
   });
 
   it("the herald takes the book and fires the heart pop-up", () => {
@@ -317,30 +319,28 @@ describe("模組三：20 則奇遇支線抽卡池", () => {
   });
 
   it("classic events shift affinity too", () => {
-    const out = applyRoadEventChoice(hero(), "pigeonExpress", "tip");
-    expect(out.affinity).toEqual([{ id: "lilith", from: 0, to: 1, delta: 1 }]);
+    const out = applyRoadEventChoice(hero(), "pigeonExpress", "b");
+    expect(out.affinity).toEqual([{ id: "lilith", from: 0, to: 2, delta: 2 }]);
   });
 });
 
-describe("模組四：30 枚皇家成就", () => {
-  it("has 31 unique medals in six groups, including hidden riddles and two legends", () => {
-    expect(ACHIEVEMENTS).toHaveLength(31);
-    expect(new Set(ACHIEVEMENTS.map(a => a.id)).size).toBe(31);
+describe("模組四：44 枚皇家成就", () => {
+  it("has 44 royal medals (ACH-01～44), hidden riddles included", () => {
+    const codes = ACHIEVEMENTS.filter(a => a.code).map(a => a.code).sort();
+    expect(codes).toEqual(Array.from({ length: 44 }, (_, i) => `ACH-${String(i + 1).padStart(2, "0")}`));
+    expect(new Set(ACHIEVEMENTS.map(a => a.id)).size).toBe(ACHIEVEMENTS.length);
     const groups = new Set(ACHIEVEMENT_GROUPS.map(g => g.id));
     for (const a of ACHIEVEMENTS) expect(groups.has(a.group)).toBe(true);
-    expect(ACHIEVEMENTS.filter(a => a.legend).map(a => a.id).sort()).toEqual(["allEndings", "endingD"]);
     for (const a of ACHIEVEMENTS.filter(a => a.hidden)) expect(a.riddle).toBeTruthy();
     const titles = ACHIEVEMENTS.map(a => a.title);
-    for (const t of ["樣本空間的寵兒", "零機率的奇蹟", "條件機率大師", "對子之神附體", "魔王的醋罈子打翻了", "專業戀愛教科書推銷員", "墨鏡一戴誰都不愛", "全王國公認的電燈泡", "貓咪頸枕的真正主人", "純白救世大聖女", "黑化才是牧師的本體", "牧師の雙面人生", "全職業制霸", "珍奶賄賂神明", "也太倒楣了吧 QAQ", "1% 意難平・認真上班的國王"])
+    for (const t of ["樣本空間的寵兒", "零機率的奇蹟", "條件機率大師", "對子之神附體", "魔王的醋罈子打翻了", "專業戀愛教科書推銷員", "墨鏡一戴，誰都不愛", "全王國公認的電燈泡", "貓咪頸枕的真正主人", "純白救世大聖女", "黑化才是牧師的本體", "牧師の雙面人生", "全職業制霸・社畜榮譽員工", "珍奶賄賂神明", "也太倒楣了吧 QAQ", "1% 意難平・認真上班的國王"])
       expect(titles).toContain(t);
   });
 
-  it("derives 牧師の雙面人生 and 命運之書全收藏 from the medals they need", () => {
+  it("derives 命運之書全收藏 once every ending is seen", () => {
     const store = memoryStore();
-    expect(unlockAchievements(["holySaint"], store)).toEqual(["holySaint"]);
-    expect(unlockAchievements(["darkPriest"], store)).toEqual(["darkPriest", "bothPaths"]);
-    unlockAchievements(["trueEnding", "endingB", "endingC"], store);
-    expect(unlockAchievements(["endingD"], store)).toEqual(["endingD", "allEndings"]);
+    unlockAchievements(["trueEnding", "weddingB1", "weddingB2", "weddingB3", "endingC", "endingD"], store);
+    expect(unlockAchievements(["endingE"], store)).toEqual(["endingE", "allEndings"]);
   });
 
   it("story medals never count against 全程零成就; pairs are detected", () => {
@@ -353,14 +353,38 @@ describe("模組四：30 枚皇家成就", () => {
 });
 
 describe("模組四：四大分支結局", () => {
-  it("A by default, B with the heart chain and sunglasses, C for 莉莉絲 MAX with 撒旦 ≤ 0", () => {
+  const mood = affinity => ({ ...newRomance(), affinity: { ...newRomance().affinity, ...affinity } });
+  const chaos = { weddings: { 1: "A", 2: "A", 3: "A" }, romance: mood({ lilith: 6, beelzebub: 6, satan: 6 }) };
+  const styled = { bought: { loveBook: true, sunglasses: true }, weddingStyle: "B2" };
+  const cold = { hidden_d_score: 5 };
+
+  it("A by default", () => {
     expect(determineEnding(hero())).toBe("A");
-    const heart = { ...newRomance(), jealous: true, heartMode: true, bookDelivered: true };
-    expect(determineEnding(hero({ romance: heart }))).toBe("A"); // no sunglasses
-    expect(determineEnding(hero({ romance: heart, items: { sunglasses: 1 } }))).toBe("B");
-    const iron = { ...newRomance(), affinity: { lilith: 4, beelzebub: 0, satan: 0 } };
-    expect(determineEnding(hero({ romance: iron }))).toBe("C");
-    expect(determineEnding(hero({ romance: { ...iron, affinity: { ...iron.affinity, satan: 1 } } }))).toBe("A");
+    expect(determineEnding(hero({ romance: mood({ lilith: 12 }) }))).toBe("A"); // no 強硬討伐
+  });
+  it("C needs 莉莉絲 ≥ 9 and the hard line", () => {
+    expect(determineEnding(hero({ romance: mood({ lilith: 9 }), hardline: true }))).toBe("C");
+    expect(determineEnding(hero({ romance: mood({ lilith: 8 }), hardline: true }))).toBe("A");
+  });
+  it("E needs all three weddings wrecked and everyone at 6+", () => {
+    expect(determineEnding(hero(chaos))).toBe("E");
+    expect(determineEnding(hero({ ...chaos, weddings: { 1: "A", 2: "A", 3: "B" } }))).not.toBe("E");
+    expect(determineEnding(hero({ ...chaos, romance: mood({ lilith: 6, beelzebub: 6, satan: 5 }) }))).toBe("A");
+  });
+  it("B1/B2/B3: book and sunglasses, or two proper weddings plus either; the style decides", () => {
+    for (const id of ["B1", "B2", "B3"]) expect(determineEnding(hero({ ...styled, weddingStyle: id }))).toBe(id);
+    expect(determineEnding(hero({ bought: { loveBook: true } }))).toBe("A");
+    const proper = { weddings: { 1: "B", 2: "B" }, weddingStyle: "B1" };
+    expect(determineEnding(hero({ ...proper, bought: { sunglasses: true } }))).toBe("B1");
+    expect(determineEnding(hero(proper))).toBe("A");
+  });
+  it("priority is C > E > B > D > A when several conditions hold", () => {
+    const all = { ...chaos, ...styled, ...cold, hardline: true, romance: mood({ lilith: 9, beelzebub: 6, satan: 6 }) };
+    expect(determineEnding(hero(all))).toBe("C");
+    expect(determineEnding(hero({ ...all, hardline: false }))).toBe("E");
+    expect(determineEnding(hero({ ...all, hardline: false, weddings: {} }))).toBe("B2");
+    expect(determineEnding(hero(cold))).toBe("D");
+    expect(determineEnding(hero({ hidden_d_score: 4 }))).toBe("A");
   });
 
   it("D: four different classes cleared in the last four runs with zero medals", () => {
@@ -379,7 +403,7 @@ describe("模組四：四大分支結局", () => {
     const store = memoryStore();
     for (const classId of ["swordsman", "mage", "priest"])
       expect(recordClear({ classId }, { ending: "A" }, store).medals).toEqual(["trueEnding"]);
-    expect(recordClear({ classId: "assassin" }, { ending: "B" }, store).medals).toEqual(["endingB", "allClasses"]);
+    expect(recordClear({ classId: "assassin" }, { ending: "B1" }, store).medals).toEqual(["weddingB1", "endingB", "allClasses"]);
   });
 
   it("皇家設定集 CG unlocks after any ending, 3 medals, or dev mode", () => {

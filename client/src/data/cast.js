@@ -9,14 +9,14 @@ export const CAST = Object.freeze({
     en: "Lilith",
     icon: "👑",
     role: "公主・腹黑逼宮派",
-    profile: "手握蓋好印章的《王位放棄契約書》，每天都在等父王簽名。表面孝順，實則財政鐵腕。",
+    profile: "手握蓋好印章的《王位放棄契約書》，每天都在等哥哥別西卜簽名。表面兄妹情深，實則財政鐵腕。",
   }),
   beelzebub: Object.freeze({
     id: "beelzebub",
     name: "別西卜",
     en: "Beelzebub",
     icon: "🐱",
-    role: "國王・慵懶美男子大叔",
+    role: "國王・慵懶美男子",
     profile: "抱著紫色貓咪頸枕、一看到公文就想睡。被撒旦擄走後反而過得比在王宮開心。",
   }),
   satan: Object.freeze({
@@ -27,8 +27,18 @@ export const CAST = Object.freeze({
     role: "魔王・195cm 威武猛男",
     profile: "100% 純度戀愛腦＋重度醋罈子。只要別西卜多看別人一眼，整個魔界就會跟著抓狂。",
   }),
+  goddess: Object.freeze({
+    id: "goddess",
+    name: "機率女神",
+    en: "Goddess",
+    icon: "🎲",
+    role: "腹黑神明・場邊啦啦隊",
+    profile: "每天幫全世界計算 49 種樣本空間。算數學的人她喜歡，請她喝全糖珍奶的人她更喜歡。",
+  }),
 });
-export const CAST_IDS = Object.freeze(["lilith", "beelzebub", "satan"]);
+export const CAST_IDS = Object.freeze(["lilith", "beelzebub", "satan", "goddess"]);
+/** 三陣營: the ones that ACH-13 and ending E look at. */
+export const FACTION_IDS = Object.freeze(["lilith", "beelzebub", "satan"]);
 
 export const HERO_NAME_KEY = "fatesword.heroName";
 export const HERO_NAME_MIN = 3;

@@ -1,4 +1,4 @@
-export type CastId = "lilith" | "beelzebub" | "satan";
+export type CastId = "lilith" | "beelzebub" | "satan" | "goddess";
 export interface CastMember {
   readonly id: CastId;
   readonly name: string;
@@ -10,6 +10,7 @@ export interface CastMember {
 type Store = Pick<Storage, "getItem" | "setItem"> | null | undefined;
 export const CAST: Readonly<Record<CastId, CastMember>>;
 export const CAST_IDS: readonly CastId[];
+export const FACTION_IDS: readonly CastId[];
 export const HERO_NAME_KEY: string;
 export const HERO_NAME_MIN: number;
 export const HERO_NAME_MAX: number;

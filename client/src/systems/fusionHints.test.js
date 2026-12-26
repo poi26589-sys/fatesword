@@ -56,13 +56,15 @@ describe("組合技即時配方提示", () => {
 });
 
 describe("跨職祭壇：自由選擇目標職業", () => {
-  it("排除自身職業，三選一", () => {
+  it("四職業都可選，本職標示 own", () => {
+    expect(shrineTargetOptions("swordsman").filter(t => t.own).map(t => t.id)).toEqual(["swordsman"]);
     expect(shrineTargetOptions("swordsman").map(t => t.id)).toEqual([
+      "swordsman",
       "mage",
       "priest",
       "assassin",
     ]);
-    expect(shrineTargetOptions("mage").map(t => t.trial)).toEqual([
+    expect(shrineTargetOptions("mage").filter(t => !t.own).map(t => t.trial)).toEqual([
       "數學題迷宮",
       "湖中女神與社恐骷髏",
       "超社恐派對找鑰匙",
@@ -73,11 +75,7 @@ describe("跨職祭壇：自由選擇目標職業", () => {
     const pure = shrineTargetOptions("priest", false);
     expect(pure.map(t => t.id)).toEqual(["swordsman", "mage", "priest", "assassin"]);
     expect(pure.find(t => t.id === "priest").temptation).toBe(true);
-    expect(shrineTargetOptions("priest", true).map(t => t.id)).toEqual([
-      "swordsman",
-      "mage",
-      "assassin",
-    ]);
+    expect(shrineTargetOptions("priest", true).some(t => t.temptation)).toBe(false);
   });
 
   it("試煉後只能選目標職業的技能；黑化贈禮抽取不限職業", () => {

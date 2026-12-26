@@ -3,6 +3,11 @@
  * `open` above 60%, `hurt` down to 30%, `low` below that.
  */
 export const ENEMY_TAUNTS = Object.freeze({
+  strayslime: {
+    open: "噗嚕？你也是新來的嗎？",
+    hurt: "等等，我只是教學用的啦！",
+    low: "教學結束…你可以出發了噗嚕…",
+  },
   goblin: {
     open: "地圖拿反了…這裡是哪？反正先搶你再說！",
     hurt: "等等！我只是路過問路的啦！",
@@ -101,12 +106,13 @@ export const ENEMY_TAUNTS = Object.freeze({
   // ---- v1.0 第三章：魔王城甜蜜寢宮 ----
   maid: { open: "寢宮打掃中，請勿踩髒地毯！", hurt: "我的骨頭散了一根！", low: "請…請幫我撿一下肋骨…" },
   letterbat: { open: "啾啾！撒旦大人的第 108 封情書請簽收！", hurt: "信封被你打皺了啦！", low: "情書…還沒送到…" },
-  cake: { open: "我是蛋糕！不是寶箱！快來吃我！", hurt: "奶油…奶油掉了！", low: "記得…冷藏保存…" },
+  cakemimic: { open: "我是蛋糕！不是寶箱！快來吃我！", hurt: "奶油…奶油掉了！", low: "記得…冷藏保存…" },
   pillowghost: { open: "噓～別西卜大人在午睡！", hurt: "我的棉花被打出來了！", low: "好想…被抱著睡…" },
   secretary: { open: "預約了嗎？撒旦大人今天的行程只有『陪別西卜』。", hurt: "行程表被你撕破了！", low: "我要申請…職災補償…" },
+  planner: { open: "流程表精準到秒！你這個插隊的給我出去！", hurt: "進場音樂還沒下，不准打我！", low: "預…預算又要追加了…" },
   cerberus: { open: "汪汪汪！三顆頭都在吃醋！", hurt: "左邊那顆先投降了！", low: "嗚汪…想要摸摸頭…" },
   heartknight: { open: "以愛之名，此路不通！", hurt: "我的愛心盾牌裂開了！", low: "愛…是會受傷的…" },
-  general: { open: "炎之將軍在此！為了魔王的蜜月燃燒吧！", hurt: "火…火要被你打熄了！", low: "我只是…怕冷而已…" },
+  general: { open: "才、才不是特地來保護蜜月的！只是剛好在這裡站崗！", hurt: "哼！剛剛是我讓你的！", low: "才沒有輸…只是尾巴抽筋…" },
   satanboss: { open: "誰敢打擾本王和別西卜的蜜月？！", hurt: "等等，別西卜在看，讓我帥一點地輸！", low: "親愛的…救我…" },
   debtcollector: { open: "莉莉絲殿下的帳單，連本帶利請簽收！", hurt: "打人不能抵債的喔！", low: "利…利息先欠著…" },
 });
@@ -117,13 +123,33 @@ const FALLBACK = {
   low: "我、我只是個雜魚啦！",
 };
 
-/** Pick the taunt for an enemy at its current HP. */
-export function enemyTaunt(enemy) {
+/** 撒旦 talks to you by his affinity (first match wins). */
+const SATAN_MOODS = Object.freeze([
+  { min: 12, open: "軍師！你來啦！……咳，面子問題，還是得打一場。", hurt: "輕一點！主桌的位子還留給你呢！", low: "好啦好啦…喜帖第一張就給你…" },
+  { min: 5, open: "是你啊！喜帖收到了嗎？……先過本王這關再說！", hurt: "自己人還下手這麼重？！", low: "行了行了…婚禮記得早點到…" },
+  { max: -3, open: "就是你！整天在別西卜旁邊轉來轉去，今天算總帳！", hurt: "情敵就只有這點本事？！", low: "可惡…別西卜只能看本王…" },
+]);
+
+function linesFor(enemy, romance) {
   const id = String(enemy?.id ?? "");
-  const lines = ENEMY_TAUNTS[id] ?? ENEMY_TAUNTS[id.replace(/-[ab]$/, "")] ?? FALLBACK;
+  const liking = Number(romance?.affinity?.satan) || 0;
+  const mood =
+    id === "satanboss" &&
+    (romance?.jealous && !romance?.heartMode
+      ? SATAN_MOODS[2]
+      : SATAN_MOODS.find(m => (m.min != null ? liking >= m.min : liking <= m.max)));
+  return mood || ENEMY_TAUNTS[id] || ENEMY_TAUNTS[id.replace(/-[ab]$/, "")] || FALLBACK;
+}
+
+/**
+ * Pick the taunt for an enemy at its current HP. A boss that already entered
+ * its second phase uses the last line, whatever the exact percentage.
+ */
+export function enemyTaunt(enemy, romance = null) {
+  const lines = linesFor(enemy, romance);
   const max = Number(enemy?.maxHp) || 1;
   const ratio = Math.max(0, Number(enemy?.hp) || 0) / max;
-  if (ratio <= 0.3) return lines.low;
+  if (enemy?.phase2Done || ratio <= 0.3) return lines.low;
   if (ratio <= 0.6) return lines.hurt;
   return lines.open;
 }

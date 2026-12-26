@@ -4,6 +4,9 @@ export interface ClassDefinition {
   id: "swordsman" | "mage" | "priest" | "assassin" | string;
   name: string;
   hp: number;
+  /** v7 base attack and starting shield. */
+  attack: number;
+  shield: number;
   tagline: string;
   description: string;
   color: string;

@@ -1,3 +1,4 @@
+export const UTILITY_MULTIPLIER_CAP: number;
 export const GODDESS_SLEEP_CHANCE: number;
 export const GODDESS_TRIPLE_CHANCE: number;
 export type StackStat = { key: string; strongKey?: string; kind: "damage" | "utility" | "pct"; cap?: number };

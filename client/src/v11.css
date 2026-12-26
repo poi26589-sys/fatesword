@@ -287,11 +287,8 @@
   .single-screen .gold-stat {
     padding-left: 6px;
   }
-  .single-screen .romance-mode {
-    max-width: 4.5em;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .single-screen .romance-mode-long {
+    display: none;
   }
 }
 

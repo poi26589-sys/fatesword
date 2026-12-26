@@ -70,7 +70,7 @@ describe("黑市介面", () => {
     expect(html).toContain("皇家好感度禮物專區");
     expect(html).toContain("皇家黑名單加價 +5 金");
     expect(html).toContain("已送出");
-    expect(html).toContain("50 金"); // 108 本 45 + 5
+    expect(html).toContain("45 金"); // 108 本 40 + 5
     expect(html).toContain("merchant-gift is-chain");
   });
 

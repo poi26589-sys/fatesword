@@ -35,6 +35,7 @@ import {
   classFusionUnlocks,
   fusionHintsForCandidate,
 } from "../../systems/fusionHints.js";
+import { canLearnCross, crossChances, crossStatus, isCrossClass } from "../../systems/crossClass.js";
 import { stackPreview } from "../../systems/skillStacking.js";
 import { blessedRoll, itemCount, loadedDieRoll } from "../../systems/blackMarket.js";
 import { ASSETS } from "./assets";
@@ -72,9 +73,6 @@ const CLASS_NAMES: Record<string, string> = {
   assassin: "刺客",
 };
 const CLASS_ORDER = ["swordsman", "mage", "priest", "assassin"];
-/** Quality → skill power multiplier shown on each history card. */
-const HISTORY_POWER: Record<string, number> = { weak: 0.7, normal: 1, strong: 1.5 };
-
 const CHEAT_NAMES: Record<string, string> = {
   swordsman: "物理拍桌",
   mage: "念力微調",
@@ -116,6 +114,9 @@ export default function ShrineFlow({
   onFinish,
   onUseItem,
   onNaturalRoll,
+  bendRoll,
+  onLosingStreak,
+  chapter = 1,
   initialTarget = null,
 }: {
   /** The player's own class: decides the cheat, never the trial. */
@@ -124,16 +125,23 @@ export default function ShrineFlow({
   initialTarget?: string | null;
   forced: 0 | 6 | 12 | null;
   player: any;
-  onDamage: (n: number) => void;
+  onDamage: (n: number, source: "trial" | "sacrifice") => void;
   onCorrupt: (rolls: any[]) => void;
   /** 聖光路線: become 牧師（聖光） and receive 【神聖審判】 at this roll's quality. */
   onSanctify: (roll: any) => void;
-  onLearn: (skill: any) => void;
+  /** `free`: 黑化贈禮, open to every class and never spends a 跨職機緣. */
+  onLearn: (skill: any, free?: boolean) => void;
   onFinish: () => void;
   /** Consume a held black-market item (loaded die, flyer, banana peel). */
   onUseItem?: (key: string) => void;
   /** An honest roll (no cheat, no loaded die, no forced pair): for achievements. */
   onNaturalRoll?: (roll: any) => void;
+  /** Queued fate (女神的加碼／懲罰) bends the next honest roll. */
+  bendRoll?: (roll: any) => any;
+  /** 5+ throws and the last three keep falling (期待值破產王). */
+  onLosingStreak?: () => void;
+  /** Current chapter: decides which 跨職機緣 are open. */
+  chapter?: number;
 }) {
   // Which class to steal from; its trial is the one played.
   const [target, setTarget] = useState<string | null>(initialTarget);
@@ -261,7 +269,11 @@ export default function ShrineFlow({
     const cheat = loadedNext && !bonus && stage !== "corruptDice" && stage !== "holyDice";
     // 【灌鉛的幸運六面骰】 from the black market: the next shrine roll is 11/12.
     const leadDie = !cheat && (Number(player?.items?.loadedDie) || 0) > 0;
-    const r = cheat ? rollLoadedDice() : leadDie ? loadedDieRoll() : forced != null ? rollDice(forced) : blessedRoll(rollDice(forced), player);
+    const honest = () => {
+      const natural = blessedRoll(rollDice(forced), player);
+      return bendRoll?.(natural) ?? natural;
+    };
+    const r = cheat ? rollLoadedDice() : leadDie ? loadedDieRoll() : forced != null ? rollDice(forced) : honest();
     if (cheat) setLoadedNext(false);
     if (!cheat && !leadDie && forced == null) onNaturalRoll?.(r);
     if (leadDie) {
@@ -280,11 +292,19 @@ export default function ShrineFlow({
       } else {
         setRolls(v => [...v, r]);
         setCheatIndex(null);
+        const last = [...rolls, r].slice(-3).map(x => x.total);
+        if (rolls.length >= 4 && last[0] > last[1] && last[1] > last[2]) onLosingStreak?.();
       }
     }, DICE_ROLL_MS);
   }
 
+  /** 黑化贈禮 ignores the 跨職機緣 limit. */
+  function learnable(id: string) {
+    return bonus || canLearnCross(player, id, chapter);
+  }
+
   function chooseSkill(id: string) {
+    if (!learnable(id)) return;
     const permanent = bonus
       ? 1
       : id === doubleId
@@ -294,11 +314,11 @@ export default function ShrineFlow({
     const s = { ...base, anomaly: chosen?.anomaly ?? null };
     const existing = player.skills.findIndex((p: any) => p.id === id);
     if (existing >= 0) {
-      onLearn({ ...s, replaceIndex: existing });
+      onLearn({ ...s, replaceIndex: existing }, bonus);
       afterLearn();
     } else if (player.skills.length >= 4) setPending(s);
     else {
-      onLearn(s);
+      onLearn(s, bonus);
       afterLearn();
     }
   }
@@ -374,7 +394,7 @@ export default function ShrineFlow({
 
     setCheatUsed(applied.used);
     setRolls(applied.rolls);
-    if (applied.hpCost) onDamage(applied.hpCost);
+    if (applied.hpCost) onDamage(applied.hpCost, "sacrifice");
     if (applied.loadedNext) {
       setLoadedNext(true);
       setChosen(null);
@@ -420,7 +440,7 @@ export default function ShrineFlow({
     setBloodUsed(true);
     onUseItem?.("bloodDie");
     setRolls(applied.rolls);
-    if (applied.hpCost) onDamage(applied.hpCost);
+    if (applied.hpCost) onDamage(applied.hpCost, "sacrifice");
     setBlessedIndex(applied.modifiedIndex);
     setCheatIndex(applied.modifiedIndex);
     setChosen(applied.rolls[applied.modifiedIndex]);
@@ -444,7 +464,7 @@ export default function ShrineFlow({
     });
     const bloodLocked = bloodDice <= 0 && !bloodUsed;
     const bloodReason = bloodLocked
-      ? "背包沒有【黑市灌鉛魔骰】，請向黑市商人・阿財購買。"
+      ? "背包沒有【黑市灌鉛魔骰】，請到黑市購買。"
       : bloodUsed
         ? "本次祭壇已使用過灌鉛魔骰（1 / 1）。"
         : rolling
@@ -596,6 +616,8 @@ export default function ShrineFlow({
   }
 
   function renderComboBanner(id: string, candidate?: any) {
+    if (!learnable(id))
+      return <span className="combo-banner is-potential">🔒 {isCrossClass(player, id) ? "本輪跨職機緣不足" : "無法學習"}</span>;
     const mine = player.skills.find((skill: any) => skill.id === id);
     if (mine && candidate) {
       const p = stackPreview(mine, candidate);
@@ -652,18 +674,24 @@ export default function ShrineFlow({
           <section className="shrine-stage-panel shrine-target-panel">
             <div className="shrine-stage-copy">
               <strong>你想偷學哪個職業的禁忌絕學？</strong>
-              <span>選擇後必須通過該職業的荒謬考驗！</span>
+              <span data-testid="cross-status">選擇後必須通過該職業的荒謬考驗！{crossStatus(player, chapter)}</span>
             </div>
             <div className="shrine-target-grid">
               {shrineTargetOptions(classId, Boolean(player?.evil), Boolean(player?.holy)).map(t => {
                 const unlocks = classFusionUnlocks(t.id, owned, evilOpts);
+                const closed =
+                  !t.own &&
+                  crossChances(player, chapter) <= 0 &&
+                  !owned.some(s => (SKILLS as any)[s.id]?.classId === t.id);
                 const art =
                   t.temptation ? ASSETS.priestevil : (ASSETS as any)[t.id];
                 return (
                   <button
                     key={t.id}
                     type="button"
-                    className={`shrine-target-card target-${t.id} ${t.temptation ? "is-temptation" : ""} ${unlocks.length ? "has-unlock" : ""}`}
+                    className={`shrine-target-card target-${t.id} ${t.temptation ? "is-temptation" : ""} ${unlocks.length ? "has-unlock" : ""} ${closed ? "is-closed" : ""}`}
+                    disabled={closed}
+                    title={closed ? crossStatus(player, chapter) : undefined}
                     onClick={() => {
                       setTarget(t.id);
                       setStage("trial");
@@ -677,11 +705,11 @@ export default function ShrineFlow({
                     )}
                     <img src={art} alt="" draggable={false} />
                     <span className="target-name">
-                      {t.temptation ? "黑化誘惑" : `偷學${t.name}`}
+                      {t.temptation ? "黑化誘惑" : t.own ? `精進本職・${t.name}` : `偷學${t.name}`}
                     </span>
                     <strong className="target-trial">{t.trial}</strong>
                     <small className="target-win">{t.win}</small>
-                    <small className="target-lose">{t.lose}</small>
+                    <small className="target-lose">{closed ? "🔒 跨職機緣未開放" : t.lose}</small>
                   </button>
                 );
               })}
@@ -691,7 +719,7 @@ export default function ShrineFlow({
         {stage === "trial" && Trial && (
           <Trial
             onComplete={complete}
-            onDamage={onDamage}
+            onDamage={(n: number) => onDamage(n, "trial")}
             perks={player?.items}
             onUseItem={onUseItem}
             faithChoice={classId === "priest" && target === "priest" && !player?.evil && !player?.holy}
@@ -895,7 +923,7 @@ export default function ShrineFlow({
                         <span>第 {i + 1} 次</span>
                         <b>{r.total}</b>
                         <small>
-                          {r.dice[0]}+{r.dice[1]} · <em className={`history-q ${r.quality}`}>{QUALITY[r.quality].name} ×{HISTORY_POWER[r.quality] ?? 1}</em>
+                          {r.dice[0]}+{r.dice[1]} · <em className={`history-q ${r.quality}`}>{QUALITY[r.quality].name} ×{r.multiplier}</em>
                         </small>
                         <AnomalyBadge dice={r.dice} compact />
                       </div>
@@ -996,7 +1024,7 @@ export default function ShrineFlow({
               <strong>{bonus ? "不限職業技能池：黑化後仍保留全部選項。" : `套用 ${chosen?.total} 點「${QUALITY[chosen?.quality]?.name}」品質。`}</strong>
               <span title="點擊技能卡即可學習；卡片說明保留完整風險">
                 {bonus
-                  ? "神聖技能已鎖定，但暗黑與其他職業技能都可分頁查看。"
+                  ? "不受跨職機緣限制、也不會消耗機緣。神聖技能學了也會鎖定。"
                   : `${doubleId ? "金色標記技能永久傷害加倍。" : result?.damageMultiplier === 0.5 ? "試煉失敗，學到的技能傷害減半。" : `從${CLASS_NAMES[target ?? ""] ?? ""}技能中任選一招。`} 點擊卡片學習。`}
               </span>
             </div>
@@ -1036,7 +1064,8 @@ export default function ShrineFlow({
                     compact
                     player={player}
                     planning
-                    actionLabel="學習"
+                    actionLabel={learnable(s.id) ? "學習" : "跨職機緣不足"}
+                    disabled={!learnable(s.id)}
                     locked={player.evil && s.tags?.includes("神聖")}
                     onClick={() => chooseSkill(s.id)}
                   />
@@ -1060,7 +1089,7 @@ export default function ShrineFlow({
                   player={player}
                   actionLabel="替換"
                   onClick={() => {
-                    onLearn({ ...pending, replaceIndex: i });
+                    onLearn({ ...pending, replaceIndex: i }, bonus);
                     afterLearn();
                   }}
                 />

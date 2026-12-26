@@ -41,12 +41,12 @@ describe("通關戰績統計", () => {
 describe("戰敗畫面與重看序章", () => {
   it("吐槽台詞固定挑選、來自公主或女神", () => {
     expect(defeatRoast(3, 2)).toBe(defeatRoast(3, 2));
-    for (const r of DEFEAT_ROASTS) expect(["莉莉絲", "命運女神"]).toContain(r.speaker);
+    for (const r of DEFEAT_ROASTS) expect(["莉莉絲", "機率女神"]).toContain(r.speaker);
   });
 
   it("戰敗提供同職業再戰與返回選角；序章按鈕在導覽列", () => {
-    expect(home).toContain("⚔️ 同職業再戰一局");
-    expect(home).toContain("🏠 返回選擇冒險者");
+    const defeat = readFileSync(resolve(__dirname, "DefeatDialog.tsx"), "utf8");
+    for (const text of ["⚔️ 重新開始", "📂 讀取存檔", "返回選擇冒險者"]) expect(defeat).toContain(text);
     expect(home).toContain("🎬 重看序章");
     expect(home).not.toContain("hero-replay");
   });

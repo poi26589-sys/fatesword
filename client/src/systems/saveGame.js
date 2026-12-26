@@ -24,8 +24,11 @@ export const SAVE_KEY = "fatesword_save_v1";
 export const LEGACY_SAVE_KEYS = Object.freeze(["fatesword-save-v1"]);
 /** v2: the linear 9-node route became the three-chapter branching map.
  *  v3: v0.5 balance (multi-hit growth, level caps).
- *  v4: v1.0 seeded routes, new chapter 2-3 maps, affinity — older saves are dropped. */
-export const SAVE_VERSION = 4;
+ *  v4: v1.0 seeded routes, new chapter 2-3 maps, affinity — older saves are dropped.
+ *  v5: v7 sheet — chapter 3 grew from 8 to 12 steps. v4 saves still load; one
+ *  that was inside chapter 3 restarts at that chapter's entrance. */
+export const SAVE_VERSION = 5;
+const CHAPTER3_REWORK_FROM = 4;
 
 function storageOrNull(storage) {
   if (storage !== undefined) return storage;
@@ -42,7 +45,7 @@ export function persistSkill(skill) {
 }
 
 /** Snapshot of a run, safe to JSON.stringify. */
-export function buildSave({ player, route, completed, combat, gold, eventId, pity }) {
+export function buildSave({ player, route, completed, combat, gold, eventId, pity, shop, merchantPending }) {
   const skills = (player?.skills ?? []).map(persistSkill);
   const savedPlayer = { ...player, skills };
   return {
@@ -60,6 +63,9 @@ export function buildSave({ player, route, completed, combat, gold, eventId, pit
     completed: Boolean(completed),
     gold: Math.max(0, Number(gold) || 0),
     eventId: eventId ?? null,
+    // The open stall (shelf, sold items, refreshes left): a reload shows it as is.
+    shop: shop ? JSON.parse(JSON.stringify(shop)) : null,
+    merchantPending: shop && merchantPending ? persistSkill(merchantPending) : null,
     hp: player?.hp,
     maxHp: player?.maxHp,
     shield: player?.shield ?? 0,
@@ -71,14 +77,19 @@ export function buildSave({ player, route, completed, combat, gold, eventId, pit
   };
 }
 
-/** A run that is over (dead, or the 魔王城 ending reached) is never offered. */
+/**
+ * A run that is over (dead, or its 魔王城 ending already recorded) is never
+ * offered. A final fight that is won but whose ending is not stored yet
+ * (`player.ended`, set by the page together with the clear history) stays, so
+ * a reload picks the ending flow up again.
+ */
 export function isFinishedRun(save) {
   if (!save?.player) return true;
   if ((Number(save.player.hp) || 0) <= 0) return true;
   if (save.combat?.phase === "lost") return true;
   return (
     isFinalNode(routeNode(save.route)) &&
-    (save.completed || save.combat?.phase === "won")
+    (save.combat?.phase === "won" ? Boolean(save.player.ended) : Boolean(save.completed))
   );
 }
 
@@ -99,6 +110,29 @@ function restorePlayer(player) {
   return { ...player, skills: player.skills.slice(0, 4).map(restoreSkill) };
 }
 
+/** v4 → v5: same run, but an old chapter-3 position no longer exists. */
+function migrateSave(s) {
+  if (s?.version !== CHAPTER3_REWORK_FROM) return s;
+  if (s.route?.chapter !== 3 || !s.route.at) return { ...s, version: SAVE_VERSION };
+  return {
+    ...s,
+    version: SAVE_VERSION,
+    route: { ...s.route, at: null, visited: [] },
+    completed: true,
+    combat: null,
+    eventId: null,
+  };
+}
+
+/** The final boss is down but the ending was not recorded: resume there. */
+export function endingPending(save) {
+  return (
+    isFinalNode(routeNode(save?.route)) &&
+    save?.combat?.phase === "won" &&
+    !save.player?.ended
+  );
+}
+
 /** Parse and validate a raw JSON string. Returns null for anything unusable. */
 export function parseSave(raw) {
   let s;
@@ -107,6 +141,7 @@ export function parseSave(raw) {
   } catch {
     return null;
   }
+  s = migrateSave(s);
   if (
     !s ||
     s.version !== SAVE_VERSION ||
@@ -167,6 +202,33 @@ export function clearSave(storage) {
   try {
     store.removeItem(SAVE_KEY);
     for (const key of LEGACY_SAVE_KEYS) store.removeItem(key);
+  } catch {
+    /* ignore */
+  }
+}
+
+// ---------------- 章節休整存檔點 (陣亡視窗【讀取存檔】) ----------------
+export const CHECKPOINT_KEY = "fatesword_checkpoint_v1";
+/** Written at every chapter entrance; survives a defeat. */
+export function writeCheckpoint(state, storage) {
+  try {
+    storageOrNull(storage)?.setItem(CHECKPOINT_KEY, JSON.stringify(buildSave(state)));
+    return true;
+  } catch {
+    return false;
+  }
+}
+export function readCheckpoint(storage) {
+  try {
+    const raw = storageOrNull(storage)?.getItem(CHECKPOINT_KEY);
+    return raw ? parseSave(raw) : null;
+  } catch {
+    return null;
+  }
+}
+export function clearCheckpoint(storage) {
+  try {
+    storageOrNull(storage)?.removeItem(CHECKPOINT_KEY);
   } catch {
     /* ignore */
   }

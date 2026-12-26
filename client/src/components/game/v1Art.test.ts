@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { CHAPTER_NODES } from "../../systems/routeMap.js";
 import { ENCOUNTERS } from "../../systems/combatEngine.js";
 import { ENDINGS } from "../../systems/endings.js";
-import { MONSTER_SHEET, MONSTER_SHEET_CH2, MONSTER_SHEET_CH3, monsterArt } from "./assets";
+import { ASSETS, SOLO_TILE, MONSTER_SHEET, MONSTER_SHEET_CH2, MONSTER_SHEET_CH3, monsterArt } from "./assets";
 import { AffinityBar, RoyalCodex, SafeImage } from "./RoyalUI";
 import { newRomance } from "../../systems/affinity.js";
 
@@ -33,6 +33,7 @@ describe("v1.0 新圖資源", () => {
     for (const ch of [1, 2, 3]) {
       for (const node of CHAPTER_NODES[ch].filter(n => n.encounter)) {
         for (const enemy of (ENCOUNTERS as any)[node.encounter!]) {
+          if (enemy.id === "chickenboss") continue; // has a picture of its own
           expect(monsterArt(enemy).src, `${node.id} ${enemy.id}`).toBe(sheetFor(ch));
           expect(monsterArt(enemy).tile).toBeGreaterThanOrEqual(0);
           expect(monsterArt(enemy).tile).toBeLessThanOrEqual(8);
@@ -41,7 +42,7 @@ describe("v1.0 新圖資源", () => {
     }
     expect(monsterArt({ id: "foxboss" })).toEqual({ src: MONSTER_SHEET_CH2, tile: 8 });
     expect(monsterArt({ id: "satanboss" })).toEqual({ src: MONSTER_SHEET_CH3, tile: 8 });
-    expect(monsterArt({ id: "chickenboss" })).toEqual({ src: MONSTER_SHEET, tile: 4 });
+    expect(monsterArt({ id: "chickenboss" })).toEqual({ src: ASSETS.chicken, tile: SOLO_TILE });
   });
 
   it("ending pictures exist or fall back gracefully", () => {

@@ -2,10 +2,10 @@
  * Three-chapter branching route with fog of war.
  *
  *   第一章：初入迷霧森林（12 步）→ 第二章：古代遺蹟溫泉鄉（12 步）
- *   → 第三章：魔王城甜蜜寢宮（8 步，最終決戰與四大結局）
+ *   → 第三章：魔王城甜蜜寢宮（12 步，最終決戰與七大結局）
  *
- * v1.0: every new run carries a `seed`; chapters 1-2 are reshuffled from it
- * (see chapterNodes), chapter 3 keeps its hand-made layout.
+ * v1.0: every new run carries a `seed`; all three chapters are reshuffled
+ * from it (see chapterNodes).
  *
  * Each chapter is a list of layers (left → right). A node links to one or more
  * nodes in the next layer; the links are derived from the layer widths so every
@@ -117,8 +117,8 @@ const CH2 = [
     ["shrine", "古代命運祭壇", "古代版灌鉛骰？"],
   ],
   [
-    ["elite", "精英：偷拍狸貓狗仔", "專拍別西卜泡湯照的狗仔", "tanuki"],
-    ["elite", "精英：鴨鴨國王浴車", "皇家泡泡浴車撞過來了", "duckking"],
+    ["elite", "精英：溫泉攝影狗仔妖精", "專拍別西卜泡湯照的狗仔", "tanuki"],
+    ["elite", "精英：黃金鴨子澡盆戰車", "黃金澡盆一路撞過來了", "duckking"],
   ],
   [
     ["event", "飛鴿速遞站", "莉莉絲的催簽快遞到了"],
@@ -137,22 +137,51 @@ const CH2 = [
 
 const CH3 = [
   [["battle", "魔王城玄關", "骷髏女僕長與情書蝙蝠迎賓", "maidbat"]],
-  [["merchant", "黑市商人・阿財", "阿財在城門口擺攤"]],
   [
+    ["merchant", "黑市商人・阿財", "阿財在城門口擺攤"],
     ["battle", "婚禮蛋糕試吃區", "蛋糕會咬人", "cakemimic"],
-    ["camp", "城內營火", "最後一次烤棉花糖"],
-    ["event", "寢宮走廊", "牆上掛滿了別西卜的照片"],
   ],
   [
-    ["elite", "精英：三頭戀愛犬", "三顆頭各自想談戀愛", "cerberus"],
-    ["elite", "精英：愛心重裝騎士", "不准打擾蜜月的騎士", "heartknight"],
+    ["event", "寢宮走廊", "牆上掛滿了別西卜的照片"],
+    ["battle", "抱枕儲藏室", "別西卜的抱枕幽靈在站崗", "pillowghost"],
+    ["shrine", "魔王城祭壇", "連骰子都繫上了蝴蝶結"],
   ],
-  [["event", "傳令官休息室", "撒旦的傳令官在這裡交接"]],
+  [
+    ["camp", "城內營火", "一邊烤馬卡龍一邊回血"],
+    ["event", "婚禮排練廳", "骷髏樂隊正在練進行曲"],
+    ["battle", "愛心黑騎士", "以愛之名，此路不通", "heartknight"],
+  ],
+  [
+    ["battle", "撒嬌三頭犬狗屋", "三顆頭輪流要你摸", "cerberus"],
+    ["event", "傳令官休息室", "撒旦的傳令官在這裡交接"],
+    ["merchant", "黑市商人・阿財", "阿財兼賣婚禮小物"],
+  ],
   [
     ["battle", "魔王秘書室", "秘書官在整理婚禮名單", "secretary"],
-    ["camp", "甜蜜寢宮前營火", "決戰前的最後休息"],
+    ["camp", "御花園營火", "玫瑰花叢旁的野餐墊"],
+    ["shrine", "寢宮玫瑰祭壇", "花瓣占卜其實也是機率"],
   ],
-  [["elite", "寢宮守門・烈焰魔將", "最後的守門精英", "general"]],
+  [
+    ["event", "馬卡龍廚房", "撒旦親手烤的那一種"],
+    ["battle", "情書收發室", "女僕長與蝙蝠在分類情書", "maidbat"],
+    ["event", "密道", "聽說通往頸枕收藏室"],
+  ],
+  [
+    ["elite", "精英：魔王軍首席婚禮企劃師", "流程表上沒有「打擾」這一項", "planner"],
+    ["elite", "精英：傲嬌龍人總司令", "「才、才不是為了保護蜜月！」", "general"],
+  ],
+  [
+    ["camp", "甜蜜寢宮前營火", "養足精神再上"],
+    ["event", "紅毯盡頭", "賓客名單上有你的名字"],
+  ],
+  [
+    ["battle", "寢宮門禁", "三頭犬換班站崗", "cerberus"],
+    ["merchant", "黑市商人・阿財", "阿財的婚禮前清倉"],
+  ],
+  [
+    ["camp", "決戰前營火", "決戰前最後的休息"],
+    ["shrine", "寢宮門前祭壇", "最後一次改寫命運"],
+  ],
   [["boss", "魔王城甜蜜寢宮", "拯救，還是打擾？", "satanboss"]],
 ];
 
@@ -282,7 +311,7 @@ export function newRouteSeed(rng = Math.random) {
 }
 
 /** Layers (1-based) that keep their hand-made content: entrance, 精英 gate, boss. */
-const FIXED_LAYERS = Object.freeze({ 1: [1, 8, 12], 2: [1, 8, 12] });
+const FIXED_LAYERS = Object.freeze({ 1: [1, 8, 12], 2: [1, 8, 12], 3: [1, 8, 12] });
 /**
  * v1.1 黃金比例: the 23 shuffled steps of a 12-step chapter are dealt from
  * this exact bag (≈ the hand-made maps): with the fixed entrance fight that is
@@ -448,11 +477,11 @@ function searchKinds(chapter, start, probe, rng) {
 const layoutCache = new Map();
 
 /**
- * Chapter nodes for a route seed. Chapters 1-2 are reshuffled per seed (node
+ * Chapter nodes for a route seed. Chapters are reshuffled per seed (node
  * kinds, names, encounters; the fork shape, entrance, 第 8 步精英 gate and the
  * boss stay), dealt from NODE_BAG and retried until every path has a 祭壇 and
- * a 營火, at least 3 normal battles and 2 奇遇, with no 營火接營火. Chapter 3
- * and seedless routes use the hand-made layout.
+ * a 營火, at least 3 normal battles and 2 奇遇, with no 營火接營火.
+ * Seedless routes use the hand-made layout.
  */
 export function chapterNodes(chapterId, seed) {
   const chapter = CHAPTERS.find(c => c.id === chapterId);
@@ -555,11 +584,11 @@ export const SIGHT_LAYERS = 2;
  * and so is the chapter boss (the goal is always in view). Nodes further
  * away are silhouettes: their kind shows, their name stays "???".
  */
-export function visibleIds(route) {
+export function visibleIds(route, sight = SIGHT_LAYERS) {
   const ids = new Set(route?.visited ?? []);
   if (route?.at) ids.add(route.at);
   for (const n of nextChoices(route)) ids.add(n.id);
-  const horizon = routeStep(route) + SIGHT_LAYERS;
+  const horizon = routeStep(route) + sight;
   for (const n of chapterNodes(route?.chapter, route?.seed) ?? []) {
     if (n.layer <= horizon || n.type === "boss") ids.add(n.id);
   }

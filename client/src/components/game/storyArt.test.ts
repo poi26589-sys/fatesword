@@ -27,11 +27,10 @@ describe("劇情插畫分鏡", () => {
   });
 });
 
-describe("真結局第三幕：御姐公主登基", () => {
-  it("左格是加冕插畫與女王台詞，有 SVG 備援", async () => {
+describe("結局 A 第三幕：女王登基、全員出遊", () => {
+  it("左格是 v7 結局 CG 與女王台詞", async () => {
     const { ENDING_CORONATION } = await import("../../data/story.js");
-    expect(src(ENDING_CORONATION.cast)).toContain("story/ending-3-coronation.png");
-    expect(SCENES).toHaveProperty(ENDING_CORONATION.cast as string);
-    expect(ENDING_CORONATION.line).toContain("本宮只好忍痛繼承大統了呢");
+    expect(src(ENDING_CORONATION.cast)).toContain("cg-end-a.webp");
+    expect(ENDING_CORONATION.line).toContain("本宮只好忍痛登基了呢");
   });
 });

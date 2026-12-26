@@ -3,6 +3,8 @@
  * `stash` items are kept in `player.items[stashKey]` until a later system
  * consumes them; `instant` items take effect on purchase.
  */
+import { BATTLE_ITEM_LIST } from "./battleItems.js";
+
 export const MERCHANT = Object.freeze({
   name: "黑市商人・阿財",
   line: "噓！別跟撒旦說是我賣給你的，這批貨連機率女神都不知道！",
@@ -192,7 +194,7 @@ export const GIFTS = Object.freeze(
       price: 25,
       kind: "gift",
       affinity: { lilith: 2, beelzebub: -1 },
-      effect: "莉莉絲 +2／別西卜 -1：「父王，蓋一下就好，一下下。」",
+      effect: "莉莉絲 +2／別西卜 -1：「哥哥，蓋一下就好，一下下。」",
     },
     {
       id: "blackCoffee",
@@ -235,31 +237,146 @@ export const GIFTS = Object.freeze(
   ].map(item => Object.freeze(item))
 );
 
-/** 連鎖關鍵禁書: only stocked (100%) once 撒旦 is jealous. */
+/** 連鎖關鍵禁書: always stocked once 撒旦 is jealous, otherwise a 雙刃劍 draw. */
 export const LOVE_BOOK = Object.freeze({
   id: "loveBook",
   name: "《愛妻解鎖 108 姿勢（？）全圖鑑》",
   icon: "📕",
-  price: 45,
+  price: 40,
   kind: "stash",
   stashKey: "loveBook",
-  effect: "連鎖關鍵禁書：交給【撒旦傳令官】→ 撒旦好感暴升 MAX，解除魔物傷害加倍！",
+  affinity: Object.freeze({ satan: 4, lilith: -2 }),
+  effect: "撒旦 +4／莉莉絲 -2・交給【撒旦傳令官】→ 撒旦好感 MAX，解除魔物傷害加倍！",
+  quip: "莉莉絲：「你拿公費去買這種奇怪的書？！」",
 });
 
-/** Stocked together with the book: immune to 愛心閃光攻擊. */
+/** Immune to 愛心閃光攻擊 and the 愛心雷射. */
 export const SUNGLASSES = Object.freeze({
   id: "sunglasses",
-  name: "抗閃光墨鏡",
+  name: "《絕對抗閃光・加厚黑墨鏡》",
   icon: "🕶️",
   price: 20,
   kind: "stash",
   stashKey: "sunglasses",
-  effect: "永久佩戴：完全免疫魔物的愛心閃光攻擊（不會被閃瞎）。",
+  affinity: Object.freeze({ beelzebub: -1, satan: -1 }),
+  classAffinity: Object.freeze({ assassin: Object.freeze({ satan: 2 }), priest: Object.freeze({ lilith: -1 }) }),
+  effect: "別西卜 -1／撒旦 -1・免疫「愛心閃光攻擊」與致盲（刺客改為撒旦 +1；牧師再莉莉絲 -1）",
+  quip: "撒旦：「我們明明那麼甜，你戴墨鏡是什麼意思？」",
 });
+
+/**
+ * v7 黑市雙刃劍: strong goods that cost somebody's affection. `affinity` is
+ * applied on purchase, `classAffinity` on top of it for that class.
+ */
+export const DOUBLE_EDGED = Object.freeze(
+  [
+    LOVE_BOOK,
+    {
+      id: "timecard",
+      name: "《別西卜の早起打卡考勤表》",
+      icon: "⏰",
+      price: 25,
+      kind: "stash",
+      stashKey: "timecard",
+      affinity: { lilith: 2, beelzebub: -2 },
+      classAffinity: { swordsman: { lilith: 2 } },
+      effect: "莉莉絲 +2／別西卜 -2・每進新章節額外 +15 金津貼（劍士再莉莉絲 +2）",
+      quip: "別西卜：「叛徒！你竟然幫我妹做打卡鐘？！」",
+    },
+    SUNGLASSES,
+    {
+      id: "concealer",
+      name: "《莉莉絲的黑眼圈遮瑕膏》",
+      icon: "🧴",
+      price: 30,
+      kind: "concealer",
+      heal: 35,
+      effect: "自己用：回復 35 HP＋淨化負面狀態，莉莉絲 -2／送給她：莉莉絲 +3（法師再 +2）",
+      quip: "莉莉絲：「還是熬夜寫論文的法師懂我……！」",
+    },
+    {
+      id: "fakePillow",
+      name: "《皇家限定・二手貓咪頸枕（高仿）》",
+      icon: "🧣",
+      price: 35,
+      kind: "stash",
+      stashKey: "fakePillow",
+      affinity: { beelzebub: -3, satan: 1 },
+      classAffinity: { assassin: { beelzebub: -1 } },
+      effect: "別西卜 -3／撒旦 +1・每場戰鬥開場自帶 +15 護盾（刺客再別西卜 -1）",
+      quip: "別西卜：「這不是正品！你這騙子！」",
+    },
+  ].map(item => Object.freeze(item))
+);
+
+/** 阿財特選: ~25% of stalls, once per run. */
+export const FORBIDDEN_BOOK = Object.freeze({
+  id: "forbiddenBook",
+  name: "《禁忌的跨職秘笈（阿財特選）》",
+  icon: "🍽️",
+  price: 150,
+  kind: "forbidden",
+  affinity: Object.freeze({ lilith: -3, satan: 1 }),
+  classAffinity: Object.freeze({ priest: Object.freeze({ satan: 2 }) }),
+  effect: "莉莉絲 -3／撒旦 +1・再開 1 次跨職技能＋頭頂「白瓷盤子」（全傷害 +10%，牧師再撒旦 +2）",
+  quip: "阿財：「恭喜老闆！這個盤子會一直在你頭上發光喔！」",
+});
+
+/** 兩款互斥的神秘美白面膜: only one kind per run, both cure 印堂發黑. */
+export const MASKS = Object.freeze(
+  [
+    {
+      id: "maskPearl",
+      name: "神秘美白面膜・皇家珍珠款",
+      icon: "🧖",
+      price: 35,
+      kind: "mask",
+      stashKey: "maskPearl",
+      effect: "解除「印堂發黑」（與魔界黑炭款互斥，一輪只能買一款）。沒用到可轉賣莉莉絲。",
+    },
+    {
+      id: "maskCharcoal",
+      name: "神秘美白面膜・魔界黑炭款",
+      icon: "🖤",
+      price: 35,
+      kind: "mask",
+      stashKey: "maskCharcoal",
+      effect: "解除「印堂發黑」（與皇家珍珠款互斥，一輪只能買一款）。沒用到可轉賣莉莉絲。",
+    },
+  ].map(item => Object.freeze(item))
+);
+
+/** 出售道具好感度彩蛋. */
+export const SELL_OFFERS = Object.freeze(
+  [
+    {
+      id: "sellPillow",
+      keys: ["royalPillow"],
+      icon: "🐱",
+      label: "把【御用貓咪頸枕】賣給阿財",
+      gold: 50,
+      affinity: { beelzebub: -5 },
+      ledger: "sell/royalPillow",
+      effect: "+50 金・別西卜 -5",
+      quip: "遠方傳來拖鞋被握緊的聲音。",
+    },
+    {
+      id: "sellMask",
+      keys: ["maskPearl", "maskCharcoal"],
+      icon: "🧖",
+      label: "把【神秘美白面膜】轉賣給莉莉絲",
+      gold: 40,
+      affinity: { lilith: 2 },
+      ledger: "sell/mask",
+      effect: "+40 金・莉莉絲 +2",
+      quip: "莉莉絲：「熬夜批公文超需要的……才、才不是在謝你！」",
+    },
+  ].map(offer => Object.freeze(offer))
+);
 
 export const MERCHANT_ITEMS_BY_ID = Object.freeze(
   Object.fromEntries(
-    [...MERCHANT_ITEMS, ...PREMIUM_ITEMS, MEMORY_CRYSTAL, ...RELICS, ...GIFTS, LOVE_BOOK, SUNGLASSES].map(item => [item.id, item])
+    [...MERCHANT_ITEMS, ...PREMIUM_ITEMS, MEMORY_CRYSTAL, ...RELICS, ...GIFTS, ...DOUBLE_EDGED, FORBIDDEN_BOOK, ...MASKS].map(item => [item.id, item])
   )
 );
 
@@ -275,6 +392,18 @@ export const STASH_BADGES = Object.freeze([
   { key: "heartQueen", icon: "♥️", name: "紅心王后護身符" },
   { key: LOVE_BOOK.stashKey, icon: LOVE_BOOK.icon, name: LOVE_BOOK.name },
   { key: SUNGLASSES.stashKey, icon: SUNGLASSES.icon, name: SUNGLASSES.name },
+  { key: "timecard", icon: "⏰", name: "早起打卡考勤表（換章 +15 金）" },
+  { key: "fakePillow", icon: "🧣", name: "高仿貓咪頸枕（開場護盾 +15）" },
+  { key: "royalPillow", icon: "🐱", name: "御用貓咪頸枕（最終戰加油回血）" },
+  { key: "plate", icon: "🍽️", name: "白瓷盤子（全傷害 +10%）" },
+  { key: "maskPearl", icon: "🧖", name: "美白面膜・皇家珍珠款" },
+  { key: "maskCharcoal", icon: "🖤", name: "美白面膜・魔界黑炭款" },
+  { key: "oddCharm", icon: "🔮", name: "全奇數幸運符（奇數總和傷害 +20%）" },
+  { key: "evenSeal", icon: "🎯", name: "全偶數暴擊章（偶數總和暴擊 +20%）" },
+  { key: "expenseNote", icon: "🧾", name: "皇室報帳單（黑市折抵 30 金）" },
+  { key: "leekCoupon", icon: "🥬", name: "阿財的良心券（下次購物 9 折）" },
+  { key: "vipKey", icon: "🗝️", name: "VIP 秘密通道鑰匙（可跳過 1 場精英）" },
+  ...BATTLE_ITEM_LIST.map(item => ({ key: item.key, icon: item.icon, name: `${item.name}（戰鬥中使用）` })),
 ]);
 
 export const DAIFUKU_GOSSIP = Object.freeze([

@@ -11,7 +11,14 @@
  */
 import { SKILLS } from "../data/skills.js";
 import { ANOMALIES } from "../data/anomalies.js";
-import { QUALITY_RANK } from "./diceEngine.js";
+
+/** v7: heals, shields and buffs never scale past ×1.5 (×2.2／×2.5 is damage only). */
+export const UTILITY_MULTIPLIER_CAP = 1.5;
+/** Frames are ranked by their dice multiplier: ×0.7 < ×1 < ×1.5 < ×2.2 < ×2.5. */
+const faceRank = entry => {
+  const m = Number(entry?.multiplier);
+  return Number.isFinite(m) ? m : 1;
+};
 
 export const GODDESS_SLEEP_CHANCE = 0.12;
 /** When she dozes off: ×2 with 80%, ×3 with 20%. */
@@ -102,7 +109,9 @@ export function stackStat(id) {
 }
 
 function rollScale(entry, stat) {
-  const quality = Number(entry.multiplier) || 1;
+  // A 0+0 card (×0) still stores its growth on the weak scale.
+  const face = Number.isFinite(Number(entry.multiplier)) ? Number(entry.multiplier) || 0.7 : 1;
+  const quality = stat.kind === "damage" ? face : Math.min(UTILITY_MULTIPLIER_CAP, face);
   // Combat scales damage by the permanent multiplier, utility only by quality.
   const permanent = stat.kind === "damage" ? Number(entry.permanentMultiplier) || 1 : 1;
   return quality * permanent;
@@ -170,7 +179,7 @@ export function stackSkill(existing, incoming, nap = null, { cap = MAX_SKILL_LEV
   if (stat?.cap) after = Math.min(stat.cap, after);
 
   const upgrade =
-    (QUALITY_RANK[incoming.quality] ?? 0) > (QUALITY_RANK[existing.quality] ?? 0);
+    faceRank(incoming) > faceRank(existing);
   // Keep one roll for the card face: the better one.
   const face = upgrade
     ? {
@@ -203,7 +212,7 @@ export function stackSkill(existing, incoming, nap = null, { cap = MAX_SKILL_LEV
  */
 export function upgradeSkill(existing, roll, { cap = MAX_SKILL_LEVEL } = {}) {
   const keptQuality =
-    (QUALITY_RANK[roll.quality] ?? 0) < (QUALITY_RANK[existing.quality] ?? 0);
+    faceRank(roll) < faceRank(existing);
   const merged = keptQuality ? { ...existing } : { ...existing, ...faceFromRoll(existing.id, roll, existing) };
   const before = stackValue(existing);
   const own = stackValue({ ...merged, bonusFlat: 0 });
@@ -258,7 +267,7 @@ function napMark(entry, nap) {
  */
 export function rerollKeepingGrowth(entry, roll) {
   if (!entry || !roll) return entry;
-  const lower = (QUALITY_RANK[roll.quality] ?? 0) < (QUALITY_RANK[entry.quality] ?? 0);
+  const lower = faceRank(roll) < faceRank(entry);
   return withPower(lower ? { ...entry } : { ...entry, ...faceFromRoll(entry.id, roll, entry) });
 }
 
@@ -269,7 +278,7 @@ export function rerollKeepingGrowth(entry, roll) {
  */
 export function mergeGrowth(prev, next) {
   if (!prev || !next || prev.id !== next.id) return withPower(next);
-  const keepFace = (QUALITY_RANK[next.quality] ?? 0) < (QUALITY_RANK[prev.quality] ?? 0);
+  const keepFace = faceRank(next) < faceRank(prev);
   const face = keepFace ? faceFromRoll(prev.id, prev, prev) : {};
   const merged = {
     ...prev,

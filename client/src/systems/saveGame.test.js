@@ -48,7 +48,7 @@ describe("技能成長欄位：疊加、事件、祭壇都不會被洗掉", () =
     const player = { ...createPlayer("swordsman"), skills };
 
     // 隨機事件（v1.0 支線：見習女巫魔藥鍋）不會動到技能的成長欄位
-    const event = applyRoadEventChoice(player, "witchPot", "calc", { rng: () => 0 });
+    const event = applyRoadEventChoice(player, "witchPot", "b", { rng: () => 0 });
     const afterEvent = event.player.skills[0];
     expect(afterEvent.level).toBe(before.level);
     expect(afterEvent.goddessMultiplierCount).toBe(1);
@@ -125,7 +125,7 @@ describe("自動存檔與續關", () => {
       items: { sleepPill: 1 },
       pity: { mageShrineFailCount: 2 },
     });
-    expect(save.maxHp).toBe(80);
+    expect(save.maxHp).toBe(100);
     expect(Array.isArray(save.fusions)).toBe(true);
     expect(save.player.skills[0]).toMatchObject({ level: 3, goddessMultiplierCount: 1 });
   });
@@ -150,7 +150,7 @@ describe("自動存檔與續關", () => {
     expect(store.map.has(SAVE_KEY)).toBe(false);
     writeSave(run(), store);
     expect(
-      writeSave({ ...run(), route: { chapter: 3, at: "c3-8-1", visited: [] }, completed: true }, store)
+      writeSave({ ...run(), route: { chapter: 3, at: "c3-12-1", visited: [] }, completed: true }, store)
     ).toBe(false);
     expect(readSave(store)).toBeNull();
   });

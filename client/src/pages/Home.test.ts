@@ -24,7 +24,7 @@ describe("v0.5 一屏首頁整合", () => {
 
   it("四職業與開發面板入口可無瀏覽器安全渲染", () => {
     const page = renderToStaticMarkup(createElement(Home, { initialMode: "selection" }));
-    expect(page).toContain("AMERIME · v1.2");
+    expect(page).toContain("AMERIME · v7");
     // v1.2: the old continue button moved into the 存檔庫; 🏠 back to the cover.
     expect(page).not.toContain('data-testid="continue-run"');
     expect(page).toContain('data-testid="to-title"');

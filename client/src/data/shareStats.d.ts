@@ -8,4 +8,6 @@ export function shareText(input: {
   evil?: boolean;
   player: unknown;
   url?: string;
+  /** Title of the ending this run reached. */
+  endingTitle?: string;
 }): string;

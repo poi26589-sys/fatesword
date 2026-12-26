@@ -63,14 +63,31 @@ export function encounterEnemies(key: string, chapter?: number): EnemyDef[];
 export function createCombat(
   player: PlayerState,
   nodeIndex?: number | string,
-  options?: { chapter?: number; label?: string }
+  options?: { chapter?: number; label?: string; extra?: string | null }
 ): any;
 export function useSkill(
   state: any,
   skillId: string,
   targetId?: string,
-  forced?: 0 | 6 | 12 | null
+  forced?: DiceRollInput | 0 | 6 | 12 | null
 ): any;
+export const PERSUADE_TARGETS: Readonly<{ mob: number; elite: number; boss: number }>;
+export function enemyIntent(
+  enemy: any,
+  state: any
+): { amount: number | null; skip: boolean; label: string; notes: string[] };
+export function persuadeTarget(state: any): number;
+export function persuade(state: any, roll?: DiceRollInput | 0 | 6 | 12 | null): any;
+export function canUseBattleItem(state: any, key: string): boolean;
+export function useBattleItem(state: any, key: string, targetId?: string | null, rng?: () => number): any;
+export function critChance(player: any): number;
+export const PARITY_BONUS: number;
+export const MEDLEY_DAMAGE: number;
+export const FAKE_PILLOW_SHIELD: number;
+export const CHICKEN_PHASE2: Readonly<Record<string, unknown>>;
+export const FOX_PHASE2: Readonly<Record<string, unknown>>;
+export const SATAN_PHASE2: Readonly<Record<string, unknown>>;
+export const SATAN_RULES: Readonly<{ openingShield: number; laserEvery: number; laserDamage: number; giftAttack: number }>;
 export function getAvailableFusions(player: PlayerState): FusionDefinition[];
 export function fusionPower(player: PlayerState, definition: { materials?: readonly unknown[] }): number;
 export function corruptPriest(
@@ -82,8 +99,6 @@ export function sanctifyPriest(
   roll?: DiceRollInput | 0 | 6 | 12 | null
 ): PlayerState;
 export const LUCKY_COIN_BONUS: number;
-export const CHAPTER_SCALE: Readonly<Record<number, readonly number[]>>;
-export const RANKED_SCALE: Readonly<Record<number, readonly number[]>>;
 export const HOLY_RULES: { readonly healBonus: number; readonly pairChance: number };
 export function holyAmount(player: { holy?: boolean } | null | undefined, amount: number): number;
 export function resetForBattle(player: PlayerState): PlayerState;

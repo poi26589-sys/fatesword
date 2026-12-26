@@ -27,7 +27,7 @@ describe("角色重塑：美男子國王・猛男魔王・御姐公主・腹黑�
 
   it("劇本不再出現「大叔」或大鬍子；國王台詞是哭哭貓委屈", () => {
     const text = JSON.stringify([PROLOGUE_ACTS, ENDING_ACTS, ROAD_EVENTS]);
-    expect(text).not.toMatch(/大叔|鬍/);
+    expect(text.replace(/擦背大叔/g, "")).not.toMatch(/大叔|鬍/); // SQ-18 title is from the v7 sheet
     expect(text).toContain("美男子國王");
     expect(text).toContain("嗚嗚…人家好害怕喔…（眼角含淚）");
     expect(text).toContain("腹肌");

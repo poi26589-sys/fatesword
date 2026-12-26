@@ -50,14 +50,15 @@ describe("dice engine", () => {
     expect(qualityFor(0)).toBe("weak");
     expect(qualityFor(5)).toBe("weak");
     expect(qualityFor(6)).toBe("normal");
-    expect(qualityFor(10)).toBe("normal");
+    expect(qualityFor(8)).toBe("normal");
+    expect(qualityFor(9)).toBe("strong");
     expect(qualityFor(11)).toBe("strong");
     expect(qualityFor(12)).toBe("strong");
     expect(rollDice(0)).toEqual({
       dice: [0, 0],
       total: 0,
       quality: "weak",
-      multiplier: 0.7,
+      multiplier: 0,
       anomaly: "egg",
     });
     expect(rollDice(6)).toEqual({
@@ -71,7 +72,7 @@ describe("dice engine", () => {
       dice: [6, 6],
       total: 12,
       quality: "strong",
-      multiplier: 1.5,
+      multiplier: 2.5,
       anomaly: "divine",
     });
     expect(anomalyFor([0, 0])).toBe("egg");
@@ -184,7 +185,7 @@ describe("combat engine", () => {
     vi.spyOn(Math, "random").mockReturnValue(0.99);
     state = useSkill(state, "heal", undefined, null);
     vi.restoreAllMocks();
-    expect(state.player.hp).toBe(59);
+    expect(state.player.hp).toBe(64);
     state.player.hp = 50;
     vi.spyOn(Math, "random").mockReturnValue(0.99);
     state = useSkill(state, "sanctuary", undefined, null);
@@ -216,7 +217,7 @@ describe("combat engine", () => {
     );
 
     expect(evil.evil).toBe(true);
-    expect(evil.attackBonus).toBe(0.3);
+    expect(evil.attackBonus).toBe(0.15);
     expect(
       evil.skills.some(entry => entry.id === "smite" && entry.locked)
     ).toBe(true);
@@ -267,7 +268,7 @@ describe("confirmed edge behavior", () => {
     const player = playerWith("swordsman", ["slash", "fireball"]);
     const state = createCombat(player, 1);
     const after = useSkill(state, "flameblade", state.enemies[0].id, undefined);
-    expect(after.enemies[0].hp).toBe(15);
+    expect(after.enemies[0].hp).toBe(17);
     expect(after.fusionCooldowns.flameblade).toBe(3);
   });
 
@@ -289,9 +290,9 @@ describe("confirmed edge behavior", () => {
 
     state = useSkill(state, "magicshield", undefined, null);
     expect(state.player.statuses.meteorCharge).toBeUndefined();
-    expect(state.enemies[0].hp).toBe(14);
+    expect(state.enemies[0].hp).toBe(8);
     expect(
-      state.log.some(line => line.includes("蓄力隕石落下，造成 28 點"))
+      state.log.some(line => line.includes("蓄力隕石落下，造成 34 點"))
     ).toBe(true);
   });
 
@@ -375,18 +376,18 @@ describe("v0.2 anomaly and copy regressions", () => {
       dice: [6, 6],
       total: 1,
       quality: "weak",
-      multiplier: 0.7,
+      multiplier: 0,
       anomaly: null,
     });
     expect(skill.dice).toEqual([6, 6]);
     expect(skill.total).toBe(12);
     expect(skill.quality).toBe("strong");
-    expect(skill.multiplier).toBe(1.5);
+    expect(skill.multiplier).toBe(2.5);
     expect(skill.anomaly).toBe("divine");
     expect(skill.id).toBe("slash");
   });
 
-  it("turns 0-0 into one unbuffed shield-piercing egg hit and a one-turn stun", () => {
+  it("turns 0-0 into a complete miss (打空) with a one-turn stun", () => {
     const player = createPlayer("swordsman", [
       makeSkill("slash", rollDice(0)),
       makeSkill("guard", diceResult(2, 4)),
@@ -398,7 +399,7 @@ describe("v0.2 anomaly and copy regressions", () => {
     const after = useSkill(state, "slash", state.enemies[0].id, null);
     vi.restoreAllMocks();
 
-    expect(after.enemies[0].hp).toBe(after.enemies[0].maxHp - 1);
+    expect(after.enemies[0].hp).toBe(after.enemies[0].maxHp);
     expect(after.enemies[0].shield).toBe(20);
     expect(after.player.hp).toBe(hpBefore);
     expect(after.comicEvents).toEqual(["手滑大失敗!!"]);
@@ -463,13 +464,13 @@ describe("v0.2 anomaly and copy regressions", () => {
     state = useSkill(state, "slash", state.enemies[0].id, null);
     vi.restoreAllMocks();
 
-    expect(state.player.hp).toBe(113);
+    expect(state.player.hp).toBe(105);
     expect(state.player.skills.every(entry => entry.cooldownLeft === 0)).toBe(
       true
     );
     expect(state.fusionCooldowns).toEqual({});
     expect(state.player.fusionCooldowns).toEqual({});
-    expect(state.comicEvents).toEqual(["神明偏愛!!", "冷卻歸零!!"]);
+    expect(state.comicEvents).toEqual(["歐洲人必須死!!", "神明偏愛!!", "冷卻歸零!!"]);
   });
 
   it("copies utility as utility and ticks copied DOT on the player next enemy phase", () => {
@@ -502,7 +503,7 @@ describe("v0.2 anomaly and copy regressions", () => {
     dotState = useSkill(dotState, "heal", undefined, null);
     vi.restoreAllMocks();
     expect(dotState.log.some(line => line.includes("你受到燃燒"))).toBe(true);
-    expect(dotState.player.hp).toBe(71);
+    expect(dotState.player.hp).toBe(94);
   });
 
   it("only doublecast can trigger the 50% enemy copy, never normal, egg or divine", () => {
@@ -512,7 +513,7 @@ describe("v0.2 anomaly and copy regressions", () => {
     let doubled = makeBattle(diceResult(3, 3));
     doubled = useSkill(doubled, "slash", doubled.enemies[0].id, null);
     expect(doubled.enemies[0].hp).toBe(18);
-    expect(doubled.player.hp).toBe(108);
+    expect(doubled.player.hp).toBe(98);
     expect(doubled.log.filter(line => line.includes("偷學了"))).toHaveLength(1);
     expect(doubled.enemies[0].copy).toBeUndefined();
     for (const roll of [diceResult(2, 4), diceResult(0, 0), diceResult(6, 6)]) {
@@ -526,7 +527,7 @@ describe("v0.2 anomaly and copy regressions", () => {
     const failedCopy = useSkill(before, "slash", before.enemies[0].id, null);
     vi.restoreAllMocks();
     expect(failedCopy.log.some(line => line.includes("偷學了"))).toBe(false);
-    expect(failedCopy.player.hp).toBe(114);
+    expect(failedCopy.player.hp).toBe(104);
   });
 
   it("allows one enemy copy with several living enemies, replacing only that enemy's attack", () => {
@@ -545,7 +546,7 @@ describe("v0.2 anomaly and copy regressions", () => {
     vi.restoreAllMocks();
     expect(after.enemies.filter(enemy => enemy.hp > 0)).toHaveLength(2);
     expect(after.log.filter(line => line.includes("偷學了"))).toHaveLength(1);
-    expect(after.player.hp).toBe(102);
+    expect(after.player.hp).toBe(92);
     expect(after.turn).toBe(2);
   });
 });
@@ -599,12 +600,12 @@ describe("只升不降：疊加與升級保底正向成長", () => {
         }
   });
 
-  it("金色強效 ×1.5 骰到 0+1 弱：保留強效外框，保底 +4 並 Lv+1", () => {
+  it("金色強效 ×2.2 骰到 0+1 弱：保留強效外框，保底 +4 並 Lv+1", () => {
     const old = owned("slash", diceResult(6, 5));
     const up = upgradeSkill(old, diceResult(0, 1));
     expect(up.keptQuality).toBe(true);
     expect(up.skill.quality).toBe("strong");
-    expect(up.skill.multiplier).toBe(1.5);
+    expect(up.skill.multiplier).toBe(2.2);
     expect(up.floored).toBe(true);
     expect(up.after).toBeCloseTo(up.before + GROWTH_FLOOR, 9);
     expect(up.skill.level).toBe(2);
@@ -614,7 +615,7 @@ describe("只升不降：疊加與升級保底正向成長", () => {
     const old = owned("fireball", diceResult(6, 6));
     const { skill } = stackSkill(old, makeSkill("fireball", diceResult(0, 2)));
     expect(skill.quality).toBe("strong");
-    expect(skill.multiplier).toBe(1.5);
+    expect(skill.multiplier).toBe(2.5);
   });
 
   it("learnInto 疊加回傳 floored 旗標；提示台詞符合劇本", () => {

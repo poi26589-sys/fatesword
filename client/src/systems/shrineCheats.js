@@ -1,4 +1,5 @@
 import * as diceEngine from "./diceEngine.js";
+import { diceMultiplier } from "../data/balance.js";
 
 const CHEAT_CLASSES = new Set(["swordsman", "mage", "priest", "assassin"]);
 
@@ -37,8 +38,8 @@ function randomBinaryDie(rng) {
 function fallbackDiceResult(first, second) {
   const dice = [clampDie(first), clampDie(second)];
   const total = dice[0] + dice[1];
-  const quality = total <= 5 ? "weak" : total <= 10 ? "normal" : "strong";
-  const multiplier = quality === "weak" ? 0.7 : quality === "strong" ? 1.5 : 1;
+  const quality = total <= 5 ? "weak" : total <= 8 ? "normal" : "strong";
+  const multiplier = diceMultiplier(total);
   const anomaly =
     total === 0
       ? "egg"
@@ -419,7 +420,7 @@ function bloodCheat(source, currentIndex, hp, rng) {
     rolls: source,
     message: divine
       ? `灌鉛魔骰發動：獻祭 ${BLOOD_CHEAT.hpCost} HP，第 ${index + 1} 次改寫為 6+6=12！神明偏愛降臨。`
-      : `灌鉛魔骰發動：獻祭 ${BLOOD_CHEAT.hpCost} HP，第 ${index + 1} 次改寫為 ${dice[0]}+${dice[1]}=11，強效 ×1.5。`,
+      : `灌鉛魔骰發動：獻祭 ${BLOOD_CHEAT.hpCost} HP，第 ${index + 1} 次改寫為 ${dice[0]}+${dice[1]}=11，神技 ×2.2。`,
     used: true,
     hpCost: BLOOD_CHEAT.hpCost,
     modifiedIndex: index,

@@ -5,12 +5,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CAST, CAST_IDS, withHero, type CastId } from "../../data/cast.js";
 import { affinityStage, type Romance } from "../../systems/affinity.js";
-import { ENDINGS, type EndingId } from "../../systems/endings.js";
-import { CODEX_CHARACTERS, CODEX_HONEYMOON_CG, VFX_HEART_ATTACK } from "./assets";
+import { ENDINGS, endingLines, type EndingId } from "../../systems/endings.js";
+import { CODEX_CHARACTERS, CODEX_HONEYMOON_CG, VFX_HEART_ATTACK, endingCg } from "./assets";
 import { Modal } from "./GameUI";
 import "./royal.css";
-
-const BASE = import.meta.env?.BASE_URL ?? "/";
+import "./v7.css";
 
 /**
  * An <img> that turns into a labelled placeholder if the file is missing,
@@ -64,7 +63,7 @@ export function AffinityBar({ romance }: { romance: Romance }) {
   const dropFloat = (key: number) => setFloats(list => list.filter(f => f.key !== key));
   const stage = open ? affinityStage(open, romance.affinity[open]) : null;
   return (
-    <div className="affinity-bar" aria-label="三陣營好感度" data-testid="affinity-bar">
+    <div className="affinity-bar" aria-label="好感度：莉莉絲、別西卜、撒旦、機率女神" data-testid="affinity-bar">
       {CAST_IDS.map(id => {
         const value = romance.affinity[id];
         const max = affinityStage(id, value).max;
@@ -97,8 +96,13 @@ export function AffinityBar({ romance }: { romance: Romance }) {
         );
       })}
       {(romance.jealous || romance.heartMode) && (
-        <span className={`romance-mode ${romance.heartMode ? "is-heart" : "is-rage"}`} data-testid="romance-mode">
-          {romance.heartMode ? "💖 愛心閃光模式" : "🔥 魔物傷害 ×2"}
+        <span className={`romance-mode ${romance.heartMode ? "is-heart" : "is-rage"}`} data-testid="romance-mode"
+          title={romance.heartMode ? "愛心閃光模式：沒戴墨鏡每次多受 4 點傷害" : "撒旦吃醋中：魔物傷害 ×2"}>
+          {romance.heartMode ? (
+            <>💖 <span className="romance-mode-long">愛心</span>閃光<span className="romance-mode-long">模式</span></>
+          ) : (
+            <>🔥 <span className="romance-mode-long">魔物</span>傷害 ×2</>
+          )}
         </span>
       )}
       {open && stage && (
@@ -121,7 +125,7 @@ export function AffinityBar({ romance }: { romance: Romance }) {
               <li key={p}>{p}</li>
             ))}
           </ul>
-          <small className="affinity-range">範圍 -5 ～ +5 · +4 以上為 MAX 階段</small>
+          <small className="affinity-range">範圍 -12 ～ +12 · +12 為 MAX</small>
         </div>
       )}
     </div>
@@ -147,7 +151,7 @@ const POPUPS = {
     speaker: "撒旦",
     line: "{hero}……你跟本王的別西卜，好像太、要、好、了？全軍聽令——狂暴模式，啟動！！",
     note: "後續所有魔物攻擊傷害 ×2！黑市必刷《愛妻解鎖 108 姿勢（？）全圖鑑》，【撒旦傳令官】出現率大幅提升。",
-    button: "我、我去找阿財買書！",
+    button: "我、我去黑市找書！",
   },
   heart: {
     className: "is-heart",
@@ -157,7 +161,27 @@ const POPUPS = {
     speaker: "撒旦",
     line: "這本書……第 37 頁……別西卜一定會喜歡！{hero}，你是本王一輩子的戀愛軍師！！",
     note: "魔物傷害加倍解除！全魔物切換為【愛心閃光攻擊模式】：沒戴抗閃光墨鏡會被閃瞎受額外傷害，戴了則完全免疫。",
-    button: "先戴好墨鏡再說",
+    button: "不客氣，祝你們幸福",
+  },
+  cheerleader: {
+    className: "is-heart",
+    kicker: "📣 CHEER SQUAD 📣",
+    title: "機率女神啦啦隊入駐！",
+    icon: "🎲",
+    speaker: "機率女神",
+    line: "加油加油！看在{hero}這麼會算數學的份上，本女神幫你把骰子偷撥一格！",
+    note: "每場戰鬥 1 次：擲出低點數時，自動把 1 顆骰子 +2。別西卜好感夠高時，會一起組成雙人啦啦隊。",
+    button: "（接過金色彩球）",
+  },
+  goddessAngry: {
+    className: "is-jealousy",
+    kicker: "⚠️ MATH ERROR ⚠️",
+    title: "數學白教了",
+    icon: "💢",
+    speaker: "機率女神",
+    line: "我的期望值白教你了！{hero}，下一把等著看吧！",
+    note: "下一次擲骰會被女神動手腳：強制低點數。",
+    button: "我回去重修機率……",
   },
 } as const;
 export type RomancePopupKind = keyof typeof POPUPS;
@@ -166,9 +190,15 @@ export type RomancePopupKind = keyof typeof POPUPS;
 export function RomancePopup({
   kind,
   heroName,
+  wasJealous = false,
+  shaded = false,
   onClose,
 }: {
   kind: RomancePopupKind;
+  /** "heart" only: 撒旦 was jealous, so the ×2 really is lifted now. */
+  wasJealous?: boolean;
+  /** "heart" only: 抗閃光墨鏡 already in the bag. */
+  shaded?: boolean;
   heroName: string;
   onClose: () => void;
 }) {
@@ -185,7 +215,11 @@ export function RomancePopup({
         <p className="romance-line">
           <b>{p.speaker}：</b>「{withHero(p.line, heroName)}」
         </p>
-        <p className="romance-note">{p.note}</p>
+        <p className="romance-note">
+          {kind === "heart"
+            ? `${wasJealous ? "魔物傷害 ×2 解除！" : ""}之後全魔物切換為【愛心閃光攻擊模式】：${shaded ? "你有抗閃光墨鏡，完全免疫。" : "沒戴抗閃光墨鏡，每次被打多扣 4 HP；戴了就完全免疫。"}`
+            : p.note}
+        </p>
         <button type="button" className="primary-button centered" onClick={onClose} data-testid="romance-close">
           {p.button}
         </button>
@@ -203,7 +237,7 @@ const DIARIES = [
   {
     title: "溫泉雙人瑜珈",
     icon: "♨️",
-    text: "撒旦照著《108 姿勢》第 12 頁示範「雙人樹式」，別西卜抱著貓咪頸枕在旁邊鼓掌。溫泉猴子們全程錄影，阿財把影片賣了三萬份。",
+    text: "撒旦照著《108 姿勢》第 12 頁示範「雙人樹式」，別西卜抱著貓咪頸枕在旁邊鼓掌。溫泉猴子們全程錄影，黑市商人把影片賣了三萬份。",
   },
   {
     title: "日記本與紙飛機",
@@ -216,11 +250,19 @@ const DIARIES = [
 export function RoyalCodex({
   onClose,
   cgUnlocked,
+  endingsSeen = [],
+  sketches = false,
 }: {
   onClose: () => void;
   cgUnlocked: boolean;
+  /** Endings already reached: only these CGs are listed. */
+  endingsSeen?: readonly string[];
+  /** 全職業制霸: the line-art view of the character banner. */
+  sketches?: boolean;
 }) {
-  const [tab, setTab] = useState<"files" | "honeymoon">("files");
+  const [tab, setTab] = useState<"files" | "honeymoon" | "endings">("files");
+  const [lineArt, setLineArt] = useState(false);
+  const seen = Object.values(ENDINGS).filter(e => endingsSeen.includes(e.id));
   return (
     <Modal
       title="📜 皇家設定集"
@@ -251,10 +293,44 @@ export function RoyalCodex({
           >
             {cgUnlocked ? "" : "🔒 "}蜜月與婚後甜寵實錄
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "endings"}
+            className={tab === "endings" ? "active" : ""}
+            onClick={() => setTab("endings")}
+            data-testid="codex-tab-endings"
+          >
+            結局 CG 收藏
+          </button>
         </div>
-        {tab === "files" ? (
+        {tab === "endings" ? (
+          <section className="codex-page" role="tabpanel" data-testid="codex-endings">
+            {seen.length ? (
+              <div className="codex-cg-grid">
+                {seen.map(e => (
+                  <figure key={e.id} data-cg={e.id}>
+                    <SafeImage src={endingCg(e.image!)} alt={e.title} />
+                    <figcaption>{e.title}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            ) : (
+              <div className="codex-sealed">
+                <span aria-hidden="true">🖼️</span>
+                <b>還沒有收藏任何結局</b>
+                <p>通關後，看過的結局 CG 會留在這裡。</p>
+              </div>
+            )}
+          </section>
+        ) : tab === "files" ? (
           <section className="codex-page" role="tabpanel">
-            <SafeImage className="codex-banner" src={CODEX_CHARACTERS} alt="莉莉絲、別西卜與撒旦的設定集橫幅" />
+            {sketches && (
+              <button type="button" className="secondary-button compact" onClick={() => setLineArt(v => !v)}>
+                {lineArt ? "🎨 回到彩稿" : "✏️ 看線稿彩蛋"}
+              </button>
+            )}
+            <SafeImage className={`codex-banner ${lineArt ? "is-lineart" : ""}`} src={CODEX_CHARACTERS} alt="莉莉絲、別西卜與撒旦的設定集橫幅" />
             <div className="codex-cards">
               {CAST_IDS.map(id => (
                 <article key={id} className={`codex-card is-${id}`} data-codex-card={id}>
@@ -299,14 +375,16 @@ export function RoyalCodex({
   );
 }
 
-/** Endings B / C / D (A plays the full comic). */
+/** Every ending but A (which plays the comic first): CG + story + result card. */
 export function BranchEnding({
   ending,
   heroName,
+  player,
   children,
 }: {
   ending: EndingId;
   heroName: string;
+  player?: any;
   children: ReactNode;
 }) {
   const info = ENDINGS[ending];
@@ -315,17 +393,9 @@ export function BranchEnding({
       <div className="branch-ending-grid">
         <article className="branch-ending-story">
           <span className="ending-ribbon">{info.ribbon}</span>
-          <h1>
-            結局 {ending}《{info.title}》
-          </h1>
-          {info.image ? (
-            <SafeImage className="branch-ending-art" src={`${BASE}images/${info.image}`} alt={info.title} />
-          ) : (
-            <div className="branch-ending-art is-dark" aria-hidden="true">
-              <span>📜</span>
-            </div>
-          )}
-          {info.lines.map(line => (
+          <h1>《{info.title}》</h1>
+          <SafeImage className="branch-ending-art" src={info.image ? endingCg(info.image) : null} alt={info.title} />
+          {endingLines(ending, player).map(line => (
             <p key={line}>{withHero(line, heroName)}</p>
           ))}
         </article>

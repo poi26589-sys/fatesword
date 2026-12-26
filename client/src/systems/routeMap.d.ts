@@ -67,7 +67,7 @@ export function canMoveTo(route: RouteState, id: string): boolean;
 export function moveTo(route: RouteState, id: string): RouteState;
 export function typeAhead(route: RouteState | null | undefined, type: RouteNodeType): boolean;
 export const SIGHT_LAYERS: number;
-export function visibleIds(route: RouteState | null | undefined): Set<string>;
+export function visibleIds(route: RouteState | null | undefined, sight?: number): Set<string>;
 export function isChapterBoss(node: RouteNode | null | undefined): boolean;
 export function isFinalNode(node: RouteNode | null | undefined): boolean;
 export function nextChapterRoute(route: RouteState): RouteState;

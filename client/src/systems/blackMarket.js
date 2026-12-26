@@ -8,6 +8,10 @@ import {
   GIFTS,
   LOVE_BOOK,
   SUNGLASSES,
+  DOUBLE_EDGED,
+  FORBIDDEN_BOOK,
+  MASKS,
+  SELL_OFFERS,
   MERCHANT_ITEMS,
   MERCHANT_ITEMS_BY_ID,
   MERCHANT_RULES,
@@ -42,9 +46,15 @@ export function drawShelf(rng = Math.random, size = MERCHANT_RULES.shelfSize, it
   return shelf;
 }
 
+/** v7 stock odds per stall. */
+export const STOCK_ODDS = Object.freeze({ doubleEdged: 0.6, forbiddenBook: 0.25, mask: 0.35 });
+/** 皇室報帳單 and 阿財的良心券. */
+export const EXPENSE_NOTE_VALUE = 30;
+export const LEEK_DISCOUNT = 0.1;
+
 /**
- * v1.0 皇家好感度禮物專區: the five gifts, plus — once 撒旦 is jealous — the
- * 108 姿勢 book (100%, until delivered) and the 抗閃光墨鏡 (until owned).
+ * 皇家好感度禮物專區: the five gifts, plus — once 撒旦 is jealous — the 108
+ * 姿勢 book (100%, until delivered) and the 抗閃光墨鏡 (until owned).
  */
 export function giftShelf(romance = null, items = {}) {
   const out = GIFTS.map(gift => gift.id);
@@ -56,15 +66,53 @@ export function giftShelf(romance = null, items = {}) {
 }
 
 /**
- * A fresh visit: shelf, nothing sold yet, one refresh available.
- * `surcharge` (莉莉絲 ≤ -2 debt list) is added to every price.
+ * v7 雙刃劍專區 (rolled once per visit): each double-edged good 60%, the
+ * 《禁忌的跨職秘笈》 25% (once per run), and the two exclusive masks — always
+ * both while 印堂發黑, otherwise 35%; never the other kind once one is bought.
  */
-export function openShop(rng = Math.random, items = {}, { romance = null, surcharge = 0 } = {}) {
+export function drawSpecials(rng = Math.random, items = {}, { darkCloud = false, maskBought = null, romance = null } = {}) {
+  const out = DOUBLE_EDGED.filter(item => {
+    if (item.stashKey && itemCount(items, item.stashKey)) return false;
+    if (item.id === LOVE_BOOK.id && romance?.bookDelivered) return false;
+    return rng() < STOCK_ODDS.doubleEdged;
+  }).map(item => item.id);
+  if (!itemCount(items, "plate") && rng() < STOCK_ODDS.forbiddenBook) out.push(FORBIDDEN_BOOK.id);
+  if (darkCloud || rng() < STOCK_ODDS.mask)
+    out.push(...MASKS.filter(mask => !maskBought || mask.id === maskBought).map(mask => mask.id));
+  return out;
+}
+
+/** 出售道具好感度彩蛋: offers whose item is in the bag. */
+export function sellOffers(items = {}) {
+  return SELL_OFFERS.filter(offer => offer.keys.some(key => itemCount(items, key)));
+}
+/** Sell one: { items, gold, offer } or null. */
+export function sellItem(offerId, items = {}) {
+  const offer = sellOffers(items).find(o => o.id === offerId);
+  if (!offer) return null;
+  const key = offer.keys.find(k => itemCount(items, k));
+  return { items: useItem(items, key), gold: offer.gold, offer };
+}
+
+/** All affinity a purchase causes for this class. */
+export function purchaseAffinity(item, classId) {
+  const out = { ...(item?.affinity ?? {}) };
+  for (const [id, n] of Object.entries(item?.classAffinity?.[classId] ?? {})) out[id] = (out[id] ?? 0) + n;
+  return out;
+}
+
+/**
+ * A fresh visit: shelf, nothing sold yet, one refresh available.
+ * `surcharge` (莉莉絲 ≤ -3 debt list) is added to every price.
+ */
+export function openShop(rng = Math.random, items = {}, { romance = null, surcharge = 0, darkCloud = false, maskBought = null } = {}) {
+  const gifts = giftShelf(romance, items);
   return {
     shelf: drawShelf(rng, MERCHANT_RULES.shelfSize, items),
     sold: [],
     refreshesLeft: MERCHANT_RULES.maxRefreshes,
-    gifts: giftShelf(romance, items),
+    gifts,
+    specials: drawSpecials(rng, items, { darkCloud, maskBought, romance }).filter(id => !gifts.includes(id)),
     surcharge: Math.max(0, Number(surcharge) || 0),
   };
 }
@@ -82,7 +130,7 @@ export function restockGifts(shop, romance = null, items = {}) {
   const wanted = giftShelf(romance, items);
   const kept = (shop.gifts ?? []).filter(id => wanted.includes(id) || shop.sold.includes(id));
   const gifts = [...kept, ...wanted.filter(id => !kept.includes(id))];
-  return { ...shop, gifts };
+  return { ...shop, gifts, specials: (shop.specials ?? []).filter(id => !gifts.includes(id)) };
 }
 
 /**
@@ -114,8 +162,17 @@ export function priceFor(itemId, items = {}, surcharge = 0, slots = unlockedSlot
     const price = nextSlotPrice(slots);
     return price == null ? Infinity : price + extra;
   }
-  if (item.kind === "relic" || !itemCount(items, "vipCard")) return item.price + extra;
-  return Math.round(item.price * (1 - MERCHANT_RULES.vipDiscount)) + extra;
+  let price = item.price;
+  if (item.kind !== "relic" && itemCount(items, "vipCard")) price *= 1 - MERCHANT_RULES.vipDiscount;
+  if (itemCount(items, "leekCoupon")) price *= 1 - LEEK_DISCOUNT;
+  price = Math.round(price) + extra;
+  return itemCount(items, "expenseNote") ? Math.max(0, price - EXPENSE_NOTE_VALUE) : price;
+}
+
+/** One-shot vouchers are used up by the next purchase (not by the crystal). */
+export function spendVouchers(items, item) {
+  if (item?.kind === "crystal") return items;
+  return useItem(useItem(items, "expenseNote"), "leekCoupon");
 }
 
 /** 四葉草胸針: a natural roll's 0 faces become 1 (forced rolls untouched). */
@@ -152,7 +209,7 @@ export function refreshShop(shop, gold, rng = Math.random, items = {}) {
       shelf: drawShelf(rng, MERCHANT_RULES.shelfSize, items),
       // Gifts (incl. the locked 108 本 / 墨鏡) stay; bought ones stay sold.
       gifts: [...(shop.gifts ?? [])],
-      sold: shop.sold.filter(id => shop.gifts?.includes(id)),
+      sold: shop.sold.filter(id => shop.gifts?.includes(id) || shop.specials?.includes(id)),
       refreshesLeft: shop.refreshesLeft - 1,
     },
     gold: gold - MERCHANT_RULES.refreshCost,
@@ -163,7 +220,9 @@ export function canBuy(shop, itemId, gold, items = {}) {
   const item = MERCHANT_ITEMS_BY_ID[itemId];
   return Boolean(
     item &&
-      (shop.shelf.includes(itemId) || Boolean(shop.gifts?.includes(itemId))) &&
+      (shop.shelf.includes(itemId) || Boolean(shop.gifts?.includes(itemId)) || Boolean(shop.specials?.includes(itemId))) &&
+      // 兩款面膜互斥.
+      !(item.kind === "mask" && MASKS.some(m => m.id !== itemId && shop.sold.includes(m.id))) &&
       (item.repeatable || !shop.sold.includes(itemId)) &&
       !(item.kind === "relic" && itemCount(items, item.stashKey)) &&
       gold >= priceFor(itemId, items, shop.surcharge)
@@ -213,12 +272,12 @@ function strongRoll(rng) {
  * right away. If none exists (everything unlocked), any unowned skill with a
  * strong roll. Returns { id, roll, fusionName } (fusionName null on fallback).
  */
-export function blindBoxSkill(player, rng = Math.random) {
+export function blindBoxSkill(player, rng = Math.random, { crossOk = true } = {}) {
   const owned = (player?.skills || []).map(skill => skill.id);
   const evil = Boolean(player?.evil);
   const own = player?.classId;
   const candidates = [];
-  for (const skill of Object.values(SKILLS)) {
+  for (const skill of crossOk ? Object.values(SKILLS) : []) {
     if (owned.includes(skill.id) || skill.classId === own || skill.exclusive) continue;
     const { ready } = fusionHintsForCandidate(skill.id, owned, { evil });
     if (ready.length) candidates.push({ id: skill.id, fusionName: ready[0].name });
@@ -228,10 +287,11 @@ export function blindBoxSkill(player, rng = Math.random) {
     return { ...choice, roll: diceResult(...pickRollFaces(rng)) };
   }
   const pool = Object.values(SKILLS)
-    .filter(skill => !skill.exclusive)
+    .filter(skill => !skill.exclusive && (crossOk || skill.classId === own))
     .map(skill => skill.id)
     .filter(id => !owned.includes(id));
-  const id = pick(pool.length ? pool : Object.keys(SKILLS), rng);
+  // Nothing new to hand out: strengthen a card that is already carried.
+  const id = pick(pool.length ? pool : crossOk ? Object.keys(SKILLS) : owned, rng);
   return { id, roll: strongRoll(rng), fusionName: null };
 }
 

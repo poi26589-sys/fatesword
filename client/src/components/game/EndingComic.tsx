@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronRight, Coins, Heart, RotateCcw, X } from "lucide-react";
-import { ENDING_ACTS, ENDING_CORONATION, ENDING_TITLE } from "../../data/story.js";
+import { ENDING_TITLE, coronationFor, endingActsFor } from "../../data/story.js";
 import { CLASSES, SKILLS } from "../../data/skills.js";
 import { runSummary, shareText } from "../../data/shareStats.js";
 import { playSfx } from "../../systems/soundEngine.js";
 import { ASSETS } from "./assets";
 import { withHero } from "../../data/cast.js";
-import { ENDINGS, type EndingId } from "../../systems/endings.js";
+import { ENDINGS, endingLines, type EndingId } from "../../systems/endings.js";
 import { BranchEnding } from "./RoyalUI";
 import { QUALITY, portraitFor } from "./GameUI";
 import { Panel, start, type Cursor } from "./PrologueComic";
@@ -16,7 +16,7 @@ import "./ending.css";
 
 const SHAKE_MS = 250;
 /** Two comic acts, then the result card. */
-export const ENDING_STEPS = ENDING_ACTS.length + 1;
+export const ENDING_STEPS = endingActsFor(null).length + 1;
 
 type Fusion = { id: string; name: string };
 
@@ -29,6 +29,7 @@ export function EndingCard({
   onClose,
   ending = "A",
   heroName = "",
+  notes = [],
 }: {
   player: any;
   gold: number;
@@ -37,6 +38,8 @@ export function EndingCard({
   onClose: () => void;
   ending?: EndingId;
   heroName?: string;
+  /** Extra result lines (最佳調解委員會主委 …). */
+  notes?: readonly string[];
 }) {
   const cls = CLASSES.find((c: any) => c.id === player?.classId);
   const className = cls?.name ?? player?.name ?? "冒險者";
@@ -47,7 +50,7 @@ export function EndingCard({
       typeof window !== "undefined"
         ? window.location.origin + import.meta.env.BASE_URL
         : "";
-    const text = shareText({ className, evil: !!player?.evil, player, url });
+    const text = shareText({ className, evil: !!player?.evil, player, url, endingTitle: ENDINGS[ending].title });
     try {
       await navigator.clipboard.writeText(text);
       setCopied("ok");
@@ -70,14 +73,17 @@ export function EndingCard({
     <article className="ending-card" data-testid="ending-card">
       <span className="ending-ribbon">{ENDINGS[ending].ribbon}</span>
       <h2 data-ending-title={ending}>
-        【結局 {ending}・{ENDINGS[ending].title}】
+        【{ENDINGS[ending].title}】
       </h2>
       <p className="ending-sub">
         {ending === "A"
-          ? withHero("別西卜與撒旦去度蜜月了。你帶回了簽好名的《王位放棄契約書》，莉莉絲登基並調漲你的時薪 10 銅板。見證人：{hero}", heroName)
-          : withHero(ENDINGS[ending].lines.at(-1) ?? "", heroName)}
+          ? withHero(`別西卜簽下《王位放棄契約書》，莉莉絲登基，全王國＋全魔界一起公費出遊。${endingLines("A", player)[3]}見證人：{hero}`, heroName)
+          : withHero(endingLines(ending, player).at(-1) ?? "", heroName)}
       </p>
       {ending === "A" && <small className="ending-true-title">{ENDING_TITLE}</small>}
+      {notes.map(n => (
+        <p key={n} className="ending-note">{n}</p>
+      ))}
       <div className="ending-stats">
         <section className="ending-hero">
           <img src={player ? portraitFor(player) : ASSETS.swordsman} alt="" />
@@ -149,7 +155,7 @@ export function EndingCard({
 }
 
 /**
- * The run's ending: A plays the full comic, B / C / D their own story page.
+ * The run's ending: A plays the full comic (ending on its CG), the others their own CG page.
  */
 export default function EndingComic(props: {
   player: any;
@@ -159,11 +165,12 @@ export default function EndingComic(props: {
   onClose: () => void;
   ending?: EndingId;
   heroName?: string;
+  notes?: readonly string[];
 }) {
   const ending = props.ending ?? "A";
   if (ending !== "A")
     return (
-      <BranchEnding ending={ending} heroName={props.heroName ?? ""}>
+      <BranchEnding ending={ending} heroName={props.heroName ?? ""} player={props.player}>
         <EndingCard {...props} ending={ending} />
       </BranchEnding>
     );
@@ -182,6 +189,7 @@ function TrueEndingComic({
   onReplay,
   onClose,
   heroName = "",
+  notes,
 }: {
   player: any;
   gold: number;
@@ -189,7 +197,10 @@ function TrueEndingComic({
   onReplay: () => void;
   onClose: () => void;
   heroName?: string;
+  notes?: readonly string[];
 }) {
+  // 嘴遁 wins and 莉莉絲's bad mood change a few lines.
+  const ENDING_ACTS = useMemo(() => endingActsFor(player), [player]);
   const [cursor, setCursor] = useState<Cursor>(() => start(0));
   const [shaking, setShaking] = useState(0);
   // Act 3 coronation panel types out on its own beside the result card.
@@ -254,7 +265,7 @@ function TrueEndingComic({
   }, [onCard, nextAct, completeLine, allTyped]);
 
   const actLabel = onCard ? "第三幕" : act.act;
-  const title = onCard ? "御姐女王登基大典・完美（？）結局" : act.title;
+  const title = onCard ? "女王登基・全員公費出遊" : act.title;
   return (
     <section
       className={`prologue-stage ending-stage scene-${onCard ? "ending" : act.scene} ${shaking ? "fx-shake" : ""}`}
@@ -291,7 +302,7 @@ function TrueEndingComic({
       {onCard ? (
         <div className="ending-final">
           <div className="prologue-panels ending-coronation">
-            <Panel panel={ENDING_CORONATION} index={0} cursor={coro} onTyped={onCoroTyped} />
+            <Panel panel={coronationFor(player)} index={0} cursor={coro} onTyped={onCoroTyped} />
           </div>
           <div className="ending-card-wrap">
             <EndingCard
@@ -302,6 +313,7 @@ function TrueEndingComic({
               onClose={onClose}
               ending="A"
               heroName={heroName}
+              notes={notes}
             />
           </div>
         </div>

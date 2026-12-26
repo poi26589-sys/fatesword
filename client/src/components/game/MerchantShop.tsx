@@ -5,9 +5,10 @@ import {
   MERCHANT_RULES,
 } from "../../data/merchantItems.js";
 import { SKILLS } from "../../data/skills.js";
-import { canBuy, canRefresh, itemCount, priceFor, type Shop } from "../../systems/blackMarket.js";
+import { canBuy, canRefresh, itemCount, priceFor, sellOffers, type Shop } from "../../systems/blackMarket.js";
 import { SkillCard } from "./GameUI";
 import "./merchant.css";
+import "./v7.css";
 import { useState } from "react";
 import { MERCHANT_PORTRAIT } from "./assets";
 
@@ -99,6 +100,7 @@ export default function MerchantShop({
   onCancelPick,
   onReplace,
   onDiscard,
+  onSell,
 }: {
   shop: Shop;
   gold: number;
@@ -109,13 +111,15 @@ export default function MerchantShop({
   picking: boolean;
   /** Blind-box skill waiting for a slot (bar full). */
   pendingSkill: any;
-  onBuy: (id: string) => void;
+  /** `mode` = who gets the 遮瑕膏. */
+  onBuy: (id: string, mode?: "self" | "gift") => void;
   onRefresh: () => void;
   onLeave: () => void;
   onPickSkill: (index: number) => void;
   onCancelPick: () => void;
   onReplace: (index: number) => void;
   onDiscard: () => void;
+  onSell: (offerId: string) => void;
 }) {
   const busy = picking || !!pendingSkill;
   return (
@@ -248,6 +252,61 @@ export default function MerchantShop({
                 </article>
               );
             })}
+          </div>
+        </section>
+      ) : null}
+
+      {!busy && shop.specials?.length ? (
+        <section className="merchant-gifts merchant-specials" aria-label="雙刃劍專區" data-testid="special-shelf">
+          <h3 className="merchant-gifts-title">
+            ⚔️ 雙刃劍專區<small>（好用，但會得罪人）</small>
+          </h3>
+          <div className="merchant-gift-grid">
+            {shop.specials.map(id => {
+              const item = MERCHANT_ITEMS_BY_ID[id];
+              const items = player?.items ?? {};
+              const sold = shop.sold.includes(id);
+              const affordable = canBuy(shop, id, gold, items);
+              const price = priceFor(id, items, shop.surcharge);
+              const label = sold ? "已售出" : affordable ? `${price} 金` : gold < price ? `不足 ${price}` : "二選一";
+              return (
+                <article key={id} className={`merchant-gift is-special ${sold ? "is-sold" : ""}`} data-item={id}>
+                  <span className="merchant-item-icon" aria-hidden="true">{item.icon}</span>
+                  <div>
+                    <b>{item.name.startsWith("《") ? item.name : `【${item.name}】`}</b>
+                    <p>{item.effect}</p>
+                  </div>
+                  {item.kind === "concealer" && affordable ? (
+                    <span className="merchant-buy-pair">
+                      <button className="merchant-buy" onClick={() => onBuy(id, "self")}>自己用 {price}</button>
+                      <button className="merchant-buy" onClick={() => onBuy(id, "gift")}>送莉莉絲 {price}</button>
+                    </span>
+                  ) : (
+                    <button className="merchant-buy" disabled={sold || !affordable} onClick={() => onBuy(id)}>
+                      {label}
+                    </button>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      {!busy && !shop.emergency && sellOffers(player?.items ?? {}).length ? (
+        <section className="merchant-gifts" aria-label="賣東西給阿財" data-testid="sell-shelf">
+          <h3 className="merchant-gifts-title">💱 賣東西給阿財</h3>
+          <div className="merchant-gift-grid">
+            {sellOffers(player?.items ?? {}).map(offer => (
+              <article key={offer.id} className="merchant-gift" data-sell={offer.id}>
+                <span className="merchant-item-icon" aria-hidden="true">{offer.icon}</span>
+                <div>
+                  <b>{offer.label}</b>
+                  <p>{offer.effect}</p>
+                </div>
+                <button className="merchant-buy" onClick={() => onSell(offer.id)}>+{offer.gold} 金</button>
+              </article>
+            ))}
           </div>
         </section>
       ) : null}

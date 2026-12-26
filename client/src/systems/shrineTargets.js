@@ -40,22 +40,21 @@ export const SHRINE_TARGETS = Object.freeze({
 });
 
 /**
- * Targets on offer: every class except the player's own. A priest who has not
- * fallen yet keeps the lake trial as the 「黑化誘惑」 option.
+ * Targets on offer: all four classes. v7 limits cross-class skills, so the
+ * player's own class is always a choice (`own`). A priest who has not chosen a
+ * path yet meets the lake trial as the 「黑化誘惑」 option instead.
  */
 export function shrineTargetOptions(classId, evil = false, holy = false) {
   // A priest meets the 信仰抉擇 once: after 聖光 or 暗影 it is gone.
-  return SHRINE_TARGET_ORDER.filter(
-    id => id !== classId || (id === "priest" && !evil && !holy)
-  ).map(id => {
-    const temptation = id === "priest" && classId === "priest";
+  return SHRINE_TARGET_ORDER.map(id => {
+    const temptation = id === "priest" && classId === "priest" && !evil && !holy;
     const override =
       id !== "priest"
         ? {}
         : temptation
           ? { win: `${PRIEST_TRIAL_SECONDS} 秒內找回白骨頭：二選一【堅守聖光】或【擁抱暗影】` }
           : { win: `${PRIEST_TRIAL_SECONDS} 秒內找回白骨頭：可選牧師技能（不會黑化）` };
-    return { id, ...SHRINE_TARGETS[id], ...override, temptation };
+    return { id, ...SHRINE_TARGETS[id], ...override, temptation, own: id === classId };
   });
 }
 

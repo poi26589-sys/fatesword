@@ -59,7 +59,7 @@ describe("牧師聖光路線 (sanctifyPriest)", () => {
     expect(evil.name).toBe("牧師（邪惡）");
     expect(evil.evil).toBe(true);
     expect(evil.holy).toBe(false);
-    expect(evil.attackBonus).toBe(0.3);
+    expect(evil.attackBonus).toBe(0.15);
     expect(evil.skills.find(s => s.id === "smite").locked).toBe(true);
   });
 });

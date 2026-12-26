@@ -16,7 +16,6 @@ export const ASSETS = {
   priestevil: image("priestevil.webp"),
   assassin: image("portraits/assassin.webp"),
   chicken: image("chicken.webp"),
-  goddess: image("goddess.webp"),
   /** 命運雙骰魔法陣底座: two glowing rune slots for the shrine dice. */
   diceAltar: image("shrine-dice-altar.png"),
 };
@@ -56,6 +55,8 @@ export const STORY_ART: Record<string, { src: string; position: string; alt: str
   // True ending 第二幕右格：窩在撒旦懷裡、羽毛筆刷刷簽下王位放棄契約書
   // True ending 第三幕左格：莉莉絲拿著簽好的契約書加冕登基
   coronation: { src: image("story/ending-3-coronation.png"), position: "42% 0%", alt: "莉莉絲手持簽好的王位放棄契約書，頭戴王冠露出計畫通的女王微笑" },
+  // v7 結局 A: 豪華郵輪全員公費出遊
+  cruise: { src: image("cg-end-a.webp"), position: "50% 40%", alt: "豪華郵輪甲板上，莉莉絲敷面膜戴墨鏡，全員公費出遊" },
   toss: { src: image("story/ending-2b-sign.png"), position: "50% 0%", alt: "別西卜窩在撒旦懷裡，用羽毛筆簽下王位放棄契約書" },
 };
 /** The smug goddess picture used by the goddess-nap pop-in and the lake. */
@@ -166,17 +167,30 @@ const CHAPTER_MONSTERS: Record<string, { src: string; tile: number }> = {
   pillowghost: { src: MONSTER_SHEET_CH3, tile: 4 },
   cerberus: { src: MONSTER_SHEET_CH3, tile: 5 },
   secretary: { src: MONSTER_SHEET_CH3, tile: 6 },
+  planner: { src: MONSTER_SHEET_CH3, tile: 6 },
   debtcollector: { src: MONSTER_SHEET_CH3, tile: 6 },
   general: { src: MONSTER_SHEET_CH3, tile: 7 },
   satanboss: { src: MONSTER_SHEET_CH3, tile: 8 },
 };
-/** Sheet + tile for an enemy: the chapter sheets first, then monsters-sheet. */
+/** Tile number of a foe with a picture of its own (a transparent cutout). */
+export const SOLO_TILE = -1;
+const SOLO_MONSTERS: Record<string, string> = { chickenboss: ASSETS.chicken };
+/** Own picture first, then the chapter sheets, then monsters-sheet. */
 export function monsterArt(enemy: { id?: string; type?: string }): { src: string; tile: number } {
   const id = String(enemy?.id ?? "").replace(/-[ab]$/, "");
+  if (SOLO_MONSTERS[id]) return { src: SOLO_MONSTERS[id], tile: SOLO_TILE };
   return CHAPTER_MONSTERS[id] ?? { src: MONSTER_SHEET, tile: monsterTile(enemy) };
 }
 /** Heart halo (top) and heart laser (bottom) for the 愛心閃光攻擊 mode. */
 export const VFX_HEART_ATTACK = image("vfx-heart-attack.webp");
+/** v7 章節開場 CG (CG-CH1～3.png → WebP). */
+export const CHAPTER_CG: Record<number, string> = {
+  1: image("cg-ch1.webp"),
+  2: image("cg-ch2.webp"),
+  3: image("cg-ch3.webp"),
+};
+/** v7 結局 CG by file name (systems/endings.js `image`). */
+export const endingCg = (file: string) => image(file);
 /** 皇家設定集 banner and the 婚後特典 CG. */
 export const CODEX_CHARACTERS = image("codex-characters.webp");
 export const CODEX_HONEYMOON_CG = image("codex-honeymoon-cg.webp");
@@ -225,6 +239,7 @@ export const CHAPTER_MAP_BG: Record<number, string | null> = {
 
 /** background-size / background-position for a 3×3 tile (frame cropped). */
 export function monsterSprite(tile: number) {
+  if (tile === SOLO_TILE) return { size: "94% auto", position: "50% 40%" };
   const col = ((tile % 3) + 3) % 3;
   const row = Math.max(0, Math.min(2, Math.floor(tile / 3)));
   return croppedTile(col, row, 3, MONSTER_TILE_ZOOM);

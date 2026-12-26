@@ -32,23 +32,26 @@ export default function RouteMap({
   canPick,
   onPick,
   headline,
+  sight = SIGHT_LAYERS,
 }: {
   route: RouteState;
   /** The current node is finished and the player may walk on. */
   canPick: boolean;
   onPick: (id: string) => void;
   headline?: string;
+  /** Layers revealed ahead (森林探險家 sees one more). */
+  sight?: number;
 }) {
   const chapter = chapterInfo(route.chapter);
   const steps = chapterSteps(route.chapter);
   const nodes = chapterNodes(route.chapter, route.seed);
-  const seen = visibleIds(route);
+  const seen = visibleIds(route, sight);
   const here = routeNode(route);
   const step = routeStep(route);
   const choices = new Set(nextChoices(route).map(n => n.id));
   const walked = new Set(route.visited);
   // Mist covers every layer past the sight range (the boss shines through).
-  const frontier = Math.min(steps, step + SIGHT_LAYERS);
+  const frontier = Math.min(steps, step + sight);
   const fogLeft = (frontier / steps) * 100;
   const bg = CHAPTER_MAP_BG[route.chapter];
   const entrance = { x: 0, y: 50 };
@@ -155,7 +158,7 @@ export default function RouteMap({
             <button
               key={n.id}
               type="button"
-              className={`route-node kind-${n.type} ${state} ${pickable ? "is-pickable" : ""} ${labeled ? "has-label" : ""}`}
+              className={`route-node kind-${n.type} ${state} ${pickable ? "is-pickable" : ""} ${labeled ? "has-label" : ""} ${p.x < 15 ? "is-edge-left" : p.x > 85 ? "is-edge-right" : ""}`}
               style={{ left: `${p.x}%`, top: `${p.y}%` }}
               disabled={!pickable}
               onClick={() => onPick(n.id)}

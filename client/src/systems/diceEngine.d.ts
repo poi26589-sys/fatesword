@@ -5,7 +5,8 @@ export interface DiceRoll {
   dice: [number, number];
   total: number;
   quality: DiceQuality;
-  multiplier: 0.7 | 1 | 1.5;
+  /** v7: 0 / 0.7 / 1 / 1.5 / 2.2 / 2.5 by total. */
+  multiplier: number;
   anomaly: DiceAnomaly;
 }
 

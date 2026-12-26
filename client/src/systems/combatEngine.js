@@ -1,8 +1,26 @@
 import { CLASSES, CLASSES_BY_ID, FUSIONS, SKILLS } from "../data/skills.js";
 import { ANOMALY_RULES, ANOMALIES } from "../data/anomalies.js";
 import { diceResult, rollDice } from "./diceEngine.js";
+import { battleRolls } from "./rollEngine.js";
+import {
+  BALANCE_LAW,
+  BOSS_STATS,
+  CLASS_STATS,
+  DARK_BONUS,
+  ELITE_STATS,
+  MOB_RANGE,
+  PAIR_BONUS,
+  PAIR_SHARE,
+  PLATE_BONUS,
+  TUTORIAL_STATS,
+  attackBase,
+  classFactor,
+  fusionTier,
+} from "../data/balance.js";
+import { BATTLE_ITEMS } from "../data/battleItems.js";
 import {
   GROWTH_FIELDS,
+  UTILITY_MULTIPLIER_CAP,
   effectiveCooldown,
   rerollKeepingGrowth,
   stackSkill,
@@ -12,9 +30,11 @@ import {
   faceFromRoll,
 } from "./skillStacking.js";
 import {
+  AFFINITY_CLOSE,
   ROMANCE_RULES,
   SUNGLASSES_KEY,
   candyReady,
+  cheerleaderReady,
   enemyDamageMultiplier,
   romanceOf,
   satanHoldsBack,
@@ -64,45 +84,77 @@ const ENEMY_NODES = [
 
 /**
  * Route encounters (the chapter map's battle / elite / boss nodes).
- * Regular foes scale with the chapter; elites and bosses have fixed stats.
+ * v7: a normal foe's HP / attack come from its chapter's range
+ * (balance.js MOB_RANGE); `tough` / `fierce` (0～1) place it inside the range.
+ * Elites and bosses use the fixed ELITE_STATS / BOSS_STATS.
  */
 const FOES = {
-  goblin: { name: "迷路哥布林", hp: 42, attack: 6, type: "beast" },
-  slime: { name: "機率史萊姆", hp: 34, attack: 5, type: "slime" },
-  wolf: { name: "暗影魔狼", hp: 38, attack: 6, type: "beast" },
-  skeleton: { name: "社恐骷髏兵", hp: 48, attack: 7, type: "undead" },
-  wraith: { name: "冷笑怨靈", hp: 52, attack: 7, type: "undead" },
-  cultist: { name: "機率邪教徒", hp: 46, attack: 7, type: "human" },
-  imp: { name: "失戀小惡魔", hp: 40, attack: 7, type: "demon" },
-  // v1.0 第二章 古代遺蹟溫泉鄉 (monsters-ch2-sheet)
-  duckslime: { name: "泡泡鴨鴨史萊姆", hp: 36, attack: 5, type: "slime" },
-  monkey: { name: "溫泉饅頭猴", hp: 38, attack: 6, type: "beast" },
-  toad: { name: "石蛙地藏", hp: 50, attack: 5, type: "beast" },
-  eggslime: { name: "溫泉蛋火球", hp: 34, attack: 7, type: "slime" },
-  oni: { name: "搓澡赤鬼", hp: 48, attack: 7, type: "demon" },
-  deer: { name: "竹筒水鹿", hp: 42, attack: 6, type: "beast" },
-  // v1.0 第三章 魔王城甜蜜寢宮 (monsters-ch3-sheet)
-  maid: { name: "骷髏女僕長", hp: 40, attack: 6, type: "undead" },
-  letterbat: { name: "情書蝙蝠", hp: 30, attack: 6, type: "beast" },
-  cake: { name: "婚禮蛋糕寶箱怪", hp: 52, attack: 7, type: "demon" },
-  pillowghost: { name: "抱枕幽靈", hp: 44, attack: 6, type: "undead" },
-  secretary: { name: "魔王秘書官", hp: 46, attack: 7, type: "demon" },
+  goblin: { name: "迷路哥布林", tough: 0.35, fierce: 0.2, type: "beast" },
+  slime: { name: "機率史萊姆", tough: 0, fierce: 0, type: "slime" },
+  wolf: { name: "暗影魔狼", tough: 0.25, fierce: 0.5, type: "beast" },
+  skeleton: { name: "社恐骷髏兵", tough: 0.7, fierce: 0.6, type: "undead" },
+  wraith: { name: "冷笑怨靈", tough: 1, fierce: 0.8, type: "undead" },
+  cultist: { name: "機率邪教徒", tough: 0.6, fierce: 1, type: "human" },
+  imp: { name: "失戀小惡魔", tough: 0.4, fierce: 0.6, type: "demon" },
+  // 第二章 古代遺蹟溫泉鄉 (monsters-ch2-sheet)
+  duckslime: { name: "泡泡鴨鴨史萊姆", tough: 0.1, fierce: 0, type: "slime" },
+  monkey: { name: "溫泉饅頭猴", tough: 0.3, fierce: 0.5, type: "beast" },
+  toad: { name: "石蛙地藏", tough: 1, fierce: 0, type: "beast" },
+  eggslime: { name: "溫泉蛋火球", tough: 0, fierce: 1, type: "slime" },
+  oni: { name: "搓澡赤鬼", tough: 0.8, fierce: 1, type: "demon" },
+  deer: { name: "竹筒水鹿", tough: 0.5, fierce: 0.5, type: "beast" },
+  // 第三章 魔王城甜蜜寢宮 (monsters-ch3-sheet)
+  maid: { name: "骷髏女僕長", tough: 0.4, fierce: 0.25, type: "undead" },
+  letterbat: { name: "情書蝙蝠", tough: 0, fierce: 0.25, type: "beast" },
+  cake: { name: "婚禮蛋糕寶箱怪", tough: 1, fierce: 0.75, type: "demon" },
+  pillowghost: { name: "抱枕幽靈", tough: 0.5, fierce: 0, type: "undead" },
+  secretary: { name: "魔王秘書官", tough: 0.6, fierce: 1, type: "demon" },
+  heartknight: { name: "愛心黑騎士", tough: 0.9, fierce: 0.5, type: "demon" },
+  cerberus: { name: "撒嬌地獄三頭犬", tough: 0.7, fierce: 0.75, type: "beast" },
+  // v7 支線強制戰鬥
+  angryguard: { name: "怒火溫泉衛兵", tough: 1, fierce: 1, type: "demon" },
+  revengemonkey: { name: "溫泉猴妖復仇隊", tough: 0.6, fierce: 0.8, type: "beast" },
+  peepedslime: { name: "被看光光的憤怒史萊姆", tough: 0.5, fierce: 1, type: "slime" },
 };
 const foe = (kind, id, name) => ({ id, ...FOES[kind], ...(name ? { name } : {}) });
+const elite = (id, name, type) => ({ id, name, type, rank: "elite" });
 /**
  * Boss second phase: the first time HP drops to `at` × max, the boss gains
  * a shield and +attack for a few of its turns (anti one-shot drama).
  */
 export const CHICKEN_PHASE2 = Object.freeze({
-  at: 0.5,
-  shield: 25,
-  attack: 3,
+  at: 0.35,
+  shield: 12,
+  attack: 2,
   turns: 2,
   line: "咕咕噠！熱身結束——燃燒吧，必勝雞冠鬥氣！",
   comic: "必勝雞冠鬥氣!!",
 });
+/** 九尾狐娘: 高閃避, then 魅惑霧氣 at half HP (more evasion + a dazed turn). */
+export const FOX_PHASE2 = Object.freeze({
+  at: 0.5,
+  shield: 0,
+  attack: 2,
+  turns: 3,
+  evasion: 0.35,
+  charm: 1,
+  line: "呵呵～人家要認真起來囉？魅惑霧氣，全開～",
+  comic: "♨️ 魅惑霧氣!!",
+});
+/** 完全體撒旦: 寵妻守護護盾 at the start and again at half HP, plus 愛心雷射. */
+export const SATAN_PHASE2 = Object.freeze({
+  at: 0.5,
+  shield: 40,
+  attack: 4,
+  turns: 2,
+  line: "誰都不准打擾本王的蜜月！寵妻守護護盾——全開！",
+  comic: "💗 寵妻守護!!",
+});
+export const SATAN_RULES = Object.freeze({ openingShield: 30, laserEvery: 3, laserDamage: 8, giftAttack: 0.15 });
 
 export const ENCOUNTERS = Object.freeze({
+  /** 序章教學靶: HP 30 ／ 攻擊 4. */
+  strayslime: [{ id: "slime", name: "迷途小史萊姆", type: "slime", fixed: TUTORIAL_STATS }],
   goblin: [foe("goblin", "goblin")],
   slime: [foe("slime", "slime")],
   slimes: [foe("slime", "slime-a", "史萊姆哥哥"), foe("slime", "slime-b", "史萊姆妹妹")],
@@ -116,25 +168,15 @@ export const ENCOUNTERS = Object.freeze({
   cultist: [foe("cultist", "cultist")],
   cultists: [foe("cultist", "cultist-a", "泡湯邪教徒甲"), foe("cultist", "cultist-b", "泡湯邪教徒乙")],
   imps: [foe("imp", "imp-a", "失戀小惡魔甲"), foe("imp", "imp-b", "失戀小惡魔乙")],
-  gargoyle: [{ id: "gargoyle", name: "石像鬼攝影師", hp: 88, attack: 9, type: "demon", rank: "elite" }],
-  wraithlord: [{ id: "wraithlord", name: "怨靈抗議團長", hp: 82, attack: 10, type: "undead", rank: "elite" }],
+  gargoyle: [elite("gargoyle", "石像鬼攝影師", "demon")],
+  wraithlord: [elite("wraithlord", "怨靈抗議團長", "undead")],
   chickenboss: [
-    {
-      id: "chickenboss",
-      name: "空手道公雞宗師",
-      hp: 135,
-      attack: 10,
-      type: "beast",
-      rank: "boss",
-      phase2: CHICKEN_PHASE2,
-    },
+    { id: "chickenboss", name: "空手道公雞宗師", type: "beast", rank: "boss", phase2: CHICKEN_PHASE2 },
   ],
-  wolfking: [{ id: "wolfking", name: "溫泉守護魔狼王", hp: 120, attack: 11, type: "beast", rank: "elite" }],
-  onsenboss: [
-    { id: "onsenboss", name: "怨靈老闆娘", hp: 145, attack: 12, type: "undead", rank: "boss" },
-  ],
-  elite: [{ id: "elite", name: "王城守門精英", hp: 135, attack: 12, type: "demon", rank: "elite" }],
-  // ---- v1.0 第二章 ----
+  wolfking: [elite("wolfking", "溫泉守護魔狼王", "beast")],
+  onsenboss: [elite("onsenboss", "怨靈老闆娘", "undead")],
+  elite: [elite("elite", "王城守門精英", "demon")],
+  // ---- 第二章 ----
   duckslime: [foe("duckslime", "duckslime")],
   ducks: [foe("duckslime", "duckslime-a", "鴨鴨史萊姆甲"), foe("duckslime", "duckslime-b", "鴨鴨史萊姆乙")],
   monkey: [foe("monkey", "monkey")],
@@ -143,57 +185,67 @@ export const ENCOUNTERS = Object.freeze({
   eggslime: [foe("eggslime", "eggslime")],
   oni: [foe("oni", "oni")],
   deer: [foe("deer", "deer")],
-  tanuki: [{ id: "tanuki", name: "偷拍狸貓狗仔", hp: 112, attack: 11, type: "beast", rank: "elite" }],
-  duckking: [{ id: "duckking", name: "鴨鴨國王浴車", hp: 125, attack: 10, type: "slime", rank: "elite" }],
+  tanuki: [elite("tanuki", "溫泉攝影狗仔妖精", "beast")],
+  duckking: [elite("duckking", "黃金鴨子澡盆戰車", "slime")],
   foxboss: [
-    { id: "foxboss", name: "溫泉鄉大女將・九尾狐娘", hp: 150, attack: 12, type: "demon", rank: "boss" },
+    {
+      id: "foxboss",
+      name: "溫泉鄉大女將・九尾狐娘",
+      type: "demon",
+      rank: "boss",
+      evasion: 0.2,
+      phase2: FOX_PHASE2,
+    },
   ],
-  // ---- v1.0 第三章 ----
+  // ---- 第三章 ----
   maidbat: [foe("maid", "maid"), foe("letterbat", "letterbat")],
   cakemimic: [foe("cake", "cakemimic")],
   pillowghost: [foe("pillowghost", "pillowghost")],
   secretary: [foe("secretary", "secretary")],
-  cerberus: [{ id: "cerberus", name: "三頭戀愛犬", hp: 140, attack: 12, type: "beast", rank: "elite" }],
-  heartknight: [{ id: "heartknight", name: "愛心重裝騎士", hp: 150, attack: 11, type: "demon", rank: "elite" }],
-  general: [{ id: "general", name: "烈焰魔將", hp: 150, attack: 13, type: "demon", rank: "elite" }],
+  cerberus: [foe("cerberus", "cerberus")],
+  heartknight: [foe("heartknight", "heartknight")],
+  planner: [elite("planner", "魔王軍首席婚禮企劃師", "demon")],
+  general: [elite("general", "傲嬌龍人總司令", "demon")],
   satanboss: [
     {
       id: "satanboss",
       name: "戀愛腦完全體・猛男大魔王撒旦",
-      hp: 200,
-      attack: 14,
       type: "demon",
       rank: "boss",
       final: true,
+      phase2: SATAN_PHASE2,
     },
   ],
-  // 莉莉絲 ≤ -2: 皇家討債刺客 replaces one fight per chapter.
-  debtcollector: [{ id: "debtcollector", name: "皇家討債刺客", hp: 60, attack: 9, type: "human", rank: "elite" }],
-  kingguard: [
-    { id: "kingguard", name: "魔王城最後守衛", hp: 180, attack: 13, type: "undead", rank: "boss" },
+  // ---- 支線加戰 ----
+  /** 莉莉絲 ≤ -3 or SQ-07B. */
+  debtcollector: [{ id: "debtcollector", name: "皇家討債刺客", tough: 0.6, fierce: 0.6, type: "human" }],
+  angryguard: [foe("angryguard", "oni", "怒火溫泉衛兵")],
+  revengemonkeys: [
+    foe("revengemonkey", "monkey-a", "溫泉猴妖復仇隊・隊長"),
+    foe("revengemonkey", "monkey-b", "溫泉猴妖復仇隊・隊員"),
   ],
+  peepedslime: [foe("peepedslime", "duckslime", "被看光光的憤怒史萊姆")],
+  kingguard: [elite("kingguard", "魔王城最後守衛", "undead")],
 });
-/**
- * v1.1 balance. Regular foes: [hp multiplier, attack multiplier, attack bonus]
- * (第一章小怪傷害 −22%; 第二、三章更硬更痛). Elites/bosses: [hp, attack bonus].
- */
-export const CHAPTER_SCALE = Object.freeze({ 1: [1, 0.78, 0], 2: [1.6, 1, 3], 3: [1.95, 1, 4] });
-export const RANKED_SCALE = Object.freeze({ 1: [1, 0], 2: [1.15, 1], 3: [1.25, 2] });
 
-/** Enemies for a route encounter key in a given chapter. */
+const between = ([lo, hi], at) => Math.round(lo + (hi - lo) * Math.max(0, Math.min(1, Number(at) || 0)));
+
+/** Enemies for a route encounter key in a given chapter (v7 balance sheet). */
 export function encounterEnemies(key, chapter = 1) {
   const list = ENCOUNTERS[key] ?? ENCOUNTERS.goblin;
-  const [hpScale, attackScale, attackBonus] = CHAPTER_SCALE[chapter] ?? CHAPTER_SCALE[1];
-  const [rankHp, rankAttack] = RANKED_SCALE[chapter] ?? RANKED_SCALE[1];
-  return list.map(enemy =>
-    enemy.rank
-      ? { ...enemy, hp: Math.round(enemy.hp * rankHp), attack: enemy.attack + rankAttack }
-      : {
-          ...enemy,
-          hp: Math.round(enemy.hp * hpScale),
-          attack: Math.max(1, Math.round(enemy.attack * attackScale)) + attackBonus,
-        }
-  );
+  const ch = MOB_RANGE[chapter] ? chapter : 1;
+  return list.map(({ tough, fierce, fixed, ...enemy }) => {
+    if (fixed) return { ...enemy, ...fixed };
+    if (enemy.rank === "boss") return { ...enemy, ...BOSS_STATS[enemy.id] };
+    if (enemy.rank === "elite") return { ...enemy, ...ELITE_STATS[ch] };
+    // Two foes at once share one foe's budget, so a pair is not a double fight.
+    const share = list.length > 1 ? PAIR_SHARE : 1;
+    return {
+      ...enemy,
+      hp: Math.round(between(MOB_RANGE[ch].hp, tough) * share),
+      attack: Math.max(1, Math.round(between(MOB_RANGE[ch].attack, fierce) * share)),
+    };
+  });
 }
 
 const HOLY_TAGS = new Set(["神聖", "holy"]);
@@ -202,6 +254,23 @@ export const CLUMSY_PENALTY = 0.15;
 export const HEART_QUEEN_CRIT = Object.freeze({ chance: 0.2, multiplier: 1.5 });
 /** 雙面幸運硬幣 relic: even dice totals deal +20%. */
 export const LUCKY_COIN_BONUS = 0.2;
+/** 困惑 (SQ-28): one softer enemy attack. */
+export const CONFUSED_PENALTY = 0.15;
+/** ACH-18 四職大雜燴 and ACH-16 the 80-point dark blow. */
+export const MEDLEY_DAMAGE = 3;
+export const DARK_CRIT_DAMAGE = 80;
+/** 高仿貓咪頸枕: shield at the start of every fight. */
+export const FAKE_PILLOW_SHIELD = 15;
+/** SQ-14A: 別西卜 cheers from the ringside in the final fight. */
+export const PILLOW_CHEER_HEAL = 6;
+/** 女神啦啦隊: once per fight, a 1～5 cast gets +2 on one die. */
+export const CHEER = Object.freeze({ min: 1, max: 5, points: 2 });
+/** 全奇數幸運符 (damage) and 全偶數暴擊章 (crit chance). */
+export const PARITY_BONUS = 0.2;
+/** 咕呱狀態: the frog turn's evasion. */
+export const CROAK_EVASION = 0.5;
+/** 戰鬥嘴遁: total needed on two dice (撒旦 ≥ 11). */
+export const PERSUADE_TARGETS = Object.freeze({ mob: 9, elite: 10, boss: 11 });
 const NEGATIVE_STATUS_KEYS = ["burn", "poison", "frozen", "freeze"];
 
 /** Build one four-card skill entry from a dice result. */
@@ -262,7 +331,7 @@ export function createPlayer(classId, initialSkills) {
  * `nodeIndex` is a legacy 0-9 index, or a route encounter key (with
  * `chapter` for scaling), e.g. createCombat(p, "chickenboss", { chapter: 1 }).
  */
-export function createCombat(player, nodeIndex = 0, { chapter = 1, label } = {}) {
+export function createCombat(player, nodeIndex = 0, { chapter = 1, label, extra = null } = {}) {
   const battlePlayer = clone(player ?? createPlayer("swordsman"));
   battlePlayer.maxHp = Number.isFinite(battlePlayer.maxHp)
     ? battlePlayer.maxHp
@@ -271,15 +340,15 @@ export function createCombat(player, nodeIndex = 0, { chapter = 1, label } = {})
     0,
     Math.min(battlePlayer.maxHp, battlePlayer.hp ?? battlePlayer.maxHp)
   );
-  battlePlayer.shield = 0;
+  battlePlayer.shield = startingShield(battlePlayer);
   battlePlayer.statuses = {};
   battlePlayer.attackBonus = Number.isFinite(battlePlayer.baseAttackBonus)
     ? battlePlayer.baseAttackBonus
     : battlePlayer.evil
-      ? 0.3
+      ? DARK_BONUS
       : 0;
   battlePlayer.battleAttackBonus = 0;
-  battlePlayer.flatAttackBonus = 0;
+  battlePlayer.flatAttackBonus = Number(battlePlayer.baseFlatAttack) || 0;
   battlePlayer.fusionCooldowns = {};
   battlePlayer.skills = (battlePlayer.skills ?? []).map(entry => ({
     ...entry,
@@ -319,6 +388,7 @@ export function createCombat(player, nodeIndex = 0, { chapter = 1, label } = {})
       buffLog.push(`還在擔心別西卜：首回合手忙腳亂，傷害 -${Math.round(CLUMSY_PENALTY * 100)}%。`);
     }
   }
+  applyEventBuffs(battlePlayer, buffs ?? {}, buffLog);
 
   const byKey = typeof nodeIndex === "string";
   const safeNode = byKey
@@ -327,13 +397,27 @@ export function createCombat(player, nodeIndex = 0, { chapter = 1, label } = {})
         0,
         Math.min(ENEMY_NODES.length - 1, Math.floor(Number(nodeIndex) || 0))
       );
-  const roster = byKey ? encounterEnemies(nodeIndex, chapter) : ENEMY_NODES[safeNode];
+  const roster = byKey ? encounterEnemies(nodeIndex, chapter) : [...ENEMY_NODES[safeNode]];
+  // 額外加戰 (SQ-07B): somebody else joins this fight.
+  // Never a second copy of the same foe, never beside a 關底 Boss.
+  if (extra && ENCOUNTERS[extra] && !roster.some(enemy => enemy.id === extra || enemy.rank === "boss"))
+    roster.push(...encounterEnemies(extra, chapter));
   const enemies = roster.map(enemy => ({
     ...enemy,
     maxHp: enemy.hp,
     shield: 0,
     statuses: {},
   }));
+
+  const enemyRage = Number(buffs?.enemyAttack) || 0;
+  if (enemyRage > 0) {
+    enemies.forEach(enemy => (enemy.attackBonus = (Number(enemy.attackBonus) || 0) + enemyRage));
+    buffLog.push(`敵人氣勢高漲：本場敵方攻擊 +${Math.round(enemyRage * 100)}%。`);
+  }
+  if (buffs?.enemyConfused) {
+    enemies.forEach(enemy => (enemy.statuses.confused = 1));
+    buffLog.push(`敵人聽不懂你在帥什麼：困惑 1 回合（攻擊 -${Math.round(CONFUSED_PENALTY * 100)}%）。`);
+  }
 
   // ---- v1.0 三陣營好感度 → battle modifiers ----
   const romance = romanceOf(battlePlayer);
@@ -366,7 +450,14 @@ export function createCombat(player, nodeIndex = 0, { chapter = 1, label } = {})
     }
   }
 
-  return {
+  delete battlePlayer.wonByTalk;
+  if (isFinal) applyFinalBattle(battlePlayer, enemies, buffLog);
+  if (enemies.some(enemy => enemy.id === "chickenboss") && battlePlayer.perks?.chickenGrudge) {
+    battlePlayer.statuses.firstTurnDamage = (Number(battlePlayer.statuses.firstTurnDamage) || 0) + 0.15;
+    buffLog.push("🐓 被踢醒的鬥志：首回合傷害 +15%！");
+  }
+
+  const state = {
     player: battlePlayer,
     enemies,
     nodeIndex: safeNode,
@@ -379,7 +470,21 @@ export function createCombat(player, nodeIndex = 0, { chapter = 1, label } = {})
     comicEvents: [],
     phase: "player",
     fusionCooldowns: {},
+    /** v7: medal ids earned inside this fight (the page awards them). */
+    medals: [],
+    /** v7: live-roll totals of the latest turns, for 【獨立事件的連續劇】. */
+    liveTotals: [],
+    cheerUsed: false,
+    persuadeUsed: false,
+    itemTurn: 0,
   };
+  // 泡太久頭暈 (SQ-17): the enemies get one free round.
+  if (Number(buffs?.stunned) > 0) {
+    addLog(state, "♨️ 泡太久頭暈：開場暈眩 1 回合，敵人先動手！");
+    enemyTurn(state);
+    state.turn += 1;
+  }
+  return state;
 }
 
 /**
@@ -390,6 +495,8 @@ export function useSkill(state, skillId, targetId, forced) {
   if (!state || !state.player || state.phase !== "player") return state;
   const next = clone(state);
   next.comicEvents = [];
+  if (next.player.statuses?.croak) return croakTurn(next);
+  if (Number(next.player.statuses?.frozen) > 0) return frozenTurn(next);
   preparePlayerTurn(next, skillId);
 
   if (next.player.statuses?.meteorCharge) {
@@ -464,9 +571,20 @@ export function useSkill(state, skillId, targetId, forced) {
     };
   }
 
-  const actionDefinition = isFusion
+  let actionDefinition = isFusion
     ? { ...fusion, baseId: fusion.baseId ?? fusion.id }
     : stackedDefinition(baseDefinition, actionSkill);
+  // 四職大雜燴: four classes in the bar → +3 base damage on every skill.
+  if (skillId !== "basic" && actionDefinition.damage != null && holdsAllClasses(next.player)) {
+    actionDefinition = {
+      ...actionDefinition,
+      damage: actionDefinition.damage + MEDLEY_DAMAGE / (Number(actionDefinition.hits) || 1),
+    };
+  }
+  // First-turn points, the odd die, 好人好報 and the cheerleader bend this cast
+  // only: the card keeps its own dice.
+  actionSkill = bendCast(next, actionSkill, actionDefinition);
+  noteCastDice(next, actionSkill, { live: forced != null && (isFusion || skillId === "basic") });
   addLog(
     next,
     `${next.player.name} 使用了【${displayNameFor(actionSkill, actionDefinition)}】！`
@@ -474,7 +592,7 @@ export function useSkill(state, skillId, targetId, forced) {
   if (skillId !== "basic" && next.player.statuses?.empower) {
     // 果凍豆: the first real skill of the battle lands at double strength.
     delete next.player.statuses.empower;
-    actionSkill = { ...actionSkill, multiplier: (Number(actionSkill.multiplier) || 1) * 2 };
+    actionSkill = { ...actionSkill, boost: (Number(actionSkill.boost) || 1) * 2 };
     addLog(next, "果凍豆能量爆發：這招效果 ×2！");
     addComicEvent(next, "×2 強效!!");
   }
@@ -483,6 +601,8 @@ export function useSkill(state, skillId, targetId, forced) {
   const enemyHpBefore = next.enemies.reduce((sum, e) => sum + Math.max(0, e.hp), 0);
   const hpBefore = next.player.hp;
   const logBefore = next.log.length;
+  const bodyBefore = new Map(next.enemies.map(e => [e.id, e.hp + (Number(e.shield) || 0)]));
+  if (canBeDodged(next, actionDefinition, actionSkill)) rollEvasion(next);
   if (actionSkill.anomaly === ANOMALIES.egg.id) {
     performEggAction(next, targetId);
   } else {
@@ -508,25 +628,43 @@ export function useSkill(state, skillId, targetId, forced) {
     const healed = next.player.hp - hpBefore;
     const fresh = next.log.slice(logBefore).join(" ");
     const parts = [];
-    if (dealt > 0 && !/造成 d+ 點/.test(fresh)) parts.push(`造成 ${dealt} 點傷害`);
-    if (healed > 0 && !/回復 d+/.test(fresh)) parts.push(`回復 ${healed} HP`);
+    if (dealt > 0 && !/造成 \d+ 點/.test(fresh)) parts.push(`造成 ${dealt} 點傷害`);
+    if (healed > 0 && !/回復 \d+/.test(fresh)) parts.push(`回復 ${healed} HP`);
     if (parts.length) addLog(next, `【${actionDefinition.name}】${parts.join("，")}。`);
+    // ACH-16: one dark blow above 80.
+    if (dealt > DARK_CRIT_DAMAGE && next.player.evil && next.player.classId === "priest")
+      earnMedal(next, "darkPriest");
+    if (isFusion && fusion.tierShield && dealt > 0) {
+      next.player.shield += fusion.tierShield;
+      addLog(next, `重武器當盾牌用：護盾 +${fusion.tierShield}。`);
+    }
   }
 
   if (isFusion) {
-    setFusionCooldown(next, fusion.baseId ?? fusion.id, fusion.cooldown ?? 3);
+    setFusionCooldown(
+      next,
+      fusion.baseId ?? fusion.id,
+      Math.max(0, (fusion.cooldown ?? 3) - cooldownCut(next.player))
+    );
   } else if (skillId !== "basic" && entryIndex >= 0) {
     next.player.skills[entryIndex].cooldownLeft = Math.max(
-      Number(actionDefinition.cooldown) || 0,
-      effectiveCooldown(next.player.skills[entryIndex])
+      0,
+      Math.max(
+        Number(actionDefinition.cooldown) || 0,
+        effectiveCooldown(next.player.skills[entryIndex])
+      ) - cooldownCut(next.player)
     );
   }
 
   if (next.player.statuses?.heartCrit) {
     delete next.player.statuses.heartCrit;
-    addLog(next, "紅心王后護身符閃耀：暴擊 ×1.5！");
-    addComicEvent(next, "紅心暴擊!!");
+    addLog(next, "致命一擊：暴擊 ×1.5！");
+    addComicEvent(next, "暴擊!!");
   }
+  enemyReactions(next, bodyBefore);
+  next.enemies.forEach(enemy => delete enemy.dodging);
+  delete next.player.statuses.firstTurnDamage;
+  delete next.player.statuses.firstTurnPoints;
   if (next.player.statuses?.clumsy > 0) {
     next.player.statuses.clumsy -= 1;
     if (next.player.statuses.clumsy <= 0) delete next.player.statuses.clumsy;
@@ -547,6 +685,13 @@ export function useSkill(state, skillId, targetId, forced) {
   if (aliveEnemies(next).length === 0) {
     next.phase = "won";
     addLog(next, "敵人全滅！這場機率暫時站在你這邊。");
+    return next;
+  }
+
+  // A stolen 魔力護盾／鐵壁／煙霧 can bite back hard enough to end it.
+  if (next.player.hp <= 0) {
+    announceUndying(next);
+    markPlayerDefeat(next);
     return next;
   }
 
@@ -617,7 +762,7 @@ export function corruptPriest(player, rolls = []) {
   next.name = `${baseTitle(next.name)}（邪惡）`;
   next.evil = true;
   next.holy = false;
-  next.baseAttackBonus = Math.max(Number(next.baseAttackBonus) || 0, 0.3);
+  next.baseAttackBonus = Math.max(Number(next.baseAttackBonus) || 0, DARK_BONUS);
   next.attackBonus = next.baseAttackBonus;
   next.holyLocked = true;
   next.skills = preserved;
@@ -635,7 +780,7 @@ export function corruptPriest(player, rolls = []) {
 }
 
 /** 聖光路線 tuning: +25% healing/shields; 15% of non-pair rolls become a pair. */
-export const HOLY_RULES = Object.freeze({ healBonus: 0.25, pairChance: 0.15 });
+export const HOLY_RULES = Object.freeze({ healBonus: 0.25, pairChance: 0.15, dualityBonus: 0.1 });
 
 function baseTitle(name) {
   return String(name || "牧師").replace(/（(邪惡|聖光)）$/, "");
@@ -644,7 +789,11 @@ function baseTitle(name) {
 /** Holy-path healing and shield amounts (+25%). */
 export function holyAmount(player, amount) {
   const n = Math.max(0, Number(amount) || 0);
-  return player?.holy ? Math.round(n * (1 + HOLY_RULES.healBonus)) : n;
+  // 光暗雙修大主教 (ACH-17): priests heal a touch more from the start.
+  const bonus =
+    (player?.holy ? HOLY_RULES.healBonus : 0) +
+    (player?.perks?.duality && player?.classId === "priest" ? HOLY_RULES.dualityBonus : 0);
+  return bonus ? Math.round(n * (1 + bonus)) : n;
 }
 
 /**
@@ -682,7 +831,7 @@ export function resetForBattle(player) {
   next.attackBonus = Number.isFinite(next.baseAttackBonus)
     ? next.baseAttackBonus
     : next.evil
-      ? 0.3
+      ? DARK_BONUS
       : 0;
   next.battleAttackBonus = 0;
   next.flatAttackBonus = 0;
@@ -716,7 +865,7 @@ function makeActionRoll(id, forced, fixedNormal = false) {
       ? normaliseRoll(forced)
       : fixedNormal
         ? { ...diceResult(3, 3), anomaly: null }
-        : rollDice();
+        : battleRolls.roll();
   return {
     id,
     quality: resolved.quality,
@@ -756,6 +905,486 @@ function displayNameFor(skill, definition) {
   return skill?.displayName || definition?.name || skill?.id || "技能";
 }
 
+// ---------------- v7 戰鬥系統 ----------------
+
+function earnMedal(state, id) {
+  state.medals = [...new Set([...(state.medals ?? []), id])];
+}
+
+function startingShield(player) {
+  return (
+    (CLASS_STATS[player.classId]?.shield ?? 0) +
+    (Number(player.items?.fakePillow) > 0 ? FAKE_PILLOW_SHIELD : 0) +
+    (player.holy && player.perks?.saint ? 5 : 0)
+  );
+}
+
+/** Crit chance from every source: 紅心王后, 純粹冒險心, 歐非守恆. */
+export function critChance(player) {
+  return (
+    ((Number(player?.items?.heartQueen) || 0) > 0 ? HEART_QUEEN_CRIT.chance : 0) +
+    (Number(player?.statuses?.critBonus) || 0) +
+    (player?.balanceLaw ? BALANCE_LAW.crit : 0)
+  );
+}
+
+function isPairRoll(entry) {
+  return Array.isArray(entry?.dice) && entry.dice[0] === entry.dice[1];
+}
+
+function holdsAllClasses(player) {
+  return new Set((player.skills ?? []).map(s => SKILLS[s.id]?.classId)).size >= CLASSES.length;
+}
+
+function cooldownCut(player) {
+  return Math.max(0, Number(player.statuses?.cooldownCut) || 0);
+}
+
+/** 治癒／護盾／增益 use at most ×1.5 of the dice, times one-shot boosts. */
+function utilityMultiplier(actionSkill) {
+  const m = Number(actionSkill?.multiplier);
+  return Math.min(UTILITY_MULTIPLIER_CAP, Number.isFinite(m) ? m : 1) * (Number(actionSkill?.boost) || 1);
+}
+
+/** The one-shot side-quest buffs added in v7 (createCombat spends them). */
+function applyEventBuffs(player, buffs, log) {
+  const set = (key, value) => (player.statuses[key] = (Number(player.statuses[key]) || 0) + value);
+  let points = Number(buffs.firstTurnPoints) || 0;
+  if (points) log.push(`首回合點數 ${points > 0 ? "+" : ""}${points}。`);
+  if (player.darkCloud) {
+    points -= 1;
+    log.push("🌧️ 印堂發黑：頭頂黑雲下雨，首回合點數 -1。（去黑市買張美白面膜吧）");
+  }
+  if (points) set("firstTurnPoints", points);
+  const first = Number(buffs.firstTurnDamage) || 0;
+  if (first) {
+    set("firstTurnDamage", first);
+    log.push(`首回合傷害 ${first > 0 ? "+" : ""}${Math.round(first * 100)}%。`);
+  }
+  if (buffs.cooldownCut) {
+    set("cooldownCut", Number(buffs.cooldownCut));
+    log.push(`冷靜推演：本場技能冷卻 -${buffs.cooldownCut} 回合。`);
+  }
+  if (buffs.critBonus) {
+    set("critBonus", Number(buffs.critBonus));
+    log.push(`純粹冒險心：本場暴擊率 +${Math.round(buffs.critBonus * 100)}%。`);
+  }
+  if (buffs.goodDeed) {
+    player.statuses.goodDeed = true;
+    log.push("好人好報：第一次擲出 3 點以下會自動 +2。");
+  }
+  if (buffs.croak) {
+    player.statuses.croak = true;
+    log.push(`🐸 咕呱狀態：首回合只能青蛙叫，但閃避率 +${CROAK_EVASION * 100}%。`);
+  }
+  if (buffs.healStart) {
+    const healed = healPlayer(player, buffs.healStart);
+    log.push(`👑 莉莉絲的遠端贊助藥水：回復 ${healed} HP。`);
+  }
+  if (buffs.gloom) log.push("🐱 別西卜在遠方哀怨地嘆了一口氣。（沒有任何效果）");
+  // 糖分超載: a bonus that lasts several fights.
+  const long = Array.isArray(player.longBuffs) ? player.longBuffs : [];
+  if (long.length) {
+    for (const buff of long) {
+      player.battleAttackBonus += Number(buff.bonus) || 0;
+      log.push(`${buff.label}：全技能傷害 +${Math.round((Number(buff.bonus) || 0) * 100)}%（還有 ${buff.battles} 場）。`);
+    }
+    player.longBuffs = long
+      .map(buff => ({ ...buff, battles: (Number(buff.battles) || 0) - 1 }))
+      .filter(buff => buff.battles > 0);
+  }
+  if (Number(player.items?.fakePillow) > 0) log.push(`🧣 高仿貓咪頸枕：開場護盾 +${FAKE_PILLOW_SHIELD}。`);
+}
+
+/** Everything the run's choices change about the fight with 撒旦. */
+function applyFinalBattle(player, enemies, log) {
+  const satan = enemies.find(enemy => enemy.final);
+  if (!satan) return;
+  satan.shield = (Number(satan.shield) || 0) + SATAN_RULES.openingShield;
+  log.push(`💗 撒旦張開寵妻守護護盾 ${SATAN_RULES.openingShield}。`);
+  if (player.honoredGuest) {
+    delete player.honoredGuest;
+    log.push(`🎂 尊榮貴賓祝福：回復 ${healPlayer(player, player.maxHp * 0.5)} HP。`);
+  }
+  if (player.secretPact) {
+    delete player.secretPact;
+    player.statuses.firstTurnDamage = (Number(player.statuses.firstTurnDamage) || 0) + 0.15;
+    log.push("🤝 秘密同盟：士氣大振，首回合攻擊 +15%。");
+  }
+  if (player.satanWrath) {
+    delete player.satanWrath;
+    satan.attackBonus = (Number(satan.attackBonus) || 0) + 0.2;
+    log.push("😡 護妻狂怒：撒旦發現馬卡龍少了三顆！攻擊 +20%。");
+  }
+  if (player.satanGift) {
+    delete player.satanGift;
+    satan.attackBonus = (Number(satan.attackBonus) || 0) - SATAN_RULES.giftAttack;
+    log.push(`🍫 撒旦還在回味那顆愛心巧克力：全程手軟，攻擊 -${Math.round(SATAN_RULES.giftAttack * 100)}%。`);
+  }
+  if (player.balanceLaw) {
+    satan.attackBonus = (Number(satan.attackBonus) || 0) - BALANCE_LAW.satanAttack;
+    log.push(`☯️ 歐非守恆定律：撒旦一臉困惑，攻擊 -${Math.round(BALANCE_LAW.satanAttack * 100)}%，你的暴擊率 +${Math.round(BALANCE_LAW.crit * 100)}%。`);
+  }
+  if (Number(player.items?.plate) > 0)
+    log.push("😈 撒旦：「……你頭上為什麼頂著一個盤子？」");
+  if (Number(player.items?.royalPillow) > 0)
+    log.push("🐱 別西卜抱著失而復得的頸枕在場邊幫你喊加油！（每回合回血）");
+}
+
+/** 完全體撒旦: every third round the 愛心雷射 goes off. */
+function satanLaser(state, enemy) {
+  if (!enemy.final || state.player.hp <= 0 || state.turn % SATAN_RULES.laserEvery !== 0) return;
+  if (Number(state.player.items?.[SUNGLASSES_KEY]) > 0) {
+    state.laserBlocked = true;
+    addLog(state, "💘 撒旦的愛心雷射全開——抗閃光墨鏡完全擋下！");
+    return;
+  }
+  applyPlayerDamage(state.player, SATAN_RULES.laserDamage);
+  addLog(state, `💘 撒旦的愛心雷射全開！額外受到 ${SATAN_RULES.laserDamage} 點傷害。`);
+}
+
+/** SQ-14A: the returned pillow pays off in the final fight. */
+function pillowCheer(state) {
+  if (state.player.hp <= 0 || !(Number(state.player.items?.royalPillow) > 0)) return;
+  if (!state.enemies.some(enemy => enemy.final && enemy.hp > 0)) return;
+  const healed = healPlayer(state.player, PILLOW_CHEER_HEAL);
+  if (healed) addLog(state, `🐱 別西卜在場邊喊加油：回復 ${healed} HP。`);
+}
+
+function announceUndying(state) {
+  if (!state.player.statuses.undyingNow) return;
+  delete state.player.statuses.undyingNow;
+  addLog(state, "🪳 不死小強祝福：致命一擊被鎖在 1 HP！（每輪 1 次）");
+  addComicEvent(state, "不死小強!!");
+}
+
+/** Only an attack that lands now can be dodged: no heals, eggs or charging. */
+function canBeDodged(state, definition, actionSkill) {
+  if (actionSkill.anomaly === ANOMALIES.egg.id) return false;
+  if (!(Number(definition.damage) > 0) && !(Number(definition.poisonBurst) > 0)) return false;
+  const charging =
+    definition.id === "meteor" &&
+    !state.player.statuses.meteorCharge &&
+    !(actionSkill.quality === "strong" && definition.strongNoCharge);
+  return !charging;
+}
+
+/** Evasive foes (九尾狐娘) and stolen 煙霧 may dodge this whole action. */
+function rollEvasion(state) {
+  for (const enemy of aliveEnemies(state)) {
+    const smoke = enemy.statuses?.smoke;
+    if (smoke && Math.random() < smoke.chance) {
+      enemy.dodging = true;
+      const hurt = applyPlayerDamage(state.player, smoke.counterDamage);
+      addLog(state, `💨 ${enemy.name} 躲進偷學來的煙霧，還反擊你 ${hurt} 點！`);
+      continue;
+    }
+    if (!(Number(enemy.evasion) > 0) || Math.random() >= enemy.evasion) continue;
+    enemy.dodging = true;
+    addLog(state, `💨 ${enemy.name} 輕輕一閃，躲開了這次攻擊！`);
+  }
+}
+
+/**
+ * What stolen defensive skills do once the player has acted: 魔力護盾 reflects,
+ * 鐵壁 reflects one hit, 煙霧 clears. `bodyBefore` (HP + shield per enemy) says
+ * who was really hit; leave it out for thrown items.
+ */
+function enemyReactions(state, bodyBefore = null) {
+  for (const enemy of state.enemies) {
+    const reflected = Number(enemy.pendingReflect) || 0;
+    delete enemy.pendingReflect;
+    if (reflected > 0 && enemy.hp > 0) {
+      const hurt = applyPlayerDamage(state.player, reflected);
+      addLog(state, `🛡️ ${enemy.name} 偷學的魔力護盾把 ${hurt} 點傷害彈回來！`);
+    }
+    const guard = enemy.statuses?.guard;
+    if (bodyBefore && guard?.reflect > 0 && enemy.hp > 0 && enemy.hp + (Number(enemy.shield) || 0) < (bodyBefore.get(enemy.id) ?? 0)) {
+      const hurt = applyPlayerDamage(state.player, guard.reflect);
+      addLog(state, `🛡️ ${enemy.name} 偷學的鐵壁反傷你 ${hurt} 點！`);
+      delete guard.reflect;
+      if (guard.nextAttackBonus == null) delete enemy.statuses.guard;
+    }
+    if (bodyBefore && enemy.statuses) delete enemy.statuses.smoke;
+  }
+}
+
+/** Add points to a roll, one die at a time, inside 0～6. */
+function shiftDice([a, b], points) {
+  const dice = [a, b];
+  let left = Math.abs(points);
+  const step = Math.sign(points);
+  while (left > 0) {
+    // Raise the lower die, lower the higher one: always possible while in range.
+    const i = step > 0 ? (dice[0] <= dice[1] ? 0 : 1) : dice[0] >= dice[1] ? 0 : 1;
+    if (dice[i] + step < 0 || dice[i] + step > 6) break;
+    dice[i] += step;
+    left -= 1;
+  }
+  return dice;
+}
+
+/** Same cast, new faces: a pair made this way is luck-free, so no anomaly. */
+function withDice(actionSkill, dice) {
+  const roll = diceResult(dice[0], dice[1]);
+  const keep = actionSkill.anomaly === "doublecast" && roll.anomaly === "doublecast";
+  return { ...actionSkill, ...roll, anomaly: keep || roll.anomaly === "egg" ? roll.anomaly : null, displayName: undefined };
+}
+
+/** Temporary dice changes for this cast only (never written to the card). */
+function bendCast(state, actionSkill, definition) {
+  const player = state.player;
+  const statuses = player.statuses;
+  let cast = actionSkill;
+  if (statuses.oddDie != null) {
+    cast = withDice(cast, [statuses.oddDie, cast.dice?.[1] ?? 0]);
+    addLog(state, `🎲 撿來的奇葩骰滾出 ${statuses.oddDie} 點！這次擲骰變成 ${cast.dice.join("+")}。`);
+    delete statuses.oddDie;
+  }
+  const points = Number(statuses.firstTurnPoints) || 0;
+  if (points && Array.isArray(cast.dice)) {
+    cast = withDice(cast, shiftDice(cast.dice, points));
+    addLog(state, `首回合點數 ${points > 0 ? "+" : ""}${points}：這次是 ${cast.dice.join("+")}=${cast.total}。`);
+  }
+  if (statuses.goodDeed && cast.total <= 3) {
+    delete statuses.goodDeed;
+    cast = withDice(cast, shiftDice(cast.dice, 2));
+    addLog(state, `🧹 好人好報：點數 +2，變成 ${cast.dice.join("+")}=${cast.total}。`);
+  }
+  if (
+    !state.cheerUsed &&
+    cast.total >= CHEER.min &&
+    cast.total <= CHEER.max &&
+    cheerleaderReady(player)
+  ) {
+    state.cheerUsed = true;
+    const dice = [...cast.dice];
+    const i = dice[0] + CHEER.points > 6 ? 1 : dice[1] + CHEER.points > 6 ? 0 : randomIndex(2);
+    dice[i] = Math.min(6, dice[i] + CHEER.points);
+    cast = withDice(cast, dice);
+    const duo = (romanceOf(player).affinity.beelzebub ?? 0) >= AFFINITY_CLOSE;
+    addLog(state, `📣 ${duo ? "機率女神＆別西卜雙人啦啦隊" : "機率女神啦啦隊"}：「加油加油！本女神幫你偷撥一格！」骰子 +${CHEER.points}，變成 ${cast.dice.join("+")}=${cast.total}。`);
+    addComicEvent(state, duo ? "📣 雙人啦啦隊!!" : "📣 女神偷撥骰!!");
+  }
+  // ×1.5 pick-me-up (小沙必利), spent on a real skill.
+  if (statuses.pep && definition.id !== "basic") {
+    delete statuses.pep;
+    cast = { ...cast, boost: (Number(cast.boost) || 1) * 1.5 };
+    addLog(state, "💊 小沙必利發威：這招效果 ×1.5！");
+  }
+  return cast;
+}
+
+/**
+ * `live`: a fresh throw this turn (普攻／融合技). `fresh`: any throw made right
+ * now, 嘴遁 included — only those can bring 印堂發黑; dice printed on a skill
+ * card were rolled long ago and never count.
+ */
+function noteCastDice(state, cast, { live = false, fresh = live } = {}) {
+  const player = state.player;
+  if (!Array.isArray(cast.dice)) return;
+  const luck = { ...(player.extremeDice ?? {}) };
+  if (cast.total === 12) {
+    luck.six = true;
+    earnMedal(state, "europeanSpy");
+    if (!state.sixShown) {
+      state.sixShown = true;
+      player.europeAura = true;
+      addLog(state, "✨ 雙六！全場非洲人嫉妒到把你秒殺……然後你頂著歐洲人光環復活了。");
+      addComicEvent(state, "歐洲人必須死!!");
+      const fans = Object.values(romanceOf(player).affinity).some(v => v >= AFFINITY_CLOSE);
+      if (fans) {
+        player.items = { ...(player.items ?? {}), pep: (Number(player.items?.pep) || 0) + 1 };
+        addLog(state, "💊 高好感加碼：有人偷偷塞給你 1 顆【小沙必利】。");
+      }
+    }
+  }
+  if (fresh && cast.total === 0) {
+    luck.zero = true;
+    earnMedal(state, "darkForehead");
+    if (!player.darkCloud) {
+      player.darkCloud = true;
+      addLog(state, "🌧️ 雙零！你印堂發黑，頭頂飄來一朵只下你的雨。（黑市的美白面膜可以解咒）");
+      addComicEvent(state, "印堂發黑!!");
+    }
+  }
+  player.extremeDice = luck;
+  if (luck.six && luck.zero && !player.balanceLaw) {
+    player.balanceLaw = true;
+    earnMedal(state, "balanceLaw");
+    addLog(state, "☯️ 歐非守恆定律成立：雙六與雙零同時出現，宇宙恢復平衡。");
+  }
+  if (!live) {
+    state.liveTotals = [];
+    return;
+  }
+  state.liveTotals = [...(state.liveTotals ?? []), cast.total].slice(-3);
+  addLog(state, `🎲 本回合擲出 ${cast.dice.join("+")}=${cast.total}（×${cast.multiplier}）。`);
+  if (state.liveTotals.length === 3 && new Set(state.liveTotals).size === 1) {
+    state.liveTotals = [];
+    earnMedal(state, "independentDrama");
+    player.shield += 15;
+    addLog(state, "🎲 機率女神：「連續三次一樣？！這可是獨立事件耶！」護盾 +15。");
+  }
+}
+
+/** 🐸 The frog turn: no action, but hard to hit. */
+function croakTurn(state) {
+  const statuses = state.player.statuses;
+  delete statuses.croak;
+  statuses.smoke = { chance: CROAK_EVASION, counterDamage: 0 };
+  addLog(state, "🐸 你張開嘴，只叫得出「咕呱！」");
+  addComicEvent(state, "咕呱!!");
+  delete statuses.firstTurnPoints;
+  delete statuses.firstTurnDamage;
+  return endPlayerTurn(state);
+}
+
+/** 凍結: this action is lost (cooldowns still tick), then the ice breaks. */
+function frozenTurn(state) {
+  const statuses = state.player.statuses;
+  statuses.frozen -= 1;
+  if (statuses.frozen <= 0) delete statuses.frozen;
+  preparePlayerTurn(state, null);
+  addLog(state, "🧊 你被凍結了，這次行動只能發抖！");
+  addComicEvent(state, "🧊 凍結中!!");
+  return endPlayerTurn(state);
+}
+
+/** Hand over to the enemies after an action that is not a skill. */
+function endPlayerTurn(state) {
+  triggerBossPhases(state);
+  enemyTurn(state);
+  state.turn += 1;
+  if (state.phase === "won") return state;
+  if (aliveEnemies(state).length === 0) {
+    state.phase = "won";
+    addLog(state, "敵人全滅！反擊與狀態傷害也算你的戰果。");
+  } else if (state.player.hp <= 0) {
+    state.player.hp = 0;
+    state.phase = "lost";
+    addLog(state, "你倒下了。別西卜眼角含淚表示會替你留一份晚餐。");
+  }
+  return state;
+}
+
+/** Points 嘴遁 needs against this group. */
+export function persuadeTarget(state) {
+  const living = aliveEnemies(state);
+  if (living.some(enemy => enemy.rank === "boss")) return PERSUADE_TARGETS.boss;
+  if (living.some(enemy => enemy.rank === "elite")) return PERSUADE_TARGETS.elite;
+  return PERSUADE_TARGETS.mob;
+}
+
+/**
+ * 戰鬥嘴遁: once per fight, two dice against persuadeTarget(). Success ends
+ * the fight as a win; failure costs the turn.
+ */
+export function persuade(state, roll) {
+  if (!state?.player || state.phase !== "player" || state.persuadeUsed) return state;
+  const next = clone(state);
+  next.comicEvents = [];
+  if (Number(next.player.statuses?.frozen) > 0) return frozenTurn(next);
+  next.persuadeUsed = true;
+  const dice = normaliseRoll(roll);
+  const target = persuadeTarget(next);
+  const satan = aliveEnemies(next).some(enemy => enemy.final);
+  noteCastDice(next, { ...dice, id: "persuade" }, { fresh: true });
+  addLog(next, `💬 發動嘴遁：擲出 ${dice.dice.join("+")}=${dice.total}（需要 ≥ ${target}）。`);
+  if (dice.total >= target) {
+    next.enemies.forEach(enemy => (enemy.hp = 0));
+    next.persuaded = true;
+    // The ending has no 「最後一擊」 when words did it.
+    if (satan) next.player.wonByTalk = true;
+    next.phase = "won";
+    addComicEvent(next, "💬 嘴遁成功!!");
+    addLog(
+      next,
+      satan
+        ? "「你守護蜜月的樣子很帥，但逃避公文不是愛情。」撒旦愣住，默默放下了拳頭。"
+        : "你用一番社畜人生大道理說得敵人淚流滿面，牠們決定回家好好吃飯。"
+    );
+    return next;
+  }
+  addLog(next, satan ? "撒旦：「別用嘴巴，用拳頭跟本王說話。」" : "敵人：「聽不懂，打你喔。」");
+  delete next.player.statuses.firstTurnPoints;
+  delete next.player.statuses.firstTurnDamage;
+  return endPlayerTurn(next);
+}
+
+/** Can this bag item be used right now? One item per turn, free action. */
+export function canUseBattleItem(state, key) {
+  return Boolean(
+    state?.phase === "player" &&
+      BATTLE_ITEMS[key] &&
+      Number(state.player?.items?.[key]) > 0 &&
+      state.itemTurn !== state.turn
+  );
+}
+
+/** Use a battle consumable (data/battleItems.js). It does not end the turn. */
+export function useBattleItem(state, key, targetId, rng = Math.random) {
+  if (!canUseBattleItem(state, key)) return state;
+  const next = clone(state);
+  next.comicEvents = [];
+  next.itemTurn = next.turn;
+  const item = BATTLE_ITEMS[key];
+  const player = next.player;
+  const left = Number(player.items[key]) - 1;
+  if (left > 0) player.items[key] = left;
+  else delete player.items[key];
+  addLog(next, `${item.icon} 使用【${item.name}】！`);
+  const target = findTarget(next, targetId);
+  if (item.heal) addLog(next, `回復 ${healPlayer(player, item.heal)} HP。`);
+  if (item.shield) {
+    player.shield += item.shield;
+    addLog(next, `護盾 +${item.shield}。`);
+  }
+  if (item.damage && target) {
+    const [lo, hi] = Array.isArray(item.damage) ? item.damage : [item.damage, item.damage];
+    const amount = lo + Math.floor(Math.max(0, Math.min(0.999999, rng())) * (hi - lo + 1));
+    addLog(next, `${target.name} 受到 ${applyEnemyDamage(target, amount)} 點傷害。`);
+  }
+  if (item.stun && target) {
+    target.statuses.stunned = Math.max(item.stun, Number(target.statuses.stunned) || 0);
+    addLog(next, `${target.name} 被嚇傻，跳過 ${item.stun} 回合。`);
+  }
+  if (item.oddDie) {
+    player.statuses.oddDie = rng() < 0.5 ? 1 : 6;
+    addLog(next, "奇葩骰在口袋裡抖動……下一次行動的其中一顆骰子不是 1 就是 6。");
+  }
+  if (item.pep) {
+    player.statuses.pep = true;
+    addLog(next, "渾身發熱：下一招技能效果 ×1.5！");
+  }
+  enemyReactions(next);
+  if (aliveEnemies(next).length === 0) {
+    next.phase = "won";
+    addLog(next, "敵人全滅！道具也是實力的一部分。");
+  } else if (!markPlayerDefeat(next)) triggerBossPhases(next);
+  announceUndying(next);
+  return next;
+}
+
+/** v7 fusion numbers: class base × tier, spread over the hits. */
+function fusionNumbers(definition, player) {
+  const cards = (player?.skills ?? []).map(entry => ({ id: entry.id, classId: SKILLS[entry.id]?.classId }));
+  const materialIds = new Set(definition.materials.flat(2));
+  const used = [...new Set(cards.filter(c => materialIds.has(c.id)).map(c => c.classId))];
+  // 終極融合技・3 職滿配: the bar holds skills of three or more classes.
+  const ultimate = new Set(cards.map(c => c.classId).filter(Boolean)).size >= 3;
+  const { multiplier, shield } = fusionTier(player?.classId, used, ultimate);
+  const total = attackBase(player?.classId, player?.classId) * multiplier;
+  const known = Boolean(CLASS_STATS[player?.classId]);
+  return {
+    tier: multiplier,
+    ultimate,
+    tierShield: shield,
+    damage: definition.damage == null ? null : known ? total / (Number(definition.hits) || 1) : definition.damage,
+    poisonBurst: definition.poisonBurst == null ? null : known ? total / 3 : definition.poisonBurst,
+  };
+}
+
 function resolveFusionForUse(player, id) {
   const available = getAvailableFusions(player);
   return (
@@ -765,7 +1394,7 @@ function resolveFusionForUse(player, id) {
 
 /**
  * How much stronger a fusion hits than its base numbers: the average growth of
- * the material cards it was built from (level stacks, goddess naps, quality).
+ * the material cards it was built from (level stacks, goddess naps).
  * Without it a fusion stays at its Lv.1 damage while its own ingredients keep
  * growing, and the "ultimate" ends up the weakest card on the bar.
  */
@@ -775,9 +1404,11 @@ export function fusionPower(player, definition) {
     if (!entry) return null;
     const def = SKILLS[id];
     const base = Number(def?.damage) || 0;
-    if (base > 0) return stackValue(entry) / base;
+    // The dice belong to the fusion's own roll now, so only growth counts here.
+    const face = Number(entry.multiplier) || 0.7;
+    if (base > 0) return stackValue(entry) / (base * face);
     const level = Math.max(1, Number(entry.level) || 1);
-    return (Number(entry.multiplier) || 1) * (1 + 0.25 * (level - 1));
+    return 1 + 0.25 * (level - 1);
   };
   const ratios = (definition?.materials ?? [])
     .map(material => {
@@ -793,9 +1424,15 @@ export function fusionPower(player, definition) {
 
 function fusionView(definition, player, overrides = {}) {
   const baseId = definition.id;
+  const { damage, poisonBurst, tier, ultimate, tierShield } = fusionNumbers(definition, player);
   return {
     ...definition,
     ...overrides,
+    ...(damage != null ? { damage } : {}),
+    ...(poisonBurst != null ? { poisonBurst } : {}),
+    tier,
+    ultimate,
+    tierShield,
     baseId,
     available: true,
     cooldownLeft: player.fusionCooldowns?.[baseId] ?? 0,
@@ -810,7 +1447,7 @@ function fusionView(definition, player, overrides = {}) {
 function performAction(state, definition, actionSkill, targetId) {
   const id = definition.baseId ?? definition.id;
   const player = state.player;
-  const qualityMultiplier = actionSkill.multiplier ?? 1;
+  const qualityMultiplier = utilityMultiplier(actionSkill);
   const permanentMultiplier = actionSkill.permanentMultiplier ?? 1;
   const targets =
     definition.targeting === "all"
@@ -929,13 +1566,15 @@ function performAction(state, definition, actionSkill, targetId) {
           actionSkill.quality === "strong"
             ? definition.strongFreezeChance
             : definition.freezeChance;
-        if (Math.random() < chance && Number(enemy.statuses.stunned) <= 0) {
+        // An enemy that was never stunned has no `stunned` entry at all: that is 0.
+        const awake = !(Number(enemy.statuses.stunned) > 0);
+        if (enemy.hp > 0 && !enemy.dodging && awake && Math.random() < chance) {
           enemy.statuses.frozen = 1;
           addLog(state, `${enemy.name} 被凍結了！`);
         }
       }
       break;
-    case "magicshield":
+    case "magicshield": {
       player.statuses.magicShield = {
         reduction:
           actionSkill.quality === "strong"
@@ -945,8 +1584,11 @@ function performAction(state, definition, actionSkill, targetId) {
           actionSkill.quality === "strong" ? definition.strongReflectRatio : 0,
         remaining: 1,
       };
-      addLog(state, `魔力護盾準備抵擋下一次傷害。`);
+      const barrier = utilityAmount(definition.barrier, qualityMultiplier);
+      player.shield += barrier;
+      addLog(state, `魔力護盾：護盾 +${barrier}，並準備抵擋下一次傷害。`);
       break;
+    }
     case "meteor": {
       const charged = Boolean(player.statuses.meteorCharge);
       if (
@@ -1109,7 +1751,7 @@ function performAction(state, definition, actionSkill, targetId) {
       player.flatAttackBonus += definition.flatAttackBonus * qualityMultiplier;
       addLog(
         state,
-        `暗影鞭笞留下永久 +${Math.round(definition.flatAttackBonus * qualityMultiplier)} 攻擊力。 `
+        `暗影鞭笞：本場攻擊力 +${Math.round(definition.flatAttackBonus * qualityMultiplier)}。`
       );
       break;
     case "siphon":
@@ -1196,6 +1838,7 @@ function performAction(state, definition, actionSkill, targetId) {
     case "poisonelementalarray":
       for (const enemy of targets) {
         const stacks = Number(enemy.statuses.poison?.stacks) || 0;
+        if (enemy.dodging) continue;
         if (stacks > 0) {
           applyEnemyDamage(
             enemy,
@@ -1245,11 +1888,10 @@ function performEggAction(state, targetId) {
   const target = findTarget(state, targetId);
   addComicEvent(state, "手滑大失敗!!");
   if (!target) return;
-  const dealt = applyEnemyDamage(target, 1, { ignoreShield: true });
   if (Math.random() < ANOMALY_RULES.stunChance && target.hp > 0) {
     target.statuses.stunned = Math.max(1, Number(target.statuses.stunned) || 0);
   }
-  addLog(state, `丟生雞蛋造成 ${dealt} 點侮辱傷害。`);
+  addLog(state, "丟生雞蛋……打空了！造成 0 點傷害，只剩侮辱。");
 }
 
 function resolveDivineAnomaly(state) {
@@ -1294,7 +1936,7 @@ function performEnemyCopy(state, enemy, copy) {
   const actionSkill = { ...(copy?.actionSkill ?? {}), anomaly: null };
   if (!definition) return;
   const id = definition.baseId ?? definition.id;
-  const qualityMultiplier = Number(actionSkill.multiplier) || 1;
+  const qualityMultiplier = utilityMultiplier(actionSkill);
   const permanentMultiplier = Number(actionSkill.permanentMultiplier) || 1;
   const hit = (amount, options) =>
     applyCopiedDamage(
@@ -1548,12 +2190,62 @@ function triggerBossPhases(state) {
     if (enemy.hp > enemy.maxHp * phase.at) continue;
     enemy.phase2Done = true;
     enemy.shield = (Number(enemy.shield) || 0) + phase.shield;
+    if (phase.evasion) enemy.evasion = phase.evasion;
     enemy.flatAttackBonus = (Number(enemy.flatAttackBonus) || 0) + phase.attack;
     enemy.rageTurns = phase.turns;
     addLog(state, `${enemy.name}：「${phase.line}」`);
-    addLog(state, `${enemy.name} 進入第二階段：護盾 +${phase.shield}，接下來 ${phase.turns} 回合攻擊 +${phase.attack}！`);
+    addLog(state, `${enemy.name} 進入第二階段：${phase.shield ? `護盾 +${phase.shield}，` : ""}${phase.evasion ? `閃避提升至 ${Math.round(phase.evasion * 100)}%，` : ""}接下來 ${phase.turns} 回合攻擊 +${phase.attack}！`);
+    if (phase.charm) {
+      if (state.player.perks?.onsenRegular) addLog(state, "♨️ 溫泉常客：你早就習慣這股香味，魅惑無效！");
+      else {
+        state.player.statuses.clumsy = (Number(state.player.statuses.clumsy) || 0) + phase.charm;
+        addLog(state, `魅惑霧氣：你有點恍神，下回合傷害 -${Math.round(CLUMSY_PENALTY * 100)}%。`);
+      }
+    }
     addComicEvent(state, phase.comic);
   }
+}
+
+/** One plain swing before 醋罈子 and the player's defences. */
+function swingDamage(enemy) {
+  let amount =
+    (Number(enemy.attack) || 0) * Math.max(0, 1 + (Number(enemy.attackBonus) || 0)) +
+    (Number(enemy.flatAttackBonus) || 0);
+  if (enemy.statuses?.confused) amount *= 1 - CONFUSED_PENALTY;
+  return amount + (Number(enemy.statuses?.guard?.nextAttackBonus) || 0);
+}
+
+/**
+ * What an enemy will do on its next turn, with the same numbers enemyTurn()
+ * uses: { amount, skip, label, notes }. `amount` is what it throws at you
+ * before your own shields; `skip` = it will not attack.
+ */
+export function enemyIntent(enemy, state) {
+  const st = enemy?.statuses ?? {};
+  const skip = label => ({ amount: 0, skip: true, label, notes: [] });
+  if (Number(st.stunned) > 0) return skip("暈眩中，跳過行動");
+  if (Number(st.frozen) > 0) return skip("凍結中，跳過行動");
+  if (Number(st.calm) > 0) return skip("收斂殺氣，不攻擊");
+  if (st.meteorCharge) return { amount: null, skip: false, label: "偷學的隕石要落下了", notes: [] };
+  const copied = enemy?.copy ?? st.copy;
+  if (copied) return { amount: null, skip: false, label: `使出偷學的【${copied.definition?.name ?? "技能"}】`, notes: [] };
+  const notes = [];
+  const rage = Number(enemy?.romanceMultiplier) || 1;
+  let amount = Math.max(0, Math.round(swingDamage(enemy) * rage));
+  if (rage > 1) notes.push(`撒旦吃醋 ×${rage}`);
+  if (st.confused) notes.push(`困惑 -${Math.round(CONFUSED_PENALTY * 100)}%`);
+  if (st.guard?.nextAttackBonus) notes.push(`鐵壁加成 +${Math.round(st.guard.nextAttackBonus)}`);
+  if (!(Number(state?.player?.items?.[SUNGLASSES_KEY]) > 0)) {
+    if (enemy?.heart) {
+      amount += ROMANCE_RULES.heartBlindDamage;
+      notes.push(`愛心閃光 +${ROMANCE_RULES.heartBlindDamage}`);
+    }
+    if (enemy?.final && (Number(state?.turn) || 0) % SATAN_RULES.laserEvery === 0) {
+      amount += SATAN_RULES.laserDamage;
+      notes.push(`愛心雷射 +${SATAN_RULES.laserDamage}`);
+    }
+  }
+  return { amount, skip: false, label: "", notes };
 }
 
 function enemyTurn(state) {
@@ -1636,13 +2328,12 @@ function enemyTurn(state) {
       continue;
     }
 
-    let incoming =
-      enemy.attack * (1 + (Number(enemy.attackBonus) || 0)) +
-      (Number(enemy.flatAttackBonus) || 0);
+    let incoming = swingDamage(enemy);
+    delete enemy.statuses.confused;
     const enemyGuard = enemy.statuses.guard;
-    if (enemyGuard?.nextAttackBonus) {
-      incoming += enemyGuard.nextAttackBonus;
+    if (enemyGuard) {
       delete enemyGuard.nextAttackBonus;
+      if (!(enemyGuard.reflect > 0)) delete enemy.statuses.guard;
     }
     const magicShield = state.player.statuses.magicShield;
     if (magicShield) {
@@ -1665,12 +2356,16 @@ function enemyTurn(state) {
     );
     if (enemy.heart && state.player.hp > 0) {
       if (Number(state.player.items?.[SUNGLASSES_KEY]) > 0) {
+        state.laserBlocked = true;
         addLog(state, `${enemy.name} 發射愛心雷射——抗閃光墨鏡完全擋下！`);
       } else {
         applyPlayerDamage(state.player, ROMANCE_RULES.heartBlindDamage);
         addLog(state, `💖 ${enemy.name} 的愛心雷射閃瞎了你！額外受到 ${ROMANCE_RULES.heartBlindDamage} 點傷害。`);
       }
     }
+    satanLaser(state, enemy);
+    if (state.player.hp <= 0 && enemy.heart && !(Number(state.player.items?.[SUNGLASSES_KEY]) > 0))
+      state.deathCause = "heart";
     if (enemy.rageTurns > 0) {
       enemy.rageTurns -= 1;
       if (enemy.rageTurns === 0) {
@@ -1703,6 +2398,8 @@ function enemyTurn(state) {
     delete state.player.statuses.guard;
   }
   strawberryCandy(state);
+  pillowCheer(state);
+  announceUndying(state);
   if (state.player.hp <= 0) state.phase = "lost";
 }
 
@@ -1776,10 +2473,12 @@ function tickPlayerStatuses(state) {
 const tickDamage = value => Math.max(1, Math.round(Number(value) || 0));
 
 function addBurn(enemy, damage, duration) {
+  if (enemy.dodging) return;
   enemy.statuses.burn = { damage: tickDamage(damage), remaining: duration };
 }
 
 function addPoison(enemy, stacks, damage) {
+  if (enemy.dodging) return;
   const current = enemy.statuses.poison;
   enemy.statuses.poison = {
     stacks: (current?.stacks ?? 0) + stacks,
@@ -1802,8 +2501,16 @@ function addPlayerPoison(player, stacks, damage) {
 }
 
 function applyEnemyDamage(enemy, amount, { ignoreShield = false } = {}) {
-  if (!enemy || enemy.hp <= 0) return 0;
+  if (!enemy || enemy.hp <= 0 || enemy.dodging) return 0;
   let damage = Math.max(0, Math.round(Number(amount) || 0));
+  // A stolen 魔力護盾 softens the next hit and may throw half of it back.
+  const barrier = enemy.statuses?.magicShield;
+  if (barrier && !ignoreShield && damage > 0) {
+    delete enemy.statuses.magicShield;
+    if (barrier.reflectRatio > 0)
+      enemy.pendingReflect = (Number(enemy.pendingReflect) || 0) + damage * barrier.reflectRatio;
+    damage = Math.round(damage * (1 - (Number(barrier.reduction) || 0)));
+  }
   if (!ignoreShield && enemy.shield > 0) {
     const blocked = Math.min(enemy.shield, damage);
     enemy.shield -= blocked;
@@ -1822,6 +2529,14 @@ function applyPlayerDamage(player, amount, { ignoreShield = false } = {}) {
     const blocked = Math.min(player.shield, damage);
     player.shield -= blocked;
     damage -= blocked;
+  }
+  // 滑溜皮膚 (SQ-29): every hit that lands hurts a little less.
+  if (damage > 0) damage = Math.max(0, damage - (Number(player.armor) || 0));
+  // 不死小強祝福 (ACH-40): the first lethal hit of the run stops at 1 HP.
+  if (player.hp > 0 && damage >= player.hp && player.perks?.undying && !player.undyingUsed) {
+    player.undyingUsed = true;
+    if (player.statuses) player.statuses.undyingNow = true;
+    damage = player.hp - 1;
   }
   player.hp = Math.max(0, player.hp - damage);
   return damage;
@@ -1855,7 +2570,11 @@ function applyCopiedDamage(
 }
 
 function damageAmount(player, base, actionSkill, permanentMultiplier = 1) {
-  const quality = Number(actionSkill.multiplier) || 1;
+  const multiplier = Number(actionSkill.multiplier);
+  const quality =
+    (Number.isFinite(multiplier) ? multiplier : 1) *
+    (Number(actionSkill.boost) || 1) *
+    classFactor(player.classId, SKILLS[actionSkill.id]?.classId);
   const permanent = Number(permanentMultiplier) || 1;
   const percentageBonus =
     1 +
@@ -1864,6 +2583,9 @@ function damageAmount(player, base, actionSkill, permanentMultiplier = 1) {
   const flatBonus = Number(player.flatAttackBonus) || 0;
   let amount = base * quality * permanent * percentageBonus + flatBonus;
   if (player.statuses?.clumsy > 0) amount *= 1 - CLUMSY_PENALTY;
+  amount *= 1 + (Number(player.statuses?.firstTurnDamage) || 0);
+  if (Number(player.items?.plate) > 0) amount *= 1 + PLATE_BONUS;
+  if (player.perks?.pairPower && isPairRoll(actionSkill)) amount *= 1 + PAIR_BONUS;
   // 雙面幸運硬幣 (relic): skills whose dice total is even hit 20% harder.
   if (
     (Number(player.items?.luckyCoin) || 0) > 0 &&
@@ -1873,7 +2595,18 @@ function damageAmount(player, base, actionSkill, permanentMultiplier = 1) {
   ) {
     amount *= 1 + LUCKY_COIN_BONUS;
   }
-  if ((Number(player.items?.heartQueen) || 0) > 0 && Math.random() < HEART_QUEEN_CRIT.chance) {
+  if (
+    Number(player.items?.oddCharm) > 0 &&
+    actionSkill?.id !== "basic" &&
+    Number(actionSkill?.total) % 2 === 1
+  )
+    amount *= 1 + PARITY_BONUS;
+  const crit =
+    critChance(player) +
+    (Number(player.items?.evenSeal) > 0 && actionSkill?.id !== "basic" && Number(actionSkill?.total) % 2 === 0
+      ? PARITY_BONUS
+      : 0);
+  if (crit > 0 && Math.random() < crit) {
     amount *= HEART_QUEEN_CRIT.multiplier;
     if (player.statuses) player.statuses.heartCrit = true;
   }
@@ -1982,7 +2715,7 @@ function refreshSkillDice(player) {
   // 只升不降: the shuffle can improve a card's frame but never lower it, and
   // level / stacked bonus / goddess marks always survive.
   player.skills = player.skills.map(entry => ({
-    ...rerollKeepingGrowth(entry, rollDice()),
+    ...rerollKeepingGrowth(entry, battleRolls.roll()),
     cooldownLeft: entry.cooldownLeft ?? 0,
   }));
 }

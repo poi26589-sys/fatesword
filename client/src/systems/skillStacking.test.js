@@ -17,8 +17,8 @@ const seq = (...values) => {
   let i = 0;
   return () => values[i++ % values.length];
 };
-// slash: 12 damage. 1.5× strong = 18; normal 1× = 12; weak 0.7× = 8.4
-const strong = () => makeSkill("slash", diceResult(5, 6));
+// slash: 12 damage. 9～10 strong 1.5× = 18; normal 1× = 12; weak 0.7× = 8.4
+const strong = () => makeSkill("slash", diceResult(4, 5));
 const normal = () => makeSkill("slash", diceResult(3, 4));
 const weak = () => makeSkill("slash", diceResult(1, 2));
 
@@ -36,7 +36,7 @@ describe("同名技能疊加強化", () => {
   it("新品質較高時卡框升級，總值取新卡面與溫和成長的較高者", () => {
     const { skill, after } = stackSkill(weak(), strong());
     expect(skill.quality).toBe("strong");
-    expect(skill.dice).toEqual([5, 6]);
+    expect(skill.dice).toEqual([4, 5]);
     expect(after).toBeCloseTo(18);
     expect(skill.level).toBe(2);
   });
