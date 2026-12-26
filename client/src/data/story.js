@@ -14,6 +14,7 @@ export const PROLOGUE_ACTS = Object.freeze([
         narration: "某個月黑風高的夜晚，王宮寢室的窗戶被一位粗獷猛男連框帶玻璃撞碎——",
         sfx: "嘩啦!!",
         cast: "demon",
+        textAt: "bottom",
         voice: "demon",
         focus: "left",
         speaker: "撒旦",
@@ -41,6 +42,7 @@ export const PROLOGUE_ACTS = Object.freeze([
       {
         narration: "翌日清晨，高挑冷艷的公主莉莉絲用蕾絲手帕優雅地按住眼角，擠出一滴演技派眼淚——另一隻手已經把文件拍在桌上。",
         cast: "princess",
+        textAt: "bottom",
         voice: "princess",
         focus: "left",
         speaker: "莉莉絲",
@@ -68,6 +70,7 @@ export const PROLOGUE_ACTS = Object.freeze([
         narration:
           "然而，這個世界受一位很愛看戲的『機率女神』支配，連揮劍與施法都要看兩顆 0~6 骰子的臉色……",
         cast: "goddess",
+        textAt: "bottom",
         voice: "goddess",
         focus: "left",
         speaker: "機率女神",

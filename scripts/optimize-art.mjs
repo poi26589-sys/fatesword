@@ -3,8 +3,8 @@
  * web-sized WebP files the game loads, and move the PNG originals to
  * art-source/ (kept in git, but not deployed, so the Pages site stays light).
  *
- * - Portraits (swordsman / mage / cleric / assassin.png) → images/portraits/*.webp
- *   (cleric is the priest).
+ * - Class portraits are cut-outs: put them in art-source/portraits/ and run
+ *   scripts/cut-cutouts.mjs instead (this script leaves them alone).
  * - Story art (intro-*, goddess-*, ending-*, e.g. intro-2a-fakecry,
  *   ending-human-couple) → images/story/*.webp, wherever you dropped them.
  * - Skill sheets in images/skills/ → images/skills/*.webp
@@ -18,14 +18,13 @@ const ROOT = path.resolve(import.meta.dirname, "..");
 const PUBLIC = path.join(ROOT, "client", "public", "images");
 const SOURCE = path.join(ROOT, "art-source");
 
-const PORTRAITS = { swordsman: "swordsman", mage: "mage", cleric: "priest", priest: "priest", assassin: "assassin" };
+const PORTRAITS = ["swordsman", "mage", "priest", "assassin"];
 const isStory = base => /^(intro|goddess|ending)-/.test(base);
 
 function targetFor(rel) {
   const base = path.basename(rel, ".png");
   if (isStory(base)) return { out: `story/${base}.webp`, width: 1600, quality: 80 };
   if (rel.startsWith("skills/")) return { out: `skills/${base}.webp`, width: 1024, quality: 84 };
-  if (PORTRAITS[base]) return { out: `portraits/${PORTRAITS[base]}.webp`, width: 900, quality: 82 };
   return { out: rel.replace(/\.png$/, ".webp"), width: 1600, quality: 80 };
 }
 
@@ -37,7 +36,7 @@ function pngs(dir, prefix = "") {
   });
 }
 
-const found = pngs(PUBLIC);
+const found = pngs(PUBLIC).filter(rel => !PORTRAITS.includes(path.basename(rel, ".png")));
 if (!found.length) console.log("No PNG art in client/public/images — nothing to do.");
 for (const rel of found) {
   const src = path.join(PUBLIC, rel);

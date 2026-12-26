@@ -499,10 +499,10 @@ export default function AssassinShrine({ onComplete, perks, onUseItem }: ShrineP
                   <g transform={`scale(${facingRef.current} 1)`}>
                     <image
                       href={ASSETS.assassin}
-                      x={-4.6}
-                      y={-4.6}
-                      width={9.2}
-                      height={9.2}
+                      x={-10}
+                      y={-7.5}
+                      width={22}
+                      height={22}
                       clipPath="url(#party-face)"
                       preserveAspectRatio="xMidYMin slice"
                     />

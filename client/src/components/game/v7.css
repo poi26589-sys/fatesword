@@ -244,10 +244,24 @@
 
 /* 黑化牧師 is a full-body cutout: small avatars frame her face instead
    (browsers without object-view-box simply show the whole figure). */
-.player-status > img[src*="priestevil"],
-.faith-choice img[src*="priestevil"] {
-  object-view-box: inset(4% 24% 52% 28%);
+/* Full-body cut-outs: small avatars zoom in on the face. */
+:is(.player-status > img, .ending-hero img, .faith-choice img) {
   background: #b79ae0;
+}
+:is(.player-status > img, .ending-hero img, .faith-choice img)[src*="priestevil"] {
+  object-view-box: inset(4% 24% 52% 28%);
+}
+:is(.player-status > img, .ending-hero img)[src*="swordsman"] {
+  object-view-box: inset(1% 36% 62% 27%);
+}
+:is(.player-status > img, .ending-hero img)[src*="mage"] {
+  object-view-box: inset(12% 33% 49% 28%);
+}
+:is(.player-status > img, .ending-hero img, .faith-choice img)[src*="portraits/priest"] {
+  object-view-box: inset(7% 28% 56% 35%);
+}
+:is(.player-status > img, .ending-hero img)[src*="assassin"] {
+  object-view-box: inset(12% 33% 45% 24%);
 }
 
 /* ---- phones: skill cards two per row, full name and numbers ---- */

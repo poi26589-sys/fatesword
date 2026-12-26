@@ -1,6 +1,6 @@
 /**
  * The mischievous Goddess (機率女神 ＆ 湖中女神), from the painted
- * `story/goddess-smug` illustration (chin on hand, smug grin, dice).
+ * `story/goddess-smug` illustration (hands on hips, smug grin, two giant dice).
  * A small comic badge adds what each scene needs:
  * - "dice": nothing extra, she already juggles dice (prologue act 3)
  * - "calc": a calculator showing ×2 / ×3 (goddess nap)

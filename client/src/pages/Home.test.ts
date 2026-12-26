@@ -76,7 +76,7 @@ describe("v0.5 一屏首頁整合", () => {
     for (const emoji of ["😈", "🧔", "👸", "👑", "💢", "💧", "💦", "😢"])
       expect(comic).not.toContain(emoji);
     expect(comic).toContain("comic-illustrated"); // painted story illustration panel
-    expect(comic).toContain("story/intro-1a-breakin.png");
+    expect(comic).toContain("story/intro-1a-breakin.webp");
     expect(comic).toContain("speed-lines");
     expect(comic).toContain("comic-bubble");
     expect(page).toContain('class="hero-dice'); // centre-stage dice

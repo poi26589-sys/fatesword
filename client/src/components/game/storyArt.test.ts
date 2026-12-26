@@ -9,14 +9,14 @@ describe("劇情插畫分鏡", () => {
   it("真結局第一幕：左格魔力淨化、右格變回人類的相擁圖，不再借用序章破窗圖", () => {
     const [left, right] = ENDING_ACTS[0].panels;
     expect(left.cast).toBe("purify");
-    expect(src(left.cast)).toContain("story/ending-1a-purify.png");
-    expect(src(right.cast)).toContain("story/ending-human-couple.png");
+    expect(src(left.cast)).toContain("story/ending-1a-purify.webp");
+    expect(src(right.cast)).toContain("story/ending-human-couple.webp");
     expect(src(left.cast)).not.toBe(STORY_ART.demon.src);
   });
   it("真結局第二幕：左格抱緊用相擁圖、右格刷刷簽名用專用插畫", () => {
     const [left, right] = ENDING_ACTS[1].panels;
-    expect(src(left.cast)).toContain("story/ending-human-couple.png");
-    expect(src(right.cast)).toContain("story/ending-2b-sign.png");
+    expect(src(left.cast)).toContain("story/ending-human-couple.webp");
+    expect(src(right.cast)).toContain("story/ending-2b-sign.webp");
   });
   it("每個 cast 都有 SVG 備援；有插畫的同一幕左右格不重複同一張圖", () => {
     for (const act of [...PROLOGUE_ACTS, ...ENDING_ACTS]) {

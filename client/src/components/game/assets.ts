@@ -9,7 +9,7 @@ export const ASSETS = {
   castle: image("castle.webp"),
   /** v1.2 封面首頁主視覺 (art-source/title-cover.png → WebP). */
   titleCover: image("title-cover.webp"),
-  // New unified clean-anime portraits (pnpm run art → images/portraits/).
+  // Q-style class portraits: square cut-outs (scripts/cut-cutouts.mjs → images/portraits/).
   swordsman: image("portraits/swordsman.webp"),
   mage: image("portraits/mage.webp"),
   priest: image("portraits/priest.webp"),
@@ -17,7 +17,7 @@ export const ASSETS = {
   assassin: image("portraits/assassin.webp"),
   chicken: image("chicken.webp"),
   /** 命運雙骰魔法陣底座: two glowing rune slots for the shrine dice. */
-  diceAltar: image("shrine-dice-altar.png"),
+  diceAltar: image("shrine-dice-altar.webp"),
 };
 
 export function portraitFor(player: {
@@ -32,32 +32,29 @@ export function portraitFor(player: {
 /**
  * Story illustrations for the comic panels, by scene id (ComicArt SCENES).
  * `position` keeps the speaker in frame when the panel crops the picture.
- * A missing file (e.g. ending-human-couple not added yet) falls back to the
- * hand-drawn SVG scene.
+ * A missing file falls back to the hand-drawn SVG scene.
  */
-/** True-ending illustration (kept as the PNG the artist supplied). */
-export const ENDING_COUPLE = image("story/ending-human-couple.png");
+/** True-ending illustration (two panels crop it). */
+export const ENDING_COUPLE = image("story/ending-human-couple.webp");
 
 export const STORY_ART: Record<string, { src: string; position: string; alt: string }> = {
-  // 破窗而入登場：月光、玻璃碎片、伸手的撒旦，右下角抱貓咪頸枕的別西卜
-  demon: { src: image("story/intro-1a-breakin.png"), position: "100% 0%", alt: "撒旦破窗而入，別西卜抱著貓咪頸枕在床邊等著" },
-  carry: { src: image("story/intro-1b-carry.webp"), position: "75% 8%", alt: "撒旦公主抱起哭哭的別西卜" },
-  princess: { src: image("story/intro-2a-fakecry.png"), position: "20% 0%", alt: "莉莉絲用蕾絲手帕擦假眼淚" },
+  // 破窗而入登場：月光、玻璃碎片、伸手的撒旦，兩旁嚇跑的衛兵
+  demon: { src: image("story/intro-1a-breakin.webp"), position: "52% 0%", alt: "撒旦踢破彩繪玻璃窗登場，兩旁的衛兵嚇得拔腿就跑" },
+  carry: { src: image("story/intro-1b-carry.webp"), position: "47% 8%", alt: "撒旦公主抱起穿睡衣、抱著貓咪頸枕的別西卜" },
+  princess: { src: image("story/intro-2a-fakecry.webp"), position: "58% 0%", alt: "莉莉絲用蕾絲手帕擦假眼淚" },
   scroll: { src: image("story/intro-2b-slam.webp"), position: "56% 50%", alt: "莉莉絲把王位放棄契約書拍在桌上" },
-  goddess: { src: image("story/goddess-smug.webp"), position: "66% 15%", alt: "腹黑機率女神托腮擲骰偷笑" },
+  goddess: { src: image("story/goddess-smug.webp"), position: "49% 15%", alt: "腹黑機率女神叉腰得意地笑，身旁飄著兩顆巨大骰子" },
   // 序章第三幕：命運雙骰規則說明（祭壇上的兩個骰槽）
-  dicerules: { src: image("shrine-dice-altar.png"), position: "50% 40%", alt: "命運祭壇上兩個發光的骰槽，旁邊散落水晶骰子" },
+  dicerules: { src: image("shrine-dice-altar.webp"), position: "50% 40%", alt: "命運祭壇上兩個發光的骰槽，旁邊散落水晶骰子" },
   // True ending 第一幕左格：惡魔角化光消散、魔力解除的瞬間
-  purify: { src: image("story/ending-1a-purify.png"), position: "15% 0%", alt: "撒旦的惡魔角化作光點消散，魔力解除" },
+  purify: { src: image("story/ending-1a-purify.webp"), position: "15% 0%", alt: "撒旦的惡魔角化作光點消散，魔力解除" },
   // True ending (魔王城) — one 16:9 picture, each panel frames a different part.
   human: { src: ENDING_COUPLE, position: "22% 0%", alt: "變回人類的撒旦爽朗大笑" },
   hug: { src: ENDING_COUPLE, position: "59% 0%", alt: "撒旦緊緊抱住哭著笑的別西卜" },
-  // True ending 第二幕右格：窩在撒旦懷裡、羽毛筆刷刷簽下王位放棄契約書
-  // True ending 第三幕左格：莉莉絲拿著簽好的契約書加冕登基
-  coronation: { src: image("story/ending-3-coronation.png"), position: "42% 0%", alt: "莉莉絲手持簽好的王位放棄契約書，頭戴王冠露出計畫通的女王微笑" },
   // v7 結局 A: 豪華郵輪全員公費出遊
   cruise: { src: image("cg-end-a.webp"), position: "50% 40%", alt: "豪華郵輪甲板上，莉莉絲敷面膜戴墨鏡，全員公費出遊" },
-  toss: { src: image("story/ending-2b-sign.png"), position: "50% 0%", alt: "別西卜窩在撒旦懷裡，用羽毛筆簽下王位放棄契約書" },
+  // True ending 第二幕右格：窩在撒旦懷裡、羽毛筆刷刷簽下王位放棄契約書
+  toss: { src: image("story/ending-2b-sign.webp"), position: "50% 0%", alt: "別西卜窩在撒旦懷裡，用羽毛筆簽下王位放棄契約書" },
 };
 /** The smug goddess picture used by the goddess-nap pop-in and the lake. */
 export const GODDESS_SMUG = image("story/goddess-smug.webp");

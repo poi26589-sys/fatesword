@@ -13,7 +13,7 @@ describe("命運祭壇擲骰舞台", () => {
   it("鋪設命運雙骰魔法陣底座，兩顆水晶骰坐在符文槽上", () => {
     const page = altar([2, 4]);
     expect(page).toContain('data-testid="dice-altar"');
-    expect(page).toContain("shrine-dice-altar.png");
+    expect(page).toContain("shrine-dice-altar.webp");
     expect(page).toContain("dice-altar-mode");
     expect(page.match(/class="die  large"/g)).toHaveLength(2);
   });
