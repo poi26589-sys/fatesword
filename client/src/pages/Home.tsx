@@ -48,6 +48,7 @@ import {
   canUseBattleItem,
   persuade,
   persuadeTarget,
+  normaliseRoll,
   useBattleItem,
   useSkill,
 } from "../systems/combatEngine.js";
@@ -74,6 +75,7 @@ import {
 } from "../components/game/assets";
 import {
   AffinityBar,
+  RomanceModeTag,
   RomancePopup,
   RoyalCodex,
   type RomancePopupKind,
@@ -88,6 +90,7 @@ import {
   withHero,
   writeHeroName,
   CAST,
+  MONSTERS,
 } from "../data/cast.js";
 import {
   SUNGLASSES_KEY,
@@ -282,6 +285,8 @@ const EVENT_ICONS = {
 };
 /** 序章教學靶子 is fought once per browser. */
 const TUTORIAL_SEEN_KEY = "fatesword.tutorialSeen";
+/** 嘴遁檢定: the dice land, then the result stays readable before the fight resumes. */
+const PERSUADE_TIMING = { land: 1000, done: 2500 };
 /** 考勤表津貼 and 松鼠的分期付款 (v7 SQ-26). */
 const TIMECARD_GOLD = 15;
 const LOAN = { gold: 30, hp: 15 };
@@ -515,6 +520,8 @@ export default function Home(props: object = {}) {
   const [hardlineAsk, setHardlineAsk] = useState<string | null>(null);
   const [vipAsk, setVipAsk] = useState<string | null>(null);
   const [liveRoll, setLiveRoll] = useState<any>(null);
+  /** 💬 嘴遁檢定 dialog: its two dice are the only ones on screen meanwhile. */
+  const [persuadeCheck, setPersuadeCheck] = useState<{ roll: any; target: number; rolling: boolean } | null>(null);
   const runRecorded = useRef(false);
   // Real trial runs also change the counts; re-read whenever the panel opens.
   useEffect(() => {
@@ -562,7 +569,8 @@ export default function Home(props: object = {}) {
     vipAsk ||
     medals ||
     codex ||
-    popups.length > 0
+    popups.length > 0 ||
+    persuadeCheck
   );
   const romance = romanceOf(player);
   const hero = cleanHeroName(player?.heroName ?? heroName);
@@ -662,7 +670,8 @@ export default function Home(props: object = {}) {
     if (result.affinity?.length)
       setToast(
         result.affinity
-          .map(c => `${CAST[c.id as keyof typeof CAST]?.icon ?? ""} ${CAST[c.id as keyof typeof CAST]?.name ?? c.id} ${c.delta > 0 ? "+" : ""}${c.delta}`)
+          .map(c => ({ ...c, who: c.id === MONSTERS.id ? MONSTERS : CAST[c.id as keyof typeof CAST] }))
+          .map(c => `${c.who?.icon ?? ""} ${c.who?.name ?? c.id} ${c.delta > 0 ? "+" : ""}${c.delta}`)
           .join("　")
       );
     const kinds = (result.triggers ?? []).filter((t): t is RomancePopupKind =>
@@ -1588,10 +1597,19 @@ export default function Home(props: object = {}) {
     play("dice");
     const { state, roll } = battleRoll(true);
     const next = persuade(state, roll);
+    setLiveRoll(null);
+    if (!next.persuadeUsed) {
+      // Frozen: the turn is lost before any dice are thrown.
+      setTimeout(() => settleBattle(next, combat), 700);
+      return;
+    }
+    // Dice tumble in the middle of the dialog, rest there, then the fight goes on.
+    setPersuadeCheck({ roll: normaliseRoll(roll), target: persuadeTarget(combat), rolling: true });
+    setTimeout(() => setPersuadeCheck(c => c && { ...c, rolling: false }), PERSUADE_TIMING.land);
     setTimeout(() => {
-      if (roll && typeof roll === "object") setLiveRoll(roll);
+      setPersuadeCheck(null);
       settleBattle(next, combat);
-    }, 700);
+    }, PERSUADE_TIMING.done);
   }
   /** Bag consumables: free action, one per turn. */
   function useBagItem(key: string) {
@@ -2093,24 +2111,29 @@ export default function Home(props: object = {}) {
               <strong>{gold}</strong>
               <small>金幣</small>
             </div>
-            <AffinityBar romance={romance} />
-            {STASH_BADGES.some(b => itemCount(player.items, b.key) > 0) && (
-              <div className="item-badges" aria-label="持有的黑市道具">
-                {STASH_BADGES.filter(b => itemCount(player.items, b.key) > 0).map(b => (
-                  <span
-                    key={b.key}
-                    className="item-badge"
-                    data-item-badge={b.key}
-                    title={`【${b.name}】×${itemCount(player.items, b.key)}`}
-                  >
-                    {b.icon}
-                    {itemCount(player.items, b.key) > 1 && (
-                      <small>×{itemCount(player.items, b.key)}</small>
-                    )}
-                  </span>
-                ))}
+            <div className="status-cluster">
+              <AffinityBar romance={romance} />
+              <div className="status-extras">
+                <RomanceModeTag romance={romance} />
+                {STASH_BADGES.some(b => itemCount(player.items, b.key) > 0) && (
+                  <div className="item-badges" aria-label="持有的黑市道具">
+                    {STASH_BADGES.filter(b => itemCount(player.items, b.key) > 0).map(b => (
+                      <span
+                        key={b.key}
+                        className="item-badge"
+                        data-item-badge={b.key}
+                        title={`【${b.name}】×${itemCount(player.items, b.key)}`}
+                      >
+                        {b.icon}
+                        {itemCount(player.items, b.key) > 1 && (
+                          <small>×{itemCount(player.items, b.key)}</small>
+                        )}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
-            )}
+            </div>
           </section>
         )}
         <nav>
@@ -3215,6 +3238,18 @@ export default function Home(props: object = {}) {
             <em>{ACHIEVEMENTS_BY_ID[medalToast[0]].formula}</em>
           </span>
         </div>
+      )}
+      {persuadeCheck && (
+        <Modal
+          title="💬 嘴遁檢定"
+          kicker={`每場 1 次 · 雙骰總和 ≥ ${persuadeCheck.target} 就能說服對手`}
+          portal
+          className="persuade-modal"
+        >
+          <div data-testid="persuade-dice">
+            <DiceResult roll={persuadeCheck.roll} rolling={persuadeCheck.rolling} check={{ target: persuadeCheck.target }} />
+          </div>
+        </Modal>
       )}
       {camp && player && (
         <Modal title={`🔥 ${here?.name ?? "營火"}`} kicker="CAMPFIRE · 別西卜留下的野餐墊">

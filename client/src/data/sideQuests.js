@@ -60,13 +60,13 @@ export const SIDE_QUESTS = Object.freeze([
     choices: [
       {
         id: "a", label: "花 15 金幣幫魔物代購抗閃光墨鏡", cost: 15,
-        effect: "跳過下一場小怪戰鬥（照領 30 金）＋護盾 15",
-        outcome: { flags: { escort: true }, buffs: { shield: 15 }, achievements: ["monsterSaviour"], message: "魔物們戴上墨鏡酷到不行，答應護送你：下一場小怪戰鬥直接放行（戰利品照領），再送你 15 點護盾！" },
+        effect: "跳過下一場小怪戰鬥（照領 30 金）＋護盾 15・魔物 +2",
+        outcome: { flags: { escort: true }, buffs: { shield: 15 }, affinity: { monsters: 2 }, achievements: ["monsterSaviour"], message: "魔物們戴上墨鏡酷到不行，答應護送你：下一場小怪戰鬥直接放行（戰利品照領），再送你 15 點護盾！" },
       },
       {
         id: "b", label: "大喝一聲嚇跑魔物並摸走零錢", risky: true,
-        effect: "+25 金幣，但被丟石頭 -8 HP",
-        outcome: { gold: 25, hurt: 8, message: "「哈！」魔物們尖叫著逃走，掉了 25 金幣——但逃跑前朝你丟石頭，-8 HP。" },
+        effect: "+25 金幣，但被丟石頭 -8 HP・魔物 -1",
+        outcome: { gold: 25, hurt: 8, affinity: { monsters: -1 }, message: "「哈！」魔物們尖叫著逃走，掉了 25 金幣——但逃跑前朝你丟石頭，-8 HP。" },
       },
     ],
   }),
@@ -449,8 +449,8 @@ export const SIDE_QUESTS = Object.freeze([
       },
       {
         id: "b", label: "直接掀翻三個木桶搶小鴨", risky: true,
-        effect: "【尖叫黃色小鴨】· 下場遭溫泉猴妖復仇隊圍毆",
-        outcome: { items: { screamDuck: 1 }, flags: { nextEncounter: "revengemonkeys" }, message: "獲得【尖叫黃色小鴨】！身後傳來「吱————！」，猴妖復仇隊已經在集合了。" },
+        effect: "【尖叫黃色小鴨】· 下場遭溫泉猴妖復仇隊圍毆・魔物 -1",
+        outcome: { items: { screamDuck: 1 }, affinity: { monsters: -1 }, flags: { nextEncounter: "revengemonkeys" }, message: "獲得【尖叫黃色小鴨】！身後傳來「吱————！」，猴妖復仇隊已經在集合了。" },
       },
     ],
   }),
@@ -529,8 +529,8 @@ export const SIDE_QUESTS = Object.freeze([
       },
       {
         id: "b", label: "惡作劇把牌子轉向魔王專屬 VIP 池", risky: true,
-        effect: "+35 金幣 · 下場遭遇「被看光光的憤怒史萊姆」",
-        outcome: { gold: 35, flags: { nextEncounter: "peepedslime" }, message: "溫泉鄉大混亂！你趁亂摸走 35 金幣，身後有一隻史萊姆氣到發紫。" },
+        effect: "+35 金幣 · 下場遭遇「被看光光的憤怒史萊姆」・魔物 -1",
+        outcome: { gold: 35, affinity: { monsters: -1 }, flags: { nextEncounter: "peepedslime" }, message: "溫泉鄉大混亂！你趁亂摸走 35 金幣，身後有一隻史萊姆氣到發紫。" },
       },
     ],
   }),
@@ -709,8 +709,8 @@ export const SIDE_QUESTS = Object.freeze([
     choices: [
       {
         id: "a", label: "拿出三根肉乾同時安撫三顆頭", cost: 15,
-        effect: "【門禁 VIP 通行證】：跳過下一場小怪戰",
-        outcome: { flags: { escort: true }, message: "三頭犬開心到翻肚皮，直接送你【門禁 VIP 通行證】：跳過下一場小怪戰。" },
+        effect: "【門禁 VIP 通行證】：跳過下一場小怪戰・魔物 +2",
+        outcome: { flags: { escort: true }, affinity: { monsters: 2 }, message: "三頭犬開心到翻肚皮，直接送你【門禁 VIP 通行證】：跳過下一場小怪戰。" },
       },
       {
         id: "b", label: "趁三顆頭吵架時躡手躡腳溜過去", risky: true,

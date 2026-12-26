@@ -10,6 +10,7 @@ export interface CastMember {
 type Store = Pick<Storage, "getItem" | "setItem"> | null | undefined;
 export const CAST: Readonly<Record<CastId, CastMember>>;
 export const CAST_IDS: readonly CastId[];
+export const MONSTERS: Readonly<{ id: "monsters"; name: string; icon: string; role: string }>;
 export const FACTION_IDS: readonly CastId[];
 export const HERO_NAME_KEY: string;
 export const HERO_NAME_MIN: number;

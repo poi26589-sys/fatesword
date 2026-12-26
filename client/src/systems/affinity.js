@@ -9,10 +9,12 @@
  *                 monsters switch to 愛心閃光攻擊 (blinding unless 抗閃光墨鏡)
  *   cheerleader — the goddess joined as a cheerleader (珍奶 or 好感 ≥ +6)
  *   goddessAngry — her 「數學白教了」 penalty roll was already handed out
+ *   monsters    — 👾 魔物軍團友善度 (ACH-23), -12..12; shown in the top bar only.
+ *                 Kept out of `affinity` so no combat or ending rule reads it.
  *   bookDelivered, lilithMaxSeen, candyChapter, debtChapter, heraldSeen
  * Pure helpers only; Home.tsx and combatEngine.js call them.
  */
-import { CAST } from "../data/cast.js";
+import { CAST, MONSTERS } from "../data/cast.js";
 
 export const AFFINITY_MIN = -12;
 export const AFFINITY_MAX = 12;
@@ -42,6 +44,7 @@ export const SUNGLASSES_KEY = "sunglasses";
 export function newRomance() {
   return {
     affinity: { lilith: 0, beelzebub: 0, satan: 0, goddess: 0 },
+    monsters: 0,
     cheerleader: false,
     goddessAngry: false,
     jealous: false,
@@ -78,7 +81,14 @@ export function applyAffinity(player, deltas = {}) {
   const romance = romanceOf(player);
   const affinity = { ...romance.affinity };
   const changes = [];
+  let monsters = clamp(romance.monsters);
   for (const [id, raw] of Object.entries(deltas ?? {})) {
+    if (id === MONSTERS.id && raw) {
+      const from = monsters;
+      monsters = clamp(from + raw);
+      if (monsters !== from) changes.push({ id, from, to: monsters, delta: monsters - from });
+      continue;
+    }
     if (!(id in affinity) || !raw) continue;
     const from = affinity[id];
     const to = clamp(from + raw);
@@ -86,7 +96,7 @@ export function applyAffinity(player, deltas = {}) {
     affinity[id] = to;
     changes.push({ id, from, to, delta: to - from });
   }
-  const next = { ...romance, affinity };
+  const next = { ...romance, affinity, monsters };
   const triggers = [];
   const achievements = [];
   if (affinity.lilith >= AFFINITY_MAX_STAGE && !romance.lilithMaxSeen) {
@@ -248,6 +258,18 @@ const STAGES = {
     [12, "機率女神的得意門生・MAX", ["每場戰鬥 1 次：擲出低點數時，隨機 1 顆骰子 +2", "她把你的名字寫進期望值公式"]],
   ],
 };
+
+/** 👾 魔物友善度: title and what moves it (no combat effect). */
+export function monsterStage(value) {
+  const v = clamp(value);
+  const title = v <= -3 ? "魔物公敵" : v < 0 ? "有點顧人怨" : v === 0 ? "路過的冒險者" : v < 3 ? "魔物之友" : "魔物軍團榮譽團員";
+  return {
+    title,
+    perks: ["在奇遇中幫助魔物會提升，欺負或惡整魔物會下降", "只是紀錄魔物對你的印象，不影響戰鬥與結局"],
+    max: v >= AFFINITY_MAX_STAGE,
+    name: MONSTERS.name,
+  };
+}
 
 /** Stage title and perks for a faction value. */
 export function affinityStage(id, value) {

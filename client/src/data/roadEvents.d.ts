@@ -8,7 +8,7 @@ export interface QuestOutcome {
   readonly fullHeal?: boolean;
   readonly flatAttack?: number;
   readonly armor?: number;
-  readonly affinity?: Readonly<Partial<Record<CastId, number>>>;
+  readonly affinity?: Readonly<Partial<Record<CastId | "monsters", number>>>;
   readonly items?: Readonly<Record<string, number>>;
   readonly achievements?: readonly string[];
   readonly buffs?: Readonly<Record<string, number>>;

@@ -2,9 +2,9 @@
  * v1.0 royal UI: the top-bar 好感度 panel, the romance pop-ups, the
  * 📜 皇家設定集 codex, branch endings and a fail-safe <img>.
  */
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CAST, CAST_IDS, withHero, type CastId } from "../../data/cast.js";
-import { affinityStage, type Romance } from "../../systems/affinity.js";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { CAST, CAST_IDS, MONSTERS, withHero, type CastId } from "../../data/cast.js";
+import { affinityStage, monsterStage, type Romance } from "../../systems/affinity.js";
 import { ENDINGS, endingLines, type EndingId } from "../../systems/endings.js";
 import { CODEX_CHARACTERS, CODEX_HONEYMOON_CG, VFX_HEART_ATTACK, endingCg } from "./assets";
 import { Modal } from "./GameUI";
@@ -38,35 +38,45 @@ export function SafeImage({
   return <img className={className} src={src!} alt={alt} onError={() => setBroken(true)} />;
 }
 
-type Float = { id: CastId; delta: number; key: number };
+type ChipId = CastId | "monsters";
+/** Top-bar order: the four cast members, then 👾 魔物軍團. */
+const CHIP_IDS: readonly ChipId[] = [...CAST_IDS, MONSTERS.id];
+const chipInfo = (id: ChipId) => (id === "monsters" ? MONSTERS : CAST[id]);
+const chipStage = (id: ChipId, value: number) => (id === "monsters" ? monsterStage(value) : affinityStage(id, value));
 
-/** 👑 莉莉絲 / 🐱 別西卜 / 😈 撒旦 chips with floating ±N and a detail popover. */
+type Float = { id: ChipId; delta: number; key: number };
+
+/** 👑 莉莉絲 / 🐱 別西卜 / 😈 撒旦 / 🎲 機率女神 / 👾 魔物 chips with floating ±N and a detail popover. */
 export function AffinityBar({ romance }: { romance: Romance }) {
-  const [open, setOpen] = useState<CastId | null>(null);
+  const [open, setOpen] = useState<ChipId | null>(null);
   const [floats, setFloats] = useState<Float[]>([]);
-  const prev = useRef(romance.affinity);
+  const values = useMemo<Record<ChipId, number>>(
+    () => ({ ...romance.affinity, monsters: romance.monsters }),
+    [romance.affinity, romance.monsters]
+  );
+  const prev = useRef(values);
   useEffect(() => {
     const before = prev.current;
-    prev.current = romance.affinity;
-    const fresh = CAST_IDS.filter(id => before[id] !== romance.affinity[id]).map((id, i) => ({
+    prev.current = values;
+    const fresh = CHIP_IDS.filter(id => before[id] !== values[id]).map((id, i) => ({
       id,
-      delta: romance.affinity[id] - before[id],
+      delta: values[id] - before[id],
       key: Date.now() + i,
     }));
     if (!fresh.length) return;
     setFloats(list => [...list, ...fresh]);
     // Safety net per float (not cleared by the next change, so none get stuck).
     for (const f of fresh) timers.current.push(window.setTimeout(() => dropFloat(f.key), 1600));
-  }, [romance.affinity]);
+  }, [values]);
   const timers = useRef<number[]>([]);
   useEffect(() => () => timers.current.forEach(t => window.clearTimeout(t)), []);
   const dropFloat = (key: number) => setFloats(list => list.filter(f => f.key !== key));
-  const stage = open ? affinityStage(open, romance.affinity[open]) : null;
+  const stage = open ? chipStage(open, values[open]) : null;
   return (
-    <div className="affinity-bar" aria-label="好感度：莉莉絲、別西卜、撒旦、機率女神" data-testid="affinity-bar">
-      {CAST_IDS.map(id => {
-        const value = romance.affinity[id];
-        const max = affinityStage(id, value).max;
+    <div className="affinity-bar" aria-label="好感度：莉莉絲、別西卜、撒旦、機率女神、魔物" data-testid="affinity-bar">
+      {CHIP_IDS.map(id => {
+        const value = values[id];
+        const max = chipStage(id, value).max;
         return (
           <button
             key={id}
@@ -75,10 +85,10 @@ export function AffinityBar({ romance }: { romance: Romance }) {
             onClick={() => setOpen(o => (o === id ? null : id))}
             aria-expanded={open === id}
             data-affinity={id}
-            title={`${CAST[id].name} 好感 ${value > 0 ? "+" : ""}${value}`}
+            title={`${chipInfo(id).name} ${id === "monsters" ? "友善度" : "好感"} ${value > 0 ? "+" : ""}${value}`}
           >
-            <span aria-hidden="true">{CAST[id].icon}</span>
-            <b>{CAST[id].name}</b>
+            <span aria-hidden="true">{chipInfo(id).icon}</span>
+            <b>{chipInfo(id).name}</b>
             <em data-testid={`affinity-${id}`}>{value > 0 ? `+${value}` : value}</em>
             {floats
               .filter(f => f.id === id)
@@ -95,25 +105,15 @@ export function AffinityBar({ romance }: { romance: Romance }) {
           </button>
         );
       })}
-      {(romance.jealous || romance.heartMode) && (
-        <span className={`romance-mode ${romance.heartMode ? "is-heart" : "is-rage"}`} data-testid="romance-mode"
-          title={romance.heartMode ? "愛心閃光模式：沒戴墨鏡每次多受 4 點傷害" : "撒旦吃醋中：魔物傷害 ×2"}>
-          {romance.heartMode ? (
-            <>💖 <span className="romance-mode-long">愛心</span>閃光<span className="romance-mode-long">模式</span></>
-          ) : (
-            <>🔥 <span className="romance-mode-long">魔物</span>傷害 ×2</>
-          )}
-        </span>
-      )}
       {open && stage && (
         <div className="affinity-pop" role="dialog" aria-label={`${stage.name} 好感度階段`}>
           <header>
-            <span aria-hidden="true">{CAST[open].icon}</span>
+            <span aria-hidden="true">{chipInfo(open).icon}</span>
             <div>
-              <small>{CAST[open].role}</small>
+              <small>{chipInfo(open).role}</small>
               <b>
-                {stage.name}：{romance.affinity[open] > 0 ? "+" : ""}
-                {romance.affinity[open]} 【{stage.title}】
+                {stage.name}：{values[open] > 0 ? "+" : ""}
+                {values[open]} 【{stage.title}】
               </b>
             </div>
             <button type="button" className="icon-button" onClick={() => setOpen(null)} aria-label="關閉">
@@ -129,6 +129,21 @@ export function AffinityBar({ romance }: { romance: Romance }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** 🔥 魔物傷害 ×2 ／ 💖 愛心閃光: sits beside the bag badges, off the chip line. */
+export function RomanceModeTag({ romance }: { romance: Romance }) {
+  if (!romance.jealous && !romance.heartMode) return null;
+  return (
+    <span className={`romance-mode ${romance.heartMode ? "is-heart" : "is-rage"}`} data-testid="romance-mode"
+      title={romance.heartMode ? "愛心閃光模式：沒戴墨鏡每次多受 4 點傷害" : "撒旦吃醋中：魔物傷害 ×2"}>
+      {romance.heartMode ? (
+        <>💖 <span className="romance-mode-long">愛心</span>閃光<span className="romance-mode-long">模式</span></>
+      ) : (
+        <>🔥 <span className="romance-mode-long">魔物</span>傷害 ×2</>
+      )}
+    </span>
   );
 }
 

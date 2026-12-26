@@ -37,6 +37,8 @@ export const CAST = Object.freeze({
   }),
 });
 export const CAST_IDS = Object.freeze(["lilith", "beelzebub", "satan", "goddess"]);
+/** 👾 魔物軍團: friendliness lives on `romance.monsters`, not in the 好感 table. */
+export const MONSTERS = Object.freeze({ id: "monsters", name: "魔物", icon: "👾", role: "魔物軍團・友善度" });
 /** 三陣營: the ones that ACH-13 and ending E look at. */
 export const FACTION_IDS = Object.freeze(["lilith", "beelzebub", "satan"]);
 

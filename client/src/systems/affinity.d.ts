@@ -2,6 +2,8 @@ import type { CastId } from "../data/cast.js";
 export type Affinity = Record<CastId, number>;
 export interface Romance {
   affinity: Affinity;
+  /** 👾 魔物軍團友善度 (display only). */
+  monsters: number;
   jealous: boolean;
   heartMode: boolean;
   bookDelivered: boolean;
@@ -32,10 +34,10 @@ export function newRomance(): Romance;
 export function romanceOf(player: any): Romance;
 export function applyAffinity(
   player: any,
-  deltas?: Partial<Affinity>
+  deltas?: Partial<Affinity> & { monsters?: number }
 ): {
   player: any;
-  changes: { id: CastId; from: number; to: number; delta: number }[];
+  changes: { id: CastId | "monsters"; from: number; to: number; delta: number }[];
   triggers: ("lilithMax" | "jealousy" | "cheerleader" | "goddessAngry")[];
   achievements: string[];
 };
@@ -53,3 +55,4 @@ export function candyReady(romance: Partial<Romance> | null | undefined, chapter
 export function satanHoldsBack(romance: Partial<Romance> | null | undefined): boolean;
 export function slipperIncoming(romance: Partial<Romance> | null | undefined): boolean;
 export function affinityStage(id: CastId, value: number): { title: string; perks: string[]; max: boolean; name: string };
+export function monsterStage(value: number): { title: string; perks: string[]; max: boolean; name: string };

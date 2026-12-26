@@ -421,3 +421,67 @@
     translate: -22px 0;
   }
 }
+
+/* 💬 嘴遁檢定: the dice roll in the centre of the dialog, above every HUD layer. */
+.modal-backdrop .game-modal.persuade-modal {
+  width: min(92vw, 440px);
+  text-align: center;
+}
+.persuade-modal .dice-result {
+  min-height: 190px;
+}
+.persuade-modal .dice-pair {
+  justify-content: center;
+}
+
+/* Top bar: 好感／魔物 chips on one line, 傷害 ×2 and the bag badges under them
+   (they used to run into the 存檔 button). On phones they are plain flex items. */
+.status-cluster,
+.status-extras {
+  display: contents;
+}
+@media (max-width: 820px) {
+  .single-screen.adventure .topbar .romance-mode {
+    order: 9;
+    padding: 0 6px;
+  }
+}
+@media (min-width: 821px) {
+  .status-cluster {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 3px;
+  }
+  .status-extras {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .status-extras .romance-mode {
+    padding: 0 6px;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+  .single-screen.adventure .topbar .affinity-bar {
+    gap: 4px;
+  }
+  .single-screen.adventure .topbar .item-badges {
+    gap: 3px;
+  }
+  .single-screen.adventure .topbar .health-area {
+    min-width: 118px;
+  }
+}
+/* 👾 keeps its name where the others shrink to an icon: a new face needs a label. */
+@media (min-width: 1280px) {
+  .single-screen .topbar .player-status .affinity-chip.is-monsters b {
+    display: inline;
+    font-size: 15px;
+  }
+}
+/* The desktop bar clips its content; let an open 好感／魔物 card hang below it. */
+.single-screen .topbar:has(.affinity-pop) {
+  overflow: visible;
+}
