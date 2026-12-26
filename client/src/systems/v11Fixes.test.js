@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { HERO_NAME_HINT, heroNameError, nameLength } from "../data/cast.js";
 import { PREMIUM_ITEMS } from "../data/merchantItems.js";
 import { ROAD_EVENTS } from "../data/roadEvents.js";
-import { drawShelf, emergencyShop, giftShelf, openShop, restockGifts } from "./blackMarket.js";
+import { drawShelf, emergencyShop, openShop, restockChain } from "./blackMarket.js";
 import { diceResult } from "./diceEngine.js";
 import { createCombat, createPlayer, encounterEnemies, makeSkill, useSkill } from "./combatEngine.js";
 import { mergeRunStats, newRunStats } from "./endings.js";
@@ -48,21 +48,24 @@ describe("P0 #1 runStats 不再被戰鬥覆寫", () => {
 });
 
 describe("P0 #2 吃醋連鎖防死局", () => {
-  it("jealousy restocks the 108 本 and sunglasses on the open stall", () => {
+  it("jealousy puts the 108 本 (not yet the sunglasses) on the open stall", () => {
     const shop = openShop(() => 0.1, {}, { romance: newRomance() });
-    expect(shop.gifts).not.toContain("loveBook");
+    expect(shop.specials).not.toContain("loveBook");
     const jealous = { ...newRomance(), jealous: true };
-    const restocked = restockGifts(shop, jealous, {});
-    expect(restocked.gifts).toEqual(expect.arrayContaining(giftShelf(jealous, {})));
-    expect(restocked.gifts).toContain("loveBook");
-    expect(restocked.gifts).toContain("sunglasses");
+    const restocked = restockChain(shop, jealous, {});
+    expect(restocked.gifts).toEqual(shop.gifts);
+    expect(restocked.specials).toEqual(["loveBook", ...shop.specials]);
+    expect(restocked.specials).not.toContain("sunglasses");
   });
 
   it("the emergency delivery window sells only the chain items", () => {
     const shop = emergencyShop({ ...newRomance(), jealous: true }, {}, 0);
     expect(shop.emergency).toBe(true);
     expect(shop.shelf).toEqual([]);
-    expect(shop.gifts.sort()).toEqual(["loveBook", "sunglasses"]);
+    expect(shop.gifts).toEqual([]);
+    expect(shop.specials).toEqual(["loveBook"]);
+    const flash = { ...newRomance(), jealous: true, bookDelivered: true, heartMode: true };
+    expect(emergencyShop(flash, {}, 0).specials).toEqual(["sunglasses"]);
   });
 
   it("typeAhead sees whether a black market is still reachable", () => {
@@ -125,11 +128,9 @@ describe("P1 #2 平衡與金幣去化", () => {
         expect(encounterEnemies("slime", 3)[0].attack).toBeGreaterThan(encounterEnemies("slime", 2)[0].attack);
     expect(encounterEnemies("satanboss", 3)[0].hp).toBeGreaterThan(200);
   });
-  it("every stall carries one high-priced 高級補給", () => {
-    for (let k = 0; k < 10; k++) {
-      const shelf = drawShelf(Math.random, 3, {}, 9);
-      expect(PREMIUM_ITEMS.map(i => i.id)).toContain(shelf[shelf.length - 1]);
-    }
+  it("high-priced 高級補給 share the shelf pool", () => {
+    const stock = new Set(Array.from({ length: 300 }, () => drawShelf(Math.random, 3, {}, 9)).flat());
+    for (const item of PREMIUM_ITEMS) expect(stock.has(item.id)).toBe(true);
     expect(Math.min(...PREMIUM_ITEMS.map(i => i.price))).toBeGreaterThanOrEqual(75);
   });
 });

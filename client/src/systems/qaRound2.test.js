@@ -62,6 +62,16 @@ describe("QA #4 吃醋保底", () => {
     expect(jealousyRescue(hero({ jealous: true, rescueServed: "short" }), { ...road, gold: 25 })).toBe("merchant");
     expect(jealousyRescue(hero({ jealous: true, rescueServed: "done" }), { ...road, gold: 99 })).toBeNull();
   });
+  it("after the book is delivered the sunglasses are delivered too, unless already bought", () => {
+    const flash = { jealous: true, bookDelivered: true, heartMode: true, rescueServed: "done" };
+    expect(jealousyRescue(hero(flash), road)).toBe("shades");
+    expect(jealousyRescue(hero(flash), { ...road, merchantAhead: true })).toBeNull();
+    expect(jealousyRescue(hero(flash, { sunglasses: 1 }), road)).toBeNull();
+    expect(jealousyRescue({ ...hero(flash), bought: { sunglasses: true } }, road)).toBeNull();
+    expect(jealousyRescue(hero({ ...flash, shadesServed: "done" }), { ...road, gold: 99 })).toBeNull();
+    expect(jealousyRescue(hero({ ...flash, shadesServed: "short" }), { ...road, gold: 5, shadesPrice: 20 })).toBeNull();
+    expect(jealousyRescue(hero({ ...flash, shadesServed: "short" }), { ...road, gold: 20, shadesPrice: 20 })).toBe("shades");
+  });
   it("with the book in the bag the herald flies in once no event is left", () => {
     const bag = { [BOOK_KEY]: 1 };
     expect(jealousyRescue(hero({ jealous: true }, bag), road)).toBe("herald");

@@ -4,11 +4,11 @@ import { ENDING_TITLE, coronationFor, endingActsFor } from "../../data/story.js"
 import { CLASSES, SKILLS } from "../../data/skills.js";
 import { runSummary, shareText } from "../../data/shareStats.js";
 import { playSfx } from "../../systems/soundEngine.js";
-import { ASSETS } from "./assets";
+import { avatarFor } from "./assets";
 import { withHero } from "../../data/cast.js";
 import { ENDINGS, endingLines, type EndingId } from "../../systems/endings.js";
 import { BranchEnding } from "./RoyalUI";
-import { QUALITY, portraitFor } from "./GameUI";
+import { QUALITY } from "./GameUI";
 import { Panel, start, type Cursor } from "./PrologueComic";
 import "./fx.css";
 import "./prologue.css";
@@ -86,7 +86,7 @@ export function EndingCard({
       ))}
       <div className="ending-stats">
         <section className="ending-hero">
-          <img src={player ? portraitFor(player) : ASSETS.swordsman} alt="" />
+          <img src={avatarFor(player ?? { classId: "swordsman" })} alt="" />
           <div>
             <small>通關職業</small>
             <strong>

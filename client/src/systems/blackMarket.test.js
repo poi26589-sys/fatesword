@@ -12,6 +12,8 @@ import {
   relicRoll,
   openShop,
   refreshShop,
+  restockChain,
+  canRefresh,
   useItem,
 } from "./blackMarket.js";
 import { MERCHANT, MERCHANT_ITEMS, MERCHANT_ITEMS_BY_ID, STASH_BADGES } from "../data/merchantItems.js";
@@ -40,14 +42,16 @@ describe("黑市哥布林・阿財", () => {
     expect(MERCHANT.line).toContain("別跟撒旦說");
   });
 
-  it("貨架每次 3 件道具不重複 + 第 4 格永久遺物 + 第 5 格高級補給", () => {
-    for (let k = 0; k < 30; k++) {
+  it("貨架每次剛好 3 樣不重複；道具、高級補給、遺物同一個商品池都抽得到", () => {
+    const seen = new Set();
+    for (let k = 0; k < 400; k++) {
       const shelf = drawShelf(Math.random, 3, {}, 9);
-      expect(shelf).toHaveLength(5);
-      expect(new Set(shelf).size).toBe(5);
-      expect(shelf.slice(0, 3).some(isRelic)).toBe(false);
-      expect(isRelic(shelf[3])).toBe(true);
+      expect(shelf).toHaveLength(3);
+      expect(new Set(shelf).size).toBe(3);
+      shelf.forEach(id => seen.add(id));
     }
+    expect([...seen].some(isRelic)).toBe(true);
+    expect(seen.size).toBe(14);
   });
 
   it("刷新一次 15 金，只能刷一次；金幣不足不能刷", () => {
@@ -103,7 +107,7 @@ describe("黑市哥布林・阿財", () => {
 });
 
 describe("黑市灌鉛魔骰 bloodDie", () => {
-  it("可重複購買、在背包堆疊，價格落在 25～35", () => {
+  it("一輪限購一次，價格落在 25～35", () => {
     const item = MERCHANT_ITEMS_BY_ID.bloodDie;
     expect(item.price).toBeGreaterThanOrEqual(25);
     expect(item.price).toBeLessThanOrEqual(35);
@@ -112,16 +116,67 @@ describe("黑市灌鉛魔骰 bloodDie", () => {
     let shop = { shelf: ["bloodDie", "flyer", "daifuku"], sold: [], refreshesLeft: 1 };
     let gold = 100;
     let items = {};
-    for (let i = 0; i < 3; i++) {
-      const sale = buyItem(shop, "bloodDie", gold);
-      expect(sale).not.toBeNull();
-      shop = sale.shop;
-      gold = sale.gold;
-      items = addItem(items, sale.item.stashKey);
-    }
-    expect(gold).toBe(100 - 3 * item.price);
-    expect(itemCount(items, "bloodDie")).toBe(3);
     expect(canBuy(shop, "bloodDie", item.price - 1)).toBe(false);
+    const sale = buyItem(shop, "bloodDie", gold);
+    shop = sale.shop;
+    gold = sale.gold;
+    items = addItem(items, sale.item.stashKey);
+    expect(gold).toBe(100 - item.price);
+    expect(itemCount(items, "bloodDie")).toBe(1);
+    expect(buyItem(shop, "bloodDie", 999)).toBeNull();
+  });
+});
+
+describe("一輪限購一次", () => {
+  const all = shop => [...shop.shelf, ...shop.gifts, ...shop.specials];
+  it("禮物專區每次 3 樣；刷新給沒看過的貨，買過的不再出現", () => {
+    for (let k = 0; k < 60; k++) {
+      let shop = openShop(Math.random, {});
+      expect(shop.gifts).toHaveLength(3);
+      const before = [...shop.shelf];
+      const bought = { [shop.shelf[0]]: true, [shop.gifts[0]]: true };
+      shop = { ...shop, sold: Object.keys(bought) };
+      const next = refreshShop(shop, 100, Math.random, {}, bought).shop;
+      expect(next.shelf).toHaveLength(3);
+      expect(next.gifts).toHaveLength(3);
+      expect(next.shelf.some(id => before.includes(id))).toBe(false);
+      expect([...next.shelf, ...next.gifts].some(id => bought[id])).toBe(false);
+    }
+  });
+  it("整輪一路掃貨（含存檔重讀）：每種只買得到一次，貨不足 3 樣也正常，最後空架不能白花刷新費", () => {
+    for (let run = 0; run < 20; run++) {
+      let bought = {}, items = {}, last;
+      const history = [];
+      for (let visit = 0; visit < 14; visit++) {
+        let shop = openShop(Math.random, items, { bought, darkCloud: true, chapter: 2, hpRatio: 0.3 });
+        for (let round = 0; round < 2; round++) {
+          for (const id of all(shop)) {
+            expect(bought[id] && !shop.sold.includes(id)).toBeFalsy();
+            const sale = buyItem(shop, id, 9999, items);
+            if (!sale) continue;
+            history.push(id);
+            bought = { ...bought, [id]: true };
+            if (sale.item.stashKey) items = addItem(items, sale.item.stashKey);
+            shop = restockChain(JSON.parse(JSON.stringify(sale.shop)), null, items, bought);
+          }
+          shop = refreshShop(shop, 9999, Math.random, items, bought).shop;
+        }
+        last = shop;
+      }
+      expect(new Set(history).size).toBe(history.length);
+      const end = openShop(Math.random, items, { bought });
+      expect(end.shelf).toEqual([]);
+      expect(end.gifts).toEqual([]);
+      expect(canRefresh(end, 9999, items, bought)).toBe(false);
+      expect(refreshShop(end, 100, Math.random, items, bought).gold).toBe(100);
+      expect(last.shelf.length).toBeLessThanOrEqual(3);
+    }
+  });
+  it("舊存檔貨架上已買過的商品，讀檔後標成 SOLD", () => {
+    const old = { shelf: ["bloodDie", "flyer", "daifuku", "luckyCoin", "whetstone"], sold: [], refreshesLeft: 1, gifts: ["macaron"], specials: [] };
+    const shop = restockChain(old, null, {}, { bloodDie: true, macaron: true });
+    expect(shop.sold).toEqual(["bloodDie", "macaron"]);
+    expect(canBuy(shop, "bloodDie", 999)).toBe(false);
   });
 });
 

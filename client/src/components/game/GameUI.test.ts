@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AnomalyBadge, DiceResult, SkillCard } from "./GameUI";
-import { ASSETS, portraitFor } from "./assets";
+import { ASSETS, avatarFor, portraitFor } from "./assets";
 import { makeSkill } from "../../systems/combatEngine.js";
 import { diceResult } from "../../systems/diceEngine.js";
 
@@ -15,6 +15,8 @@ describe("Amerime 卡牌接線", () => {
     );
     expect(portraitFor({ classId: "priest" })).toBe(ASSETS.priest);
     expect(portraitFor({ classId: "mage", evil: true })).toBe(ASSETS.mage);
+    expect(avatarFor({ classId: "priest", evil: true })).toBe(ASSETS.priestevil);
+    for (const id of ["swordsman", "mage", "priest", "assassin"]) expect(avatarFor({ classId: id })).toContain(`avatars/${id}.webp`);
     expect(Object.keys(ASSETS)).toHaveLength(9); // + diceAltar 命運雙骰魔法陣 + v1.2 titleCover
   });
   it("雙零卡片改名、寫清打空與原融合材料", () => {

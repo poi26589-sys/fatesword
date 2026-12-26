@@ -212,9 +212,9 @@ describe("經典支線（v7 數值）", () => {
     expect(roadChoiceAvailability(p, "cardsharp", "b", 0).ok).toBe(true);
   });
 
-  it("SQ-01: the photo pays 30 gold and shakes your hands; the tip-off grants a loaded die", () => {
+  it("SQ-01: the photo pays 15 gold and shakes your hands; the tip-off grants a loaded die", () => {
     const photo = go("kingWatch", "a");
-    expect(photo.goldDelta).toBe(30);
+    expect(photo.goldDelta).toBe(15);
     expect(photo.player.romance.affinity.beelzebub).toBe(2);
     expect(photo.player.pendingBattleBuffs.firstTurnPoints).toBe(-1);
     const tip = go("kingWatch", "b", {}, { ...swordsman(), hp: 20 });
@@ -223,14 +223,14 @@ describe("經典支線（v7 數值）", () => {
     expect(tip.player.romance.affinity.lilith).toBe(2);
   });
 
-  it("SQ-02: 15 gold hires an escort plus a shield; scaring them pays 25 for 8 HP", () => {
+  it("SQ-02: 15 gold hires an escort plus a shield; scaring them pays 13 for 8 HP", () => {
     const out = go("sunglasses", "a", { gold: 50 });
     expect(out.goldDelta).toBe(-15);
     expect(out.achievements).toEqual(["monsterSaviour"]);
     expect(out.player.escort).toBe(true);
     expect(out.player.pendingBattleBuffs.shield).toBe(15);
     const scare = go("sunglasses", "b");
-    expect(scare.goldDelta).toBe(25);
+    expect(scare.goldDelta).toBe(13);
     expect(scare.player.hp).toBe(swordsman().maxHp - 8);
   });
 
@@ -266,7 +266,7 @@ describe("經典支線（v7 數值）", () => {
     expect(snack.player.hp).toBe(70);
     expect(snack.goldDelta).toBe(-5);
     const tip = go("pigeonExpress", "b");
-    expect(tip.goldDelta).toBe(25);
+    expect(tip.goldDelta).toBe(13);
     expect(tip.player.pendingBattleBuffs.attackBonus).toBeCloseTo(0.1);
   });
 });

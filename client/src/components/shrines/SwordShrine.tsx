@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Brain, Check, Sparkles, Swords, X } from "lucide-react";
 import { pickRiddle, type SwordsmanRiddle } from "../../data/swordsmanRiddles.js";
+import { InputGate, useInputLock } from "../game/InputLock";
 import "./shrines.css";
 export type ShrineResult = {
   success: boolean;
@@ -20,11 +21,13 @@ export default function SwordShrine({ onComplete }: ShrineProps) {
   const [answer, setAnswer] = useState(0);
   const [picked, setPicked] = useState(0);
   const [success, setSuccess] = useState(false);
+  const lock = useInputLock(phase);
   return (
     <section
       className="shrine-shell shrine-panel shrine-trial-card sword-trial"
       aria-label="劍士試煉：數學迷宮"
     >
+      <InputGate lock={lock}>
       <div className="shrine-content">
         <div className="shrine-header-row">
           <div>
@@ -48,6 +51,7 @@ export default function SwordShrine({ onComplete }: ShrineProps) {
               <button
                 className="shrine-button primary"
                 onClick={() => {
+                  if (lock.locked) return;
                   setRiddle(pickRiddle());
                   setAnswer(Math.floor(Math.random() * 3));
                   setPhase("playing");
@@ -71,6 +75,7 @@ export default function SwordShrine({ onComplete }: ShrineProps) {
                   className="shrine-choice"
                   key={option.text}
                   onClick={() => {
+                    if (lock.locked) return;
                     setPicked(i);
                     setSuccess(i === answer);
                     setPhase("result");
@@ -130,6 +135,7 @@ export default function SwordShrine({ onComplete }: ShrineProps) {
           </div>
         )}
       </div>
+      </InputGate>
     </section>
   );
 }

@@ -51,7 +51,7 @@ describe("黑市介面", () => {
     expect(html).toContain("別跟撒旦說是我賣給你的");
   });
 
-  it("v1.0 皇家好感度禮物專區：吃醋後必刷 108 本與墨鏡，討債加價會顯示", () => {
+  it("v1.0 吃醋後 108 本出現在雙刃劍專區，討債加價會顯示", () => {
     const html = renderToStaticMarkup(
       createElement(
         MerchantShop,
@@ -62,7 +62,8 @@ describe("黑市介面", () => {
             sold: ["stampSet"],
             refreshesLeft: 1,
             surcharge: 5,
-            gifts: ["stampSet", "catPillow", "loveBook", "sunglasses"],
+            gifts: ["stampSet", "catPillow"],
+            specials: ["loveBook"],
           },
         })
       )
@@ -71,7 +72,18 @@ describe("黑市介面", () => {
     expect(html).toContain("皇家黑名單加價 +5 金");
     expect(html).toContain("已送出");
     expect(html).toContain("45 金"); // 108 本 40 + 5
-    expect(html).toContain("merchant-gift is-chain");
+    expect(html).toContain("雙刃劍專區");
+    expect(html).toContain("is-chain");
+  });
+
+  it("雙刃劍專區沒有未售出的商品時整區隱藏", () => {
+    const view = (specials: string[], sold: string[]) =>
+      renderToStaticMarkup(
+        createElement(MerchantShop, shopProps({ shop: { shelf: ["daifuku"], sold, refreshesLeft: 1, gifts: [], specials } }))
+      );
+    expect(view([], [])).not.toContain("雙刃劍專區");
+    expect(view(["timecard"], ["timecard"])).not.toContain("雙刃劍專區");
+    expect(view(["timecard"], [])).toContain("雙刃劍專區");
   });
 
   it("已售出顯示 SOLD 狀態；刷新次數用完時刷新鈕停用", () => {

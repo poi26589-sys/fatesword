@@ -12,6 +12,7 @@ import { ASSETS } from "../game/assets";
 import { playSfx } from "../../systems/soundEngine.js";
 import { PRIEST_TRIAL_SECONDS } from "../../systems/shrineTargets.js";
 import GoddessArt from "../game/GoddessArt";
+import { InputGate, TRIAL_SETTLE_MS, useInputLock } from "../game/InputLock";
 import "./shrines.css";
 
 export type ShrineResult = {
@@ -45,15 +46,15 @@ const Q2 = [
   "兩根都要，這叫神聖的批發。",
 ];
 
-/** 20-second trial (was 60). Re-exported so tests and copy share one number. */
+/** 10-second trial. Re-exported so tests and copy share one number. */
 export const PRIEST_TIME_LIMIT = PRIEST_TRIAL_SECONDS;
 /** The smug lake goddess drags out her questions once time runs low. */
-export const GODDESS_TAUNT = "哎呀～剩不到 10 秒囉，你確定掉的是這根骨頭嗎？嘻嘻～";
-export const TAUNT_UNDER_SECONDS = 10;
-/** 10～20 s left: the skeleton shivers and nags. */
+export const GODDESS_TAUNT = "哎呀～剩不到 6 秒囉，你確定掉的是這根骨頭嗎？嘻嘻～";
+export const TAUNT_UNDER_SECONDS = 6;
+/** 6～10 s left: the skeleton shivers and nags. */
 export const SKELETON_NAG = "快點丟蛋啊！我的骨頭在湖底泡太久要長青苔了！";
-/** Under 5 s: red edge alarm + ticking. */
-export const ALARM_UNDER_SECONDS = 5;
+/** Under 3 s: red edge alarm + ticking. */
+export const ALARM_UNDER_SECONDS = 3;
 
 export type Urgency = "nag" | "taunt" | "alarm" | "over";
 /** Which hurry-up show plays for the time left. */
@@ -64,7 +65,7 @@ export function urgencyFor(seconds: number): Urgency {
   return "nag";
 }
 
-/** "20.0s" → "0.0s", one decimal, never negative. */
+/** "10.0s" → "0.0s", one decimal, never negative. */
 export function timerLabel(seconds: number) {
   return `${Math.max(0, seconds).toFixed(1)}s`;
 }
@@ -109,8 +110,13 @@ export default function PriestShrine({ onComplete, faithChoice = false }: Shrine
   const [finalResult, setFinalResult] = useState<ShrineResult | null>(null);
   const deadlineRef = useRef(0);
   const finishedRef = useRef(false);
+  // Questions swap under the pointer: a click spree must not answer the next one.
+  const lock = useInputLock(phase, false, TRIAL_SETTLE_MS);
+  /** The clock beats the pointer, even between two 100 ms ticks. */
+  const timeIsUp = () => finishedRef.current || Date.now() >= deadlineRef.current;
 
   const startTrial = () => {
+    if (lock.locked || phase !== "idle") return;
     deadlineRef.current = Date.now() + PRIEST_TIME_LIMIT * 1000;
     finishedRef.current = false;
     lastTickRef.current = 0;
@@ -128,13 +134,14 @@ export default function PriestShrine({ onComplete, faithChoice = false }: Shrine
   };
 
   const clickEgg = () => {
-    if (phase !== "lake") return;
+    if (lock.locked || phase !== "lake" || timeIsUp()) return;
     setMessage("湖面浮出一張過分有禮貌的臉：『你掉的是金蛋還是銀蛋？』");
     setOrder(shuffledOrder(Q1.length));
     setPhase("question1");
   };
 
   const answer = (index: number, question: 1 | 2) => {
+    if (lock.locked || phase !== `question${question}` || timeIsUp()) return;
     if (question === 1) {
       if (index !== 2) {
         failDialogue("女神把蛋放回湖裡：『答非所問，請帶著你的貪心離場。』");
@@ -168,7 +175,7 @@ export default function PriestShrine({ onComplete, faithChoice = false }: Shrine
     const timer = window.setInterval(() => {
       const next = Math.max(0, deadlineRef.current - Date.now());
       setRemaining(next / 1000);
-      // Last 5 s: one quick tick per second.
+      // Last 3 s: one quick tick per second.
       const whole = Math.ceil(next / 1000);
       if (next > 0 && whole <= ALARM_UNDER_SECONDS && whole !== lastTickRef.current) {
         lastTickRef.current = whole;
@@ -197,21 +204,13 @@ export default function PriestShrine({ onComplete, faithChoice = false }: Shrine
     (urgency === "taunt" || urgency === "alarm");
 
   const confirmReward = (choice: ShrineResult | null = pendingResult) => {
-    if (!choice) return;
+    if (lock.locked || phase !== "reward" || !choice) return;
     setFinalResult(choice);
     setPhase("settled");
   };
 
-  const progress =
-    phase === "lake"
-      ? 18
-      : phase === "question1"
-        ? 48
-        : phase === "question2"
-          ? 76
-          : phase === "reward" || phase === "settled"
-            ? 100
-            : 0;
+  /** The bar is the clock: full at the start, empty at 0. */
+  const timeLeft = Math.min(100, Math.max(0, (remaining / PRIEST_TIME_LIMIT) * 100));
 
   return (
     <section
@@ -219,6 +218,7 @@ export default function PriestShrine({ onComplete, faithChoice = false }: Shrine
       data-urgency={urgency}
       aria-label="牧師試煉：湖中女神與社恐骷髏"
     >
+      <InputGate lock={lock}>
       <div className="shrine-content">
         <div className="shrine-header-row">
           <div>
@@ -277,10 +277,18 @@ export default function PriestShrine({ onComplete, faithChoice = false }: Shrine
                 </strong>
               </span>
             </div>
-            <div className="shrine-progress-track" aria-label="牧師試煉進度">
+            <div
+              className="shrine-progress-track"
+              role="progressbar"
+              aria-label="牧師試煉剩餘時間"
+              aria-valuemin={0}
+              aria-valuemax={PRIEST_TIME_LIMIT}
+              aria-valuenow={Math.ceil(remaining)}
+            >
               <div
-                className="shrine-progress-fill"
-                style={{ width: `${progress}%` }}
+                className={`shrine-progress-fill is-clock ${urgency === "alarm" ? "is-danger" : ""}`}
+                data-testid="priest-time-bar"
+                style={{ width: `${timeLeft}%` }}
               />
             </div>
             <div className="shrine-priest-arena">
@@ -464,6 +472,7 @@ export default function PriestShrine({ onComplete, faithChoice = false }: Shrine
           </div>
         )}
       </div>
+      </InputGate>
     </section>
   );
 }

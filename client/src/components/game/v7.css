@@ -244,24 +244,14 @@
 
 /* 黑化牧師 is a full-body cutout: small avatars frame her face instead
    (browsers without object-view-box simply show the whole figure). */
-/* Full-body cut-outs: small avatars zoom in on the face. */
 :is(.player-status > img, .ending-hero img, .faith-choice img) {
   background: #b79ae0;
 }
 :is(.player-status > img, .ending-hero img, .faith-choice img)[src*="priestevil"] {
   object-view-box: inset(4% 24% 52% 28%);
 }
-:is(.player-status > img, .ending-hero img)[src*="swordsman"] {
-  object-view-box: inset(1% 36% 62% 27%);
-}
-:is(.player-status > img, .ending-hero img)[src*="mage"] {
-  object-view-box: inset(12% 33% 49% 28%);
-}
-:is(.player-status > img, .ending-hero img, .faith-choice img)[src*="portraits/priest"] {
+.faith-choice img[src*="portraits/priest."] {
   object-view-box: inset(7% 28% 56% 35%);
-}
-:is(.player-status > img, .ending-hero img)[src*="assassin"] {
-  object-view-box: inset(12% 33% 45% 24%);
 }
 
 /* ---- phones: skill cards two per row, full name and numbers ---- */
@@ -484,4 +474,44 @@
 /* The desktop bar clips its content; let an open 好感／魔物 card hang below it. */
 .single-screen .topbar:has(.affinity-pop) {
   overflow: visible;
+}
+
+/* 雙六光環／雙零黑雲: worn over the hero's head until the run ends / a mask cures it. */
+.hero-portrait {
+  position: relative;
+}
+.hero-luck {
+  position: absolute;
+  z-index: 2;
+  height: auto;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px #0008);
+  animation: heroLuckFloat 2.8s ease-in-out infinite;
+}
+.hero-luck.is-halo {
+  top: -19%;
+  left: 22%;
+  width: 56%;
+}
+/* The plate sits on the hair; with the halo it moves down under the ring. */
+.hero-luck.is-plate {
+  z-index: 1;
+  top: -15%;
+  left: 32%;
+  width: 36%;
+}
+.hero-luck.is-plate.under-halo {
+  top: -6%;
+}
+.hero-luck.is-cloud {
+  top: -10%;
+  right: -9%;
+  width: 40%;
+  animation-delay: -1.2s;
+}
+@keyframes heroLuckFloat {
+  50% { transform: translateY(-5px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero-luck { animation: none; }
 }

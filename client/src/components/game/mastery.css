@@ -1,0 +1,100 @@
+/* 熟練度進度條 and the gold frame of a mastered skill. */
+.mastery-bar {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 16px;
+  margin: 4px 0;
+  overflow: hidden;
+  border: 1px solid #1a1a1a;
+  border-radius: 8px;
+  background: rgb(0 0 0 / 55%);
+}
+.mastery-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, #3f7fc4, #58b9d8);
+  transition: width 300ms ease;
+}
+.mastery-bar.is-max i {
+  background: linear-gradient(90deg, #a8701a, #e0a92f);
+}
+.mastery-bar b {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  font: 800 max(11px, var(--fs-min)) / 14px "Noto Sans TC", sans-serif;
+  color: #fff;
+  text-align: center;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px #000, 0 0 2px #000;
+  white-space: nowrap;
+}
+/* In the battle dock it shares the cooldown line, so the card grows no taller. */
+.single-screen .dock-card .mastery-bar {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  left: 98px;
+  z-index: 1;
+  width: auto;
+  margin: 0;
+}
+/* 融合技展開: that line is hidden and the card is full, so the bar rides on the
+   lower edge of the skill art. */
+@media (min-width: 621px) {
+  .single-screen .loadout-section:has(.fusion-card) .dock-card .mastery-bar {
+    top: calc(15px + var(--art));
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    width: min(92px, 80%);
+    transform: translateX(-50%);
+  }
+  .single-screen .loadout-section:has(.fusion-card) .dock-card .mastery-more {
+    display: none;
+  }
+}
+/* Short screens keep art beside the text there: use the top line. */
+@media (min-width: 621px) and (max-height: 620px) {
+  .single-screen .dock-card .mastery-bar,
+  .single-screen .loadout-section:has(.fusion-card) .dock-card .mastery-bar {
+    top: 3px;
+    right: 58px;
+    bottom: auto;
+    left: auto;
+    width: 56px;
+    transform: none;
+  }
+}
+/* Phones: the free end of the card's top line, no extra height. */
+@media (max-width: 620px) {
+  .single-screen .dock-card .mastery-bar {
+    top: 4px;
+    bottom: auto;
+    left: auto;
+    width: 84px;
+  }
+  .single-screen .dock-card:has(.nap-badge) .mastery-bar {
+    width: 54px;
+  }
+  .dock-card .mastery-more {
+    display: none;
+  }
+}
+.skill-card.is-mastered,
+.fate-app.single-screen .skill-card.dock-card.is-mastered {
+  border-color: #f0c24b;
+  outline: 2px solid #fff0b8;
+  outline-offset: -5px;
+  box-shadow: 0 0 0 2px #8a5a10, 0 0 14px #ffc83db3;
+}
+.skill-card.is-mastered::before {
+  background: linear-gradient(90deg, #ffe9a3, #f0a92f, #ffe9a3);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mastery-bar i {
+    transition: none;
+  }
+}

@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ACHIEVEMENTS, ROYAL_ACHIEVEMENTS } from "./achievements.js";
 import { newRomance, applyAffinity } from "./affinity.js";
-import { drawSpecials, purchaseAffinity, sellItem } from "./blackMarket.js";
+import { drawSpecials, openShop, purchaseAffinity, restockChain, sellItem, specialsOpen } from "./blackMarket.js";
 import {
   canUseBattleItem,
   createCombat,
@@ -105,7 +105,7 @@ describe("全域死亡統計", () => {
   it("counts across runs: milestones, boss medals and the full set", () => {
     const s = store();
     expect(recordDeath({}, s).medals).toEqual(["death1"]);
-    expect(takeRunBonus(s)).toBe(10);
+    expect(takeRunBonus(s)).toBe(5);
     expect(takeRunBonus(s)).toBe(0);
     recordDeath({ bossId: "chickenboss" }, s);
     recordDeath({ bossId: "foxboss" }, s);
@@ -128,17 +128,44 @@ describe("全域死亡統計", () => {
 });
 
 describe("黑市雙刃劍", () => {
-  it("stocks both masks under the black cloud, never the other kind after one is bought", () => {
+  it("stocks both masks under the black cloud, none once one is bought", () => {
     expect(drawSpecials(() => 0.99, {}, { darkCloud: true })).toEqual(["maskPearl", "maskCharcoal"]);
-    expect(drawSpecials(() => 0.99, {}, { darkCloud: true, maskBought: "maskPearl" })).toEqual(["maskPearl"]);
+    expect(drawSpecials(() => 0.99, {}, { darkCloud: true, maskBought: "maskPearl" })).toEqual([]);
+  });
+  it("story goods never show up early, whatever the dice say", () => {
+    for (const chapter of [1, 2, 3])
+      for (const hpRatio of [0.1, 1]) {
+        const out = drawSpecials(() => 0, {}, { chapter, hpRatio, romance: newRomance() });
+        expect(out).not.toContain("loveBook");
+        expect(out).not.toContain("sunglasses");
+      }
+    const rage = { ...newRomance(), jealous: true };
+    expect(drawSpecials(() => 0.99, {}, { romance: rage })).toEqual(["loveBook"]);
+    expect(drawSpecials(() => 0.99, {}, { romance: { ...rage, heartMode: true, bookDelivered: true } })).toEqual(["sunglasses"]);
+  });
+  it("the others follow the chapter and the hero's HP", () => {
+    const at = opts => drawSpecials(() => 0.5, {}, opts);
+    expect(at({ chapter: 1 })).toEqual(["timecard"]);
+    expect(at({ chapter: 2 })).toEqual(["timecard", "fakePillow"]);
+    expect(at({ chapter: 3 })).toEqual(["fakePillow"]);
+    expect(at({ chapter: 3, hpRatio: 0.5 })).toEqual(["concealer", "fakePillow"]);
+  });
+  it("the section closes with nothing left to sell, and an old stall drops early story goods", () => {
+    const shop = { ...openShop(() => 0.99), specials: [] };
+    expect(specialsOpen(shop)).toBe(false);
+    expect(specialsOpen({ ...shop, specials: ["timecard"] })).toBe(true);
+    expect(specialsOpen({ ...shop, specials: ["timecard"], sold: ["timecard"] })).toBe(false);
+    expect(specialsOpen({ ...shop, specials: ["maskPearl", "maskCharcoal"], sold: ["maskPearl"] })).toBe(false);
+    const old = restockChain({ ...shop, gifts: ["catPillow", "sunglasses"], specials: ["loveBook", "timecard"] }, newRomance());
+    expect(old).toMatchObject({ gifts: ["catPillow"], specials: ["timecard"] });
   });
   it("every double-edged good moves somebody's affinity", () => {
     for (const item of DOUBLE_EDGED.filter(i => i.kind !== "concealer"))
       expect(Object.keys(purchaseAffinity(item, "swordsman")).length, item.id).toBeGreaterThan(0);
   });
-  it("selling the royal pillow pays 50 gold and is gone", () => {
+  it("selling the royal pillow pays 25 gold and is gone", () => {
     const sale = sellItem("sellPillow", { royalPillow: 1 });
-    expect(sale.gold).toBe(50);
+    expect(sale.gold).toBe(25);
     expect(sale.offer.affinity).toEqual({ beelzebub: -5 });
     expect(sale.items.royalPillow ?? 0).toBe(0);
   });

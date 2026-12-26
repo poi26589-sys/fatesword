@@ -174,6 +174,7 @@ function applyOutcome(input, outcome) {
   if (outcome.longBuff) player.longBuffs = [...(player.longBuffs ?? []), { ...outcome.longBuff }];
   if (outcome.fate) player.fate = [...outcome.fate, ...(player.fate ?? [])];
   if (outcome.cheerleader) player.romance = { ...romanceOf(player), cheerleader: true };
+  if (outcome.bobaTreated) player.romance = { ...romanceOf(player), bobaTreated: true };
   if (outcome.flags) Object.assign(player, outcome.flags);
   return player;
 }
@@ -216,7 +217,7 @@ export function applyRoadEventChoice(
         (wasJealous ? "，醋意全消，魔物傷害 ×2 解除！" : "，樂得全軍一起放閃！") +
         (shaded
           ? "魔物從此改用愛心閃光攻擊——還好你有墨鏡，完全免疫。"
-          : "魔物從此改用愛心閃光攻擊：沒戴抗閃光墨鏡，每次被打多扣 4 HP。"),
+          : "魔物從此改用愛心閃光攻擊：沒戴抗閃光墨鏡，每次被打多扣 4 HP。（黑市阿財開始賣墨鏡了！）"),
     };
   } else {
     let outcome = choice.outcome;

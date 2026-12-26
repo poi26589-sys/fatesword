@@ -34,7 +34,6 @@ export interface MerchantItem {
   readonly count?: number;
   readonly stashKey?: StashKey;
   /** Can be bought again and again (stacks in the backpack). */
-  readonly repeatable?: boolean;
   readonly effect: string;
   /** Royal gifts: affinity deltas and an optional heal. */
   readonly affinity?: Readonly<Partial<Record<CastId, number>>>;
@@ -46,6 +45,7 @@ export interface MerchantItem {
 export const MERCHANT: Readonly<{ name: string; line: string; meetLine: string; byeLine: string }>;
 export const MERCHANT_RULES: Readonly<{
   shelfSize: number;
+  giftSize: number;
   relicPrice: number;
   vipDiscount: number;
   luckyCoinBonus: number;

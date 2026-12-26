@@ -61,11 +61,14 @@ import {
   Rules,
   SkillCard,
   SkillIcon,
-  portraitFor,
+  avatarFor,
 } from "../components/game/GameUI";
 import ShrineFlow from "../components/game/ShrineFlow";
 import {
   HERO_BATTLE_SHEET,
+  VFX_AFRICA_CLOUD,
+  VFX_EUROPE_HALO,
+  VFX_WHITE_PLATE,
   VFX_HEART_ATTACK,
   heroSprite,
   isMirroredEnemy,
@@ -124,10 +127,12 @@ import { CHAPTER_REST_HEAL } from "../data/balance.js";
 import { BATTLE_ITEM_LIST } from "../data/battleItems.js";
 import { takeFate } from "../systems/fate.js";
 import { crossChances, grantForbiddenBook, isCrossClass, rollCrossPlan, spendCross } from "../systems/crossClass.js";
+import { BATTLE_GOLD, CAP_REFUND_GOLD, NEXT_RUN_BONUS, START_GOLD, TIMECARD_GOLD, battleGold } from "../data/economy.js";
 import { bankRunBonus, readDeaths, recordDeath, setUndying, takeRunBonus, undyingEnabled } from "../systems/deathLog.js";
 import { noteHiddenChoice } from "../systems/hiddenEnding.js";
 import { bestTitle, withRunPerks } from "../systems/runPerks.js";
 import ChapterOpening from "../components/game/ChapterOpening";
+import { useInputLock } from "../components/game/InputLock";
 import DefeatDialog, { type DeathReport } from "../components/game/DefeatDialog";
 import { MedalBadge, MedalWall, medalCount } from "../components/game/MedalWall";
 import { enemyTaunt } from "../data/enemyTaunts.js";
@@ -182,7 +187,7 @@ import {
   spendVouchers,
   openShop,
   refreshShop,
-  restockGifts,
+  restockChain,
   emergencyShop,
   priceFor,
   useItem as consumeItem,
@@ -288,11 +293,10 @@ const TUTORIAL_SEEN_KEY = "fatesword.tutorialSeen";
 /** 嘴遁檢定: the dice land, then the result stays readable before the fight resumes. */
 const PERSUADE_TIMING = { land: 1000, done: 2500 };
 /** 考勤表津貼 and 松鼠的分期付款 (v7 SQ-26). */
-const TIMECARD_GOLD = 15;
 const LOAN = { gold: 30, hp: 15 };
 /** 端水大師 (三人好感皆為正數) red envelope; ACH-02 安慰金. */
-const LIGHTBULB_GOLD = 50;
-const ZERO_BONUS = 15;
+const LIGHTBULB_GOLD = NEXT_RUN_BONUS.lightbulb;
+const ZERO_BONUS = NEXT_RUN_BONUS.zero;
 /** The 開發者測試 button is hidden for players: add ?debug=1 or tap the title 5×. */
 export const DEBUG_TAPS = 5;
 const DEBUG_TAP_WINDOW_MS = 1500;
@@ -344,9 +348,6 @@ const CLASS_EXTRA: Record<
     stats: "劇毒 · 閃避反擊",
   },
 };
-/** Gold from a won fight, by node kind. */
-// v1.1: more gold from elites/bosses to feed the 高級補給 sinks.
-const BATTLE_GOLD: Record<string, number> = { battle: 30, elite: 70, boss: 100 };
 /** 營火休整站: heal share of max HP. */
 const CAMP_HEAL = 0.35;
 /** 章節間休整 (40% 最大 HP＋安全存檔點). */
@@ -355,8 +356,6 @@ function chapterHealAmount(p: any) {
   if (!p) return 0;
   return Math.max(0, Math.min(p.maxHp - p.hp, Math.round(p.maxHp * CHAPTER_HEAL)));
 }
-/** Gold given instead when a stack would pass the chapter level cap. */
-const CAP_REFUND_GOLD = 10;
 /** Post-battle mending: a scratch after normal fights, more after elites / bosses. */
 const BATTLE_HEAL: Record<string, number> = { battle: 6, elite: 15, boss: 15 };
 const FUSION_PAIRS = [
@@ -572,6 +571,13 @@ export default function Home(props: object = {}) {
     popups.length > 0 ||
     persuadeCheck
   );
+  // Pop-ups that can open while the altar is on stage: they lock it underneath.
+  const shrineCovered = !!(
+    shrine &&
+    (rules || fusionBook || skillDetail || resetConfirm || codex || medals || vaultOpen || death || dev || popups.length > 0)
+  );
+  // Leaving the altar: the last clicks must not walk the hero across the map.
+  const stageLock = useInputLock(shrine ? "shrine" : "field");
   const romance = romanceOf(player);
   const hero = cleanHeroName(player?.heroName ?? heroName);
   const spotlightClass = hoveredClass ?? quipClass;
@@ -698,7 +704,7 @@ export default function Home(props: object = {}) {
     runRecorded.current = true;
     if (recordRunRoute(p.runStats)) {
       setTimeout(() => award(["unlucky"]), 1200);
-      setTimeout(() => setToast("🥲 也太倒楣了吧 QAQ：非酋補償金 +50 金幣，下局開局入帳！"), 1300);
+      setTimeout(() => setToast(`🥲 也太倒楣了吧 QAQ：非酋補償金 +${NEXT_RUN_BONUS.unlucky} 金幣，下局開局入帳！`), 1300);
     }
   }
   /** Final boss down: pick the ending, store the clear, award its medals. */
@@ -769,6 +775,7 @@ export default function Home(props: object = {}) {
       eventAhead: typeAhead(route, "event"),
       gold,
       bookPrice: priceFor("loveBook", player.items ?? {}, surcharge),
+      shadesPrice: priceFor("sunglasses", player.items ?? {}, surcharge),
     });
     if (!help) return;
     // A short wait lets the red-alert pop-up (500 ms) come first.
@@ -778,7 +785,11 @@ export default function Home(props: object = {}) {
         openRoadEvent("herald");
         return;
       }
-      setMerchantNote("🛵 黑市商人阿財騎著掃帚緊急外送：「聽說撒旦吃醋了？《108 姿勢》跟墨鏡，限時供應！」");
+      setMerchantNote(
+        help === "shades"
+          ? "🛵 黑市商人阿財騎著掃帚緊急外送：「外面到處都在放閃？抗閃光墨鏡，最後一副！」"
+          : "🛵 黑市商人阿財騎著掃帚緊急外送：「聽說撒旦吃醋了？《108 姿勢》限時供應！」"
+      );
       setMerchantPicking(false);
       setMerchantPending(null);
       setShop(emergencyShop(r, player.items ?? {}, surcharge));
@@ -951,16 +962,17 @@ export default function Home(props: object = {}) {
       runRecorded.current = false;
       const comfort = takeRunBonus();
       const bonus = takeUnluckyBonus() + comfort;
-      setGold(bonus);
+      const purse = START_GOLD + bonus;
+      setGold(purse);
       setInit(null);
       setMode("adventure");
-      writeCheckpoint({ player: p, route: freshRoute, completed: true, combat: null, gold: bonus, eventId: null, pity: readPity() });
+      writeCheckpoint({ player: p, route: freshRoute, completed: true, combat: null, gold: purse, eventId: null, pity: readPity() });
       setToast(
         bonus
           ? `🥲 補償金 +${bonus} 金幣入帳！${cleanHeroName(heroName)}，這次會好運的（大概）。`
           : readAchievements().includes("naturalGod")
             ? "🍃 幸運微風吹過：機率女神說你今天手氣不錯喔～"
-            : `冒險開始，${cleanHeroName(heroName)}。命運不保證售後服務。`
+            : `冒險開始，${cleanHeroName(heroName)}，隨身帶了 ${START_GOLD} 金幣。命運不保證售後服務。`
       );
       if (tutorialSeen()) setChapterOpening(1);
       else startTutorial(p);
@@ -1062,7 +1074,7 @@ export default function Home(props: object = {}) {
     if (!s.completed && at?.type === "camp") setCamp(true);
     // The stall that was open comes back with the same goods (no free restock).
     if (s.shop) {
-      setShop(s.shop);
+      setShop(restockChain(s.shop, romanceOf(s.player), s.player?.items ?? {}, s.player?.bought));
       setMerchantPending(s.merchantPending ?? null);
       setMerchantNote("");
     } else if (!s.completed && at?.type === "merchant") setTimeout(openMerchant, 250);
@@ -1096,10 +1108,10 @@ export default function Home(props: object = {}) {
     }
     play(outcome.roll ? "dice" : "click");
     if (leadDieUsed) {
-      outcome.player = {
+      outcome.player = countLoadedDie({
         ...outcome.player,
         items: consumeItem(outcome.player.items ?? player.items, "loadedDie"),
-      };
+      });
       emitComicImpact("🎲 灌鉛骰子發威!!");
     }
     // A forced fight waits on the player until they step into it (reload-safe).
@@ -1171,6 +1183,9 @@ export default function Home(props: object = {}) {
         surcharge: merchantSurcharge(r),
         darkCloud: Boolean(bag?.darkCloud),
         maskBought: bag?.maskBought ?? null,
+        bought: bag?.bought,
+        chapter: route.chapter,
+        hpRatio: bag?.maxHp ? bag.hp / bag.maxHp : 1,
       })
     );
     playSfx("gold");
@@ -1180,8 +1195,10 @@ export default function Home(props: object = {}) {
     const emergency = Boolean(shop?.emergency);
     if (emergency) {
       const p = playerRef.current;
-      const short = !itemCount(p.items, "loveBook") && gold < priceFor("loveBook", p.items ?? {}, shop!.surcharge);
-      commit({ ...p, romance: { ...romanceOf(p), rescueServed: short ? "short" : "done" } });
+      const shades = romanceOf(p).heartMode;
+      const id = shades ? "sunglasses" : "loveBook";
+      const short = !itemCount(p.items, id) && gold < priceFor(id, p.items ?? {}, shop!.surcharge);
+      commit({ ...p, romance: { ...romanceOf(p), [shades ? "shadesServed" : "rescueServed"]: short ? "short" : "done" } });
     }
     setShop(null);
     setMerchantPicking(false);
@@ -1192,12 +1209,18 @@ export default function Home(props: object = {}) {
   }
   function refreshMerchant() {
     if (!shop) return;
-    const next = refreshShop(shop, gold, Math.random, player?.items ?? {});
+    const next = refreshShop(shop, gold, Math.random, player?.items ?? {}, player?.bought);
     if (next.shop === shop) return;
     setShop(next.shop);
     setGold(next.gold);
     setMerchantNote("新貨上架！這批是剛從魔王城後門搬出來的。");
     play("dice");
+  }
+  /** 【條件機率大師】: three or more loaded dice (either kind) in one run. */
+  function countLoadedDie(p: any) {
+    const bloodDice = (Number(p.runStats?.bloodDice) || 0) + 1;
+    if (bloodDice >= CONDITIONAL_COUNT) setTimeout(() => award(["conditional"]), 600);
+    return { ...p, runStats: { ...(p.runStats ?? {}), bloodDice } };
   }
   /** Use up a held item: trial perks spend every stack, others one. */
   function useHeldItem(key: string) {
@@ -1206,11 +1229,7 @@ export default function Home(props: object = {}) {
       let items = p.items || {};
       do items = consumeItem(items, key);
       while (all && itemCount(items, key) > 0);
-      if (key !== "bloodDie") return { ...p, items };
-      // 【條件機率大師】: three or more loaded dice in one run.
-      const bloodDice = (Number(p.runStats?.bloodDice) || 0) + 1;
-      if (bloodDice >= CONDITIONAL_COUNT) setTimeout(() => award(["conditional"]), 600);
-      return { ...p, items, runStats: { ...(p.runStats ?? {}), bloodDice } };
+      return key === "bloodDie" || key === "loadedDie" ? countLoadedDie({ ...p, items }) : { ...p, items };
     });
   }
   /** Everything any purchase does: vouchers, 好感度, run records. */
@@ -1230,9 +1249,9 @@ export default function Home(props: object = {}) {
         : (purchaseAffinity(item, p.classId) as Record<string, number>);
     if (Object.keys(deltas).length) {
       shiftAffinity(deltas);
-      // Jealousy can fire right here: the 108 本 + 墨鏡 go on the shelf at once.
+      // Jealousy can fire right here: the 108 本 goes on the shelf at once.
       const now = playerRef.current;
-      setShop(s => restockGifts(s as Shop, romanceOf(now), now?.items ?? {}));
+      setShop(s => restockChain(s as Shop, romanceOf(now), now?.items ?? {}));
     }
   }
   function sellMerchant(offerId: string) {
@@ -1299,7 +1318,7 @@ export default function Home(props: object = {}) {
       const now = playerRef.current;
       setMerchantNote(
         romanceOf(now).jealous && !romanceOf(now).bookDelivered && !itemCount(now?.items, "loveBook")
-          ? `${item.icon}【${item.name}】已送出！……阿財臉色一變：「撒旦吃醋了？！快，《108 姿勢》和墨鏡我剛好有貨！」`
+          ? `${item.icon}【${item.name}】已送出！……阿財臉色一變：「撒旦吃醋了？！快，《108 姿勢》我剛好有貨！」`
           : `${item.icon}【${item.name}】已送出！${item.effect}`
       );
       return;
@@ -1670,9 +1689,10 @@ export default function Home(props: object = {}) {
   /**
    * Put a skill into the bar. A copy of a skill already carried stacks onto it
    * (Lv+1, values add up); the goddess may doze off and multiply instead.
+   * `by` "exp" (戰利品) pours 熟練度 in instead of a whole level.
    * Rolled here, outside the state updater, so StrictMode can't roll twice.
    */
-  function learn(skill: any, forceNap: 2 | 3 | null = null, free = false) {
+  function learn(skill: any, forceNap: 2 | 3 | null = null, free = false, by: "level" | "exp" = "level") {
     const current = playerRef.current;
     const stacking =
       !!current?.skills?.some((s: any) => s.id === skill.id) &&
@@ -1686,7 +1706,7 @@ export default function Home(props: object = {}) {
     const nap = capped
       ? null
       : forceNap ?? (pill ? goddessNap(Math.random, { forced: true }) : stacking && napReady ? goddessNap(Math.random) : null);
-    const { skills, result } = learnInto(current.skills, skill, nap, { cap: levelCap });
+    const { skills, result } = learnInto(current.skills, skill, nap, { cap: levelCap, by });
     const known = !!owned;
     const next = {
       ...(free ? current : spendCross(current, skill.id, known)),
@@ -1715,6 +1735,8 @@ export default function Home(props: object = {}) {
       setToast(
         `💤 機率女神睡著了！【${SKILLS[skill.id]?.name}】${formatStack(skill.id, result.before)} ➔ ${formatStack(skill.id, result.after)}（×${nap}）`
       );
+    } else if (result?.gained) {
+      if (result.levels) emitComicImpact(`熟練 Lv.${result.skill.level}!!`);
     } else if (result?.floored) {
       emitComicImpact(`保底 +${GROWTH_FLOOR} 威力!!`);
       setToast(
@@ -1728,7 +1750,7 @@ export default function Home(props: object = {}) {
     }
     return result;
   }
-  function finishReward() {
+  function finishReward(extra = "") {
     const mend = BATTLE_HEAL[active.type] ?? BATTLE_HEAL.battle;
     const earned = lootGold();
     setPlayer((p: any) => ({ ...p, hp: Math.min(p.maxHp, p.hp + mend), pendingLoot: null }));
@@ -1737,12 +1759,12 @@ export default function Home(props: object = {}) {
     setPendingSkill(null);
     setCompleted(true);
     // v0.5: no random roadside merchant — shopping happens on 🛒 map nodes.
-    setToast(`戰利品已收下：+${earned} 金幣，恢復 ${mend} HP。`);
+    setToast(`${extra}戰利品已收下：+${earned} 金幣，恢復 ${mend} HP。`);
   }
   /** This fight's gold, with the 「優良社畜」 / 「理財達人」 bonuses. */
   function lootGold() {
     const loot = playerRef.current?.pendingLoot ?? {};
-    return Math.round((BATTLE_GOLD[active.type] ?? 30) * (1 + (Number(loot.pct) || 0))) + (Number(loot.flat) || 0);
+    return Math.round(battleGold(active.type) * (1 + (Number(loot.pct) || 0))) + (Number(loot.flat) || 0);
   }
   function takeReward() {
     const old = player.skills.find((s: any) => s.id === rewardId);
@@ -1755,8 +1777,12 @@ export default function Home(props: object = {}) {
       setPendingSkill(skill);
       return;
     }
-    learn(skill);
-    finishReward();
+    const result: any = learn(skill, null, false, "exp");
+    finishReward(
+      result?.gained
+        ? `📘 【${SKILLS[skill.id]?.name}】熟練度 +${result.gained}${result.levels ? `，升到 Lv.${result.skill.level}` : `（${result.skill.exp} / ${result.skill.maxExp}）`}。`
+        : ""
+    );
   }
   function finishShrine() {
     setShrine(null);
@@ -2050,7 +2076,7 @@ export default function Home(props: object = {}) {
         {player && mode === "adventure" && (
           <section className="player-status" aria-label="角色即時狀態">
             {aura && !combat && <SupportAura key={aura.key} kind={aura.kind} amount={aura.amount} />}
-            <img src={portraitFor(player)} alt={player.name} />
+            <img src={avatarFor(player)} alt={player.name} />
             <div className="status-name">
               <small>{hero}</small>
               <h3 title={bestTitle(readAchievements()) || undefined}>{player.name}</h3>
@@ -2708,6 +2734,8 @@ export default function Home(props: object = {}) {
           <div
             className={`game-columns ${shrine ? "has-shrine" : ""}`}
             data-layout-region="stage"
+            data-input-lock={stageLock.state}
+            {...stageLock.guard}
           >
             {shrine ? (
               <ShrineFlow
@@ -2723,6 +2751,7 @@ export default function Home(props: object = {}) {
                 onFinish={finishShrine}
                 onUseItem={useHeldItem}
                 chapter={route.chapter}
+                covered={shrineCovered}
                 bendRoll={fateRoll}
                 onNaturalRoll={noteNaturalRoll}
                 onLosingStreak={() => award(["expectationKing"])}
@@ -2904,6 +2933,20 @@ export default function Home(props: object = {}) {
                           role="img"
                           aria-label={`${player.name}的戰鬥立繪`}
                         />
+                        {itemCount(player.items, "plate") > 0 && (
+                          <img
+                            className={`hero-luck is-plate ${player.europeAura ? "under-halo" : ""}`}
+                            src={VFX_WHITE_PLATE}
+                            alt="頭頂白瓷盤子（全傷害 +10%）"
+                            data-testid="white-plate"
+                          />
+                        )}
+                        {player.europeAura && (
+                          <img className="hero-luck is-halo" src={VFX_EUROPE_HALO} alt="歐洲人光環（擲出過雙六）" data-testid="europe-halo" />
+                        )}
+                        {player.darkCloud && (
+                          <img className="hero-luck is-cloud" src={VFX_AFRICA_CLOUD} alt="印堂發黑：每場首回合點數 -1" data-testid="africa-cloud" />
+                        )}
                       </div>
                       <h3>
                         {player.name}
@@ -3635,7 +3678,7 @@ export default function Home(props: object = {}) {
               </div>
               <button
                 className="secondary-button centered"
-                onClick={finishReward}
+                onClick={() => finishReward()}
               >
                 放棄技能，收下其他戰利品
               </button>
@@ -3660,7 +3703,7 @@ export default function Home(props: object = {}) {
           ) : (
             <>
               <p className="modal-intro">
-                選擇一招本職技能學習或重擲升級。另獲得 {lootGold()}{" "}
+                選擇一招本職技能學習；已會的招式依骰面灌入熟練度 +3～5。另獲得 {lootGold()}{" "}
                 金幣，恢復 {BATTLE_HEAL[active.type] ?? BATTLE_HEAL.battle} HP。同招技能本章最多 Lv.{levelCap}。
               </p>
               <div className="replace-grid">
@@ -3682,7 +3725,7 @@ export default function Home(props: object = {}) {
                           cooldownLeft: 0,
                           level: owned?.level ?? 1,
                           rollHint: owned
-                            ? `🎲 點擊擲骰 → 升到 Lv.${Math.min(levelCap, (Number(owned.level) || 1) + 1)}`
+                            ? "🎲 點擊擲骰 → 熟練度 +3～5"
                             : "🎲 點擊擲骰，決定這招的品質",
                         }}
                         onClick={() => rollReward(id)}
@@ -3697,7 +3740,7 @@ export default function Home(props: object = {}) {
               </div>
               <button
                 className="secondary-button centered"
-                onClick={finishReward}
+                onClick={() => finishReward()}
               >
                 跳過技能，收下其他戰利品
               </button>

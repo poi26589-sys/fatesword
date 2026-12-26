@@ -1,5 +1,5 @@
 /** 牧師試煉【湖中女神與社恐骷髏】 time limit, in seconds. */
-export const PRIEST_TRIAL_SECONDS = 20;
+export const PRIEST_TRIAL_SECONDS = 10;
 
 /**
  * Cross-class shrine: the player picks which class to steal from, and must

@@ -151,6 +151,11 @@
   transition: width 180ms ease;
 }
 
+/* A countdown bar, redrawn every 100 ms: a transition would lag behind the clock. */
+.shrine-progress-fill.is-clock {
+  transition: none;
+}
+
 .shrine-progress-fill.is-danger {
   background: linear-gradient(90deg, #c94370, var(--shrine-danger));
   box-shadow: 0 0 14px rgba(255, 111, 145, 0.5);
@@ -1609,8 +1614,8 @@
   }
 }
 
-/* ---- 20-second priest trial: hurry-up show ---- */
-/* 10～20 s: the skeleton shivers and nags. */
+/* ---- 10-second priest trial: hurry-up show ---- */
+/* 6～10 s: the skeleton shivers and nags. */
 .priest-trial .shrine-skeleton.is-shaking svg {
   animation: skeletonShiver 0.16s linear infinite alternate;
 }
@@ -1638,7 +1643,7 @@
   transform: rotate(7deg);
   z-index: 4;
 }
-/* Under 10 s: bright red, heartbeat pulse. */
+/* Under 6 s: bright red, heartbeat pulse. */
 .priest-trial .shrine-time.is-hurry {
   display: inline-block;
   color: #ff3b3b;
@@ -1650,7 +1655,7 @@
   15% { transform: scale(1.35); }
   35% { transform: scale(1.15); }
 }
-/* Under 5 s: the screen edge flashes a red alarm. */
+/* Under 3 s: the screen edge flashes a red alarm. */
 .priest-trial.urgency-alarm {
   position: relative;
 }

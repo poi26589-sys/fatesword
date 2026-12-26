@@ -101,7 +101,7 @@ describe("road event choices", () => {
   });
 
   it("kicking the vending machine is a coin flip", () => {
-    expect(applyRoadEventChoice(swordsman(), "vending", "b", { rng: fixed(0) }).goldDelta).toBe(25);
+    expect(applyRoadEventChoice(swordsman(), "vending", "b", { rng: fixed(0) }).goldDelta).toBe(13);
     expect(applyRoadEventChoice(swordsman(), "vending", "b", { rng: fixed(0.9) }).player.hp).toBe(swordsman().maxHp - 15);
   });
 });

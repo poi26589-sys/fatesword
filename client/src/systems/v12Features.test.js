@@ -109,8 +109,9 @@ describe("9 格存檔庫", () => {
     expect(priceFor("memoryCrystal", {}, 0, 3)).toBe(40);
     expect(priceFor("memoryCrystal", {}, 0, 8)).toBe(90);
     expect(priceFor("memoryCrystal", { vipCard: 1 }, 0, 5)).toBe(60);
-    expect(drawShelf(Math.random, 3, {}, 4)).toContain("memoryCrystal");
-    expect(drawShelf(Math.random, 3, {}, 9)).not.toContain("memoryCrystal");
+    const stock = slots => new Set(Array.from({ length: 200 }, () => drawShelf(Math.random, 3, {}, slots)).flat());
+    expect(stock(4).has("memoryCrystal")).toBe(true);
+    expect(stock(9).has("memoryCrystal")).toBe(false);
   });
 });
 

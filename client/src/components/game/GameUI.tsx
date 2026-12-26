@@ -23,20 +23,21 @@ import {
 import { SKILLS, FUSION_BY_ID } from "../../data/skills.js";
 import { ANOMALIES } from "../../data/anomalies.js";
 import { anomalyFor } from "../../systems/diceEngine.js";
-import { effectiveCooldown } from "../../systems/skillStacking.js";
+import { MASTERY_GOAL, effectiveCooldown, isMaxLevel, masteryPassive, withPower } from "../../systems/skillStacking.js";
 import { emitComicImpact } from "./ComicImpact";
 import { playGradeSting, playRollResult, playSfx } from "../../systems/soundEngine.js";
 import { GRADES, GRADE_BANDS, GRADE_INFO, MAX_FUMBLE_LAYERS, battleRolls, gradeOdds, type Grade } from "../../systems/rollEngine.js";
 import { ASSETS } from "./assets";
 import "./diceAltar.css";
 import "./rollFx.css";
+import "./mastery.css";
 import { skillPreview } from "./skillPreview";
 import { SkillArt, accentFor } from "./SkillArt";
 import {
   fusionHintsForSkill,
   recipeLabel,
 } from "../../systems/fusionHints.js";
-export { ASSETS, portraitFor } from "./assets";
+export { ASSETS, avatarFor, portraitFor } from "./assets";
 
 export const QUALITY: Record<string, { name: string; label: string }> = {
   weak: { name: "弱", label: "0～5 點 · ×0.7（0 點打空）" },
@@ -415,6 +416,36 @@ export function Modal({
   return portal && typeof document !== "undefined" ? createPortal(dialog, document.body) : dialog;
 }
 
+/** 熟練度: `2 / 6` while growing; the Lv.5 title and passive afterwards. */
+function MasteryBar({ skill }: { skill: any }) {
+  if (!SKILLS[skill.id]) return null;
+  const { exp, maxExp, masteryExp, masteryUnlocked } = withPower(skill);
+  const passive = masteryPassive(skill.id);
+  const [value, max] = maxExp ? [exp, maxExp] : [masteryExp, MASTERY_GOAL];
+  // `more` drops off on phone-sized cards.
+  const [text, more] = maxExp
+    ? [`${exp} / ${maxExp}`, ""]
+    : masteryUnlocked
+      ? ["✨ 熟練被動", `：${passive.name}`]
+      : ["✨ 奧義滿級", ` ${masteryExp} / ${MASTERY_GOAL}`];
+  const tip = maxExp
+    ? exp >= maxExp
+      ? "熟練度已滿：進入下一章後，施放 1 次就升級"
+      : `熟練度 ${exp} / ${maxExp}：每施放 1 次 +1，集滿升級`
+    : masteryUnlocked
+      ? `奧義滿級・熟練被動「${passive.name}」：${passive.text}`
+      : `奧義滿級：傷害不再成長，再施放 ${MASTERY_GOAL - masteryExp} 次解鎖熟練被動`;
+  return (
+    <span className={`mastery-bar ${maxExp ? "" : "is-max"}`} title={tip} aria-label={tip} role="img">
+      <i style={{ width: `${(value / max) * 100}%` }} />
+      <b>
+        {text}
+        {more && <span className="mastery-more">{more}</span>}
+      </b>
+    </span>
+  );
+}
+
 export function SkillCard({
   skill,
   onClick,
@@ -454,6 +485,7 @@ export function SkillCard({
   const anomaly = skill.dice ? anomalyFor(skill.dice) : null;
   const name = anomaly === "egg" ? "丟生雞蛋" : skill.name || data.name;
   const preview = skillPreview(skill, player, target, planning);
+  const mastered = Boolean(SKILLS[skill.id] && isMaxLevel(skill) && skill.masteryUnlocked);
   if (compact) {
     const fusionCard = data.kind === "fusion" || skill.kind === "fusion";
     const cooling = (skill.cooldownLeft || 0) > 0;
@@ -484,7 +516,7 @@ export function SkillCard({
       : hints.map(recipeLabel).join(" / ");
     return (
       <article
-        className={`skill-card dock-card ${q} ${anomaly ? `anomaly-${anomaly}` : ""} ${selected ? "selected" : ""} ${locked ? "locked" : ""} ${fusionCard ? "fusion-card" : ""} ${ready ? "is-ready" : ""} ${cooling ? "is-cooling" : ""} ${blocked ? "is-blocked" : ""} ${resonant.length ? "is-resonant" : ""}`}
+        className={`skill-card dock-card ${q}${mastered ? " is-mastered" : ""} ${anomaly ? `anomaly-${anomaly}` : ""} ${selected ? "selected" : ""} ${locked ? "locked" : ""} ${fusionCard ? "fusion-card" : ""} ${ready ? "is-ready" : ""} ${cooling ? "is-cooling" : ""} ${blocked ? "is-blocked" : ""} ${resonant.length ? "is-resonant" : ""}`}
         data-skill-id={skill.id}
         aria-label={`${name}技能卡`}
         style={{ "--skill-accent": accentFor(artId) } as CSSProperties}
@@ -551,6 +583,7 @@ export function SkillCard({
               : `CD ${SKILLS[skill.id] ? effectiveCooldown(skill) : data.cooldown || 0} · 就緒`}
           </span>
         </div>
+        <MasteryBar skill={skill} />
         {(cooling || locked) && (
           <div className="dock-card-mask" aria-hidden="true">
             <b>{locked ? "鎖" : skill.cooldownLeft}</b>
@@ -571,7 +604,7 @@ export function SkillCard({
   }
   return (
     <button
-      className={`skill-card ${q} ${anomaly ? `anomaly-${anomaly}` : ""} ${selected ? "selected" : ""} ${locked ? "locked" : ""}`}
+      className={`skill-card ${q}${mastered ? " is-mastered" : ""} ${anomaly ? `anomaly-${anomaly}` : ""} ${selected ? "selected" : ""} ${locked ? "locked" : ""}`}
       onClick={onClick}
       disabled={disabled || locked}
     >
@@ -590,6 +623,7 @@ export function SkillCard({
         {index !== undefined && <span className="skill-key">{index + 1}</span>}
       </div>
       <h3>{anomaly === "egg" ? "丟生雞蛋" : data.name}</h3>
+      <MasteryBar skill={skill} />
       {anomaly === "egg" && (
         <small className="mutated-from">
           原技能：{data.name} · 仍保留融合材料資格
@@ -676,7 +710,7 @@ export function Rules({ onClose }: { onClose: () => void }) {
           <Sparkles />
           <h3>祭壇不保底，也不加班</h3>
           <p>
-            先選職業（本職隨時可練；其他職業要有「跨職機緣」，一輪最多 3 次），並通過「該職業」的試煉：劍士＝數學題迷宮、法師＝摸黑打空手道雞、牧師＝湖中女神（限時 20 秒）、刺客＝超社恐派對（潛行躲開大
+            先選職業（本職隨時可練；其他職業要有「跨職機緣」，一輪最多 3 次），並通過「該職業」的試煉：劍士＝數學題迷宮、法師＝摸黑打空手道雞、牧師＝湖中女神（限時 10 秒）、刺客＝超社恐派對（潛行躲開大
             E 人的粉紅視線、摸走鑰匙再溜回門口；右鍵／空白鍵丟「買一送一出國旅行」傳單引開人群，限 2
             張）。之後最多擲 10 次：1～3 次收手全部可選，4 次以上隨機抽 3 個；第 11
             次強制退出。最後從該職業技能中選一招。
@@ -701,9 +735,9 @@ export function Rules({ onClose }: { onClose: () => void }) {
         </article>
         <article>
           <Dice5 />
-          <h3>同名技能會疊加，女神偶爾打瞌睡</h3>
+          <h3>招式越用越熟，女神偶爾打瞌睡</h3>
           <p>
-            再拿到已裝備的同名技能不佔新格：等級 +1，威力溫和成長（弱 +4／一般 +5／強 +6），品質較高時卡框一起升級。同招技能每章有等級上限（第一章 Lv.3、第二章 Lv.4、第三章 Lv.5），單發傷害 ≥ 28 的招式冷卻至少 1 回合。「機率女神睡著了」×2（20% 機會 ×3）每章最多出現一次。
+            每施放技能 1 次，熟練度 +1，集滿 3／6／10／15 點各升一級；再拿到同名技能不佔新格，戰利品灌入 3～5 點，祭壇、營火與複製卷軸直接升 1 級。同招技能每章有等級上限（第一章 Lv.3、第二章 Lv.4、第三章 Lv.5）。Lv.5 之後傷害不再增加，再施放 5 次會解鎖金色卡框與熟練被動。單發傷害 ≥ 28 的招式冷卻至少 1 回合。「機率女神睡著了」×2（20% 機會 ×3）每章最多出現一次。
           </p>
         </article>
         <article>
@@ -718,7 +752,7 @@ export function Rules({ onClose }: { onClose: () => void }) {
           <Coins />
           <h3>黑市商人・阿財</h3>
           <p>
-            只在地圖的 🛒「黑市商人・阿財」節點擺攤，可花 15 金刷新一次。「雙刃劍專區」的商品很強，但會得罪某個人，買之前先看好感度變化；有些道具也能賣給他。背包道具會顯示在金幣旁，用掉即消失。【黑市灌鉛魔骰】（30 金）可重複購買、無限堆疊，是祭壇禁忌改運的唯一門票。
+            只在地圖的 🛒「黑市商人・阿財」節點擺攤，每次隨機擺 3 樣商品與 3 樣禮物，可花 15 金刷新一次；每種商品一輪只能買一次。「雙刃劍專區」只在有合適商品時出現，有些要等劇情發生才上架；商品很強，但會得罪某個人，買之前先看好感度變化；有些道具也能賣給他。背包道具會顯示在金幣旁，用掉即消失。【黑市灌鉛魔骰】（30 金）是祭壇禁忌改運的唯一門票。
           </p>
         </article>
       </div>

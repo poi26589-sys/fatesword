@@ -21,7 +21,25 @@ export function stackSkill(existing: any, incoming: any, nap?: number | null, op
   floored: boolean;
   /** The chapter level cap was reached: nothing changed. */
   capped?: boolean;
+  /** 熟練度 poured in, and the levels it brought (EXP path only). */
+  gained?: number;
+  levels?: number;
 };
+export const EXP_TO_NEXT: Readonly<Record<number, number>>;
+export const MASTERY_GOAL: number;
+export const INFUSE_EXP: Readonly<Record<string, number>>;
+export function expToNext(level: number): number;
+export function isMaxLevel(entry: any): boolean;
+export function masteryPassive(id: string): import("../data/masteryQuips.js").MasteryPassive;
+export function gainExp(entry: any, amount?: number, opts?: CapOpt): {
+  skill: any;
+  gained: number;
+  levels: number;
+  before: number;
+  after: number;
+  mastered: boolean;
+};
+export function infuseSkill(existing: any, incoming: any, opts?: CapOpt): ReturnType<typeof stackSkill>;
 export const GROWTH_FLOOR: 4;
 export const FLOOR_LINE: string;
 export function upgradeSkill(existing: any, roll: any, opts?: CapOpt): {
@@ -39,12 +57,13 @@ export function learnInto(
   skills: any[],
   skill: any,
   nap?: number | null,
-  opts?: CapOpt
+  opts?: CapOpt & { by?: "level" | "exp" }
 ): { skills: any[]; result: ReturnType<typeof stackSkill> | null };
 export function stackLabel(id: string): string;
 export function stackPreview(owned: any, incoming: any, opts?: CapOpt): {
   from: number;
   to: number;
+  capped: boolean;
   label: string;
   before: string;
   after: string;

@@ -278,24 +278,19 @@
   to { transform: scale(1); }
 }
 
+/* Phones keep the three columns; everything inside just gets narrower. */
 @media (max-width: 720px) {
-  .merchant-shelf {
-    grid-template-columns: 1fr;
-    gap: 7px;
-  }
+  .merchant-shelf { gap: 6px; }
   .merchant-item {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    grid-template-areas: "icon title" "icon text" "buy buy";
-    text-align: left;
-    padding: 6px 8px;
-    gap: 2px 8px;
+    gap: 4px;
+    padding: 7px 5px 6px;
+    border-width: 3px;
+    box-shadow: 3px 3px 0 var(--ink);
   }
-  .merchant-item-icon { grid-area: icon; }
-  .merchant-item h3 { grid-area: title; font-size: max(13px, var(--fs-min)); }
-  .merchant-item p { grid-area: text; font-size: max(10.5px, var(--fs-min)); }
+  .merchant-item h3 { font-size: max(13px, var(--fs-min)); overflow-wrap: anywhere; }
+  .merchant-item p { font-size: max(12px, var(--fs-min)); line-height: 1.35; }
   .merchant-item-kind { display: none; }
-  .merchant-buy { grid-area: buy; min-height: 28px; }
+  .merchant-buy { min-height: 34px; padding: 3px 4px; font-size: max(12px, var(--fs-min)); }
   .merchant-skill-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); height: auto; }
 }
 @media (max-height: 620px) {
@@ -318,12 +313,6 @@ img.goblin-portrait {
   border-radius: 12px;
   box-shadow: 3px 3px 0 #1a1a1a;
   background: #2b1d45;
-}
-/* v0.5: 3 goods + 1 permanent relic slot. */
-@media (min-width: 761px) {
-  .merchant-shelf {
-    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
-  }
 }
 .merchant-item.is-relic {
   border-color: #c98a12;
@@ -395,4 +384,30 @@ img.goblin-portrait,
 }
 .merchant-gift .merchant-buy {
   white-space: nowrap;
+}
+
+/* v1.3: three gifts side by side, stacked inside each card. */
+.merchant-gift-grid.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.is-three .merchant-gift {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  text-align: center;
+}
+.merchant-empty {
+  margin: 0;
+  padding: 18px 12px;
+  border: 3px dashed #c9a45c;
+  border-radius: 8px;
+  color: #ffe9b0;
+  font-weight: 900;
+  text-align: center;
+}
+@media (max-width: 720px) {
+  .merchant-gift-grid.is-three { gap: 6px; }
+  .is-three .merchant-gift { gap: 4px; padding: 6px 5px; }
+  .is-three .merchant-gift b { font-size: max(13px, var(--fs-min)); overflow-wrap: anywhere; }
+  .is-three .merchant-gift p { font-size: max(12px, var(--fs-min)); }
 }

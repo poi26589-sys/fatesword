@@ -5,7 +5,7 @@ import {
   MERCHANT_RULES,
 } from "../../data/merchantItems.js";
 import { SKILLS } from "../../data/skills.js";
-import { canBuy, canRefresh, itemCount, priceFor, sellOffers, type Shop } from "../../systems/blackMarket.js";
+import { CHAIN_ITEMS, canBuy, canRefresh, hasFreshGoods, itemCount, priceFor, sellOffers, specialsOpen, type Shop } from "../../systems/blackMarket.js";
 import { SkillCard } from "./GameUI";
 import "./merchant.css";
 import "./v7.css";
@@ -122,6 +122,7 @@ export default function MerchantShop({
   onSell: (offerId: string) => void;
 }) {
   const busy = picking || !!pendingSkill;
+  const restockable = hasFreshGoods(shop, player?.items ?? {}, player?.bought);
   return (
     <div className="merchant-shop" data-merchant-shop>
       <header className="merchant-head">
@@ -178,6 +179,8 @@ export default function MerchantShop({
             放棄這張
           </button>
         </section>
+      ) : !shop.shelf.length ? (
+        shop.emergency ? null : <p className="merchant-empty">🧺 貨架空空如也。阿財：「這輪的貨都被你掃光啦，大戶！」</p>
       ) : (
         <section className="merchant-shelf" aria-label="黑市貨架">
           {shop.shelf.map(id => {
@@ -185,7 +188,7 @@ export default function MerchantShop({
             const items = player?.items ?? {};
             const relic = item.kind === "relic";
             const owned = relic && itemCount(items, item.stashKey ?? "") > 0;
-            const sold = owned || (!item.repeatable && shop.sold.includes(id));
+            const sold = owned || shop.sold.includes(id);
             const affordable = canBuy(shop, id, gold, items);
             const price = priceFor(id, items, shop.surcharge);
             return (
@@ -221,18 +224,17 @@ export default function MerchantShop({
             👑 皇家好感度禮物專區
             {shop.surcharge ? <small>（皇家黑名單加價 +{shop.surcharge} 金）</small> : null}
           </h3>
-          <div className="merchant-gift-grid">
+          <div className="merchant-gift-grid is-three">
             {shop.gifts.map(id => {
               const item = MERCHANT_ITEMS_BY_ID[id];
               const items = player?.items ?? {};
               const sold = shop.sold.includes(id);
               const affordable = canBuy(shop, id, gold, items);
               const price = priceFor(id, items, shop.surcharge);
-              const chain = id === "loveBook" || id === "sunglasses";
               return (
                 <article
                   key={id}
-                  className={`merchant-gift ${chain ? "is-chain" : ""} ${sold ? "is-sold" : ""}`}
+                  className={`merchant-gift ${sold ? "is-sold" : ""}`}
                   data-item={id}
                 >
                   <span className="merchant-item-icon" aria-hidden="true">
@@ -256,7 +258,7 @@ export default function MerchantShop({
         </section>
       ) : null}
 
-      {!busy && shop.specials?.length ? (
+      {!busy && shop.specials && specialsOpen(shop) ? (
         <section className="merchant-gifts merchant-specials" aria-label="雙刃劍專區" data-testid="special-shelf">
           <h3 className="merchant-gifts-title">
             ⚔️ 雙刃劍專區<small>（好用，但會得罪人）</small>
@@ -270,7 +272,7 @@ export default function MerchantShop({
               const price = priceFor(id, items, shop.surcharge);
               const label = sold ? "已售出" : affordable ? `${price} 金` : gold < price ? `不足 ${price}` : "二選一";
               return (
-                <article key={id} className={`merchant-gift is-special ${sold ? "is-sold" : ""}`} data-item={id}>
+                <article key={id} className={`merchant-gift is-special ${CHAIN_ITEMS.includes(id) ? "is-chain" : ""} ${sold ? "is-sold" : ""}`} data-item={id}>
                   <span className="merchant-item-icon" aria-hidden="true">{item.icon}</span>
                   <div>
                     <b>{item.name.startsWith("《") ? item.name : `【${item.name}】`}</b>
@@ -314,10 +316,11 @@ export default function MerchantShop({
       <footer className="merchant-foot">
         <button
           className="merchant-btn"
-          disabled={busy || !canRefresh(shop, gold)}
+          disabled={busy || !canRefresh(shop, gold, player?.items ?? {}, player?.bought)}
           onClick={onRefresh}
         >
-          <RefreshCw size={14} /> 刷新貨架（{MERCHANT_RULES.refreshCost} 金 · 剩 {shop.refreshesLeft} 次）
+          <RefreshCw size={14} />{" "}
+          {shop.refreshesLeft > 0 && !restockable ? "沒有新貨可刷了" : `刷新貨架（${MERCHANT_RULES.refreshCost} 金 · 剩 ${shop.refreshesLeft} 次）`}
         </button>
         <button className="merchant-btn primary" disabled={busy} onClick={onLeave}>
           離開黑市

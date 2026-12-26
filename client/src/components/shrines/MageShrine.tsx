@@ -8,6 +8,7 @@ import {
   recordTrialOutcome,
 } from "../../systems/shrinePity.js";
 import { emitComicImpact } from "../game/ComicImpact";
+import { InputGate, useInputLock } from "../game/InputLock";
 import "./shrines.css";
 export type ShrineResult = {
   success: boolean;
@@ -97,6 +98,7 @@ export default function MageShrine({ onComplete, onDamage, perks, onUseItem }: S
   const [posing, setPosing] = useState(false);
   const [taunting, setTaunting] = useState(false);
   const [bubbles, setBubbles] = useState<Bubble[]>([]);
+  const lock = useInputLock(phase);
   const roundStart = useRef(0);
   const nextMoveAt = useRef(0);
   const deadline = useRef(0);
@@ -168,6 +170,7 @@ export default function MageShrine({ onComplete, onDamage, perks, onUseItem }: S
     setPhase("result");
   }
   function start() {
+    if (lock.locked || phase !== "idle") return;
     // Re-read so a failure recorded from the developer panel applies now.
     const next = withBanana(mageTrialSettings(pityLayers("mage")), peel);
     if (peel) {
@@ -236,7 +239,7 @@ export default function MageShrine({ onComplete, onDamage, perks, onUseItem }: S
     []
   );
   function hit() {
-    if (phase !== "playing" || finished.current) return;
+    if (lock.locked || phase !== "playing" || finished.current) return;
     hitsRef.current++;
     setHits(hitsRef.current);
     onDamage?.(1);
@@ -267,7 +270,7 @@ export default function MageShrine({ onComplete, onDamage, perks, onUseItem }: S
   }
   /** A swing that misses the chicken: it taunts you at the click spot. */
   function miss(e: React.MouseEvent<HTMLDivElement>) {
-    if (phase !== "playing" || finished.current) return;
+    if (lock.locked || phase !== "playing" || finished.current) return;
     if ((e.target as Element).closest(".karate-chicken")) return;
     const r = arena.current?.getBoundingClientRect();
     if (!r) return;
@@ -281,6 +284,7 @@ export default function MageShrine({ onComplete, onDamage, perks, onUseItem }: S
     setTimeout(() => setTaunting(false), 700);
   }
   function move(e: React.PointerEvent<HTMLDivElement>) {
+    if (phase !== "playing" || finished.current) return;
     const r = arena.current?.getBoundingClientRect();
     if (r) setLight({ x: e.clientX - r.left, y: e.clientY - r.top });
   }
@@ -304,6 +308,7 @@ export default function MageShrine({ onComplete, onDamage, perks, onUseItem }: S
       className="shrine-shell shrine-panel shrine-trial-card"
       aria-label="法師試煉：摸黑打空手道雞"
     >
+      <InputGate lock={lock}>
       <div className="shrine-content">
         <div className="shrine-header-row">
           <div>
@@ -473,6 +478,7 @@ export default function MageShrine({ onComplete, onDamage, perks, onUseItem }: S
           </div>
         )}
       </div>
+      </InputGate>
     </section>
   );
 }

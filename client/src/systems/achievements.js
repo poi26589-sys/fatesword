@@ -29,19 +29,19 @@ export const ACHIEVEMENTS = Object.freeze(
   [
     // ---- 機率學家系列 ----
     { code: "ACH-01", id: "naturalGod", group: "math", icon: "🎲", title: "樣本空間的寵兒", formula: "P = 3/49 ≈ 6.12%", hint: "不使用任何灌鉛骰與作弊遺物，純靠天然手氣擲出 11 或 12 點神技", reward: "後續開局自帶「幸運微風」好運提示" },
-    { code: "ACH-02", id: "zeroMiracle", group: "math", icon: "🥚", title: "零機率的奇蹟", formula: "P = 1/49 ≈ 2.04%", hint: "雙骰同時擲出 0 + 0 = 0 點（全場最低點數）", reward: "下局開局安慰金 +15 金幣" },
-    { code: "ACH-03", id: "conditional", group: "math", icon: "🩸", title: "條件機率大師", formula: "P(A | B) = 1", hint: "單局內累積使用 3 次以上黑市灌鉛魔骰，強行扭轉條件機率", reward: "證明你掌握了人為操控樣本空間的精髓" },
+    { code: "ACH-02", id: "zeroMiracle", group: "math", icon: "🥚", title: "零機率的奇蹟", formula: "P = 1/49 ≈ 2.04%", hint: "雙骰同時擲出 0 + 0 = 0 點（全場最低點數）", reward: "下局開局安慰金 +8 金幣" },
+    { code: "ACH-03", id: "conditional", group: "math", icon: "🩸", title: "條件機率大師", formula: "P(A | B) = 1", hint: "單局內累積使用 3 次以上灌鉛骰（魔骰或幸運六面骰），強行扭轉條件機率", reward: "證明你掌握了人為操控樣本空間的精髓" },
     { code: "ACH-04", id: "independentDrama", group: "math", icon: "📺", title: "獨立事件的連續劇", formula: "P(A∩B∩C) = P(A)P(B)P(C)", hint: "同一場戰鬥中，連續 3 回合擲出一模一樣的點數總和", reward: "當場獲得 15 點護盾" },
     { code: "ACH-05", id: "expectationKing", group: "math", icon: "📉", title: "期待值破產王", formula: "賭徒謬誤活教材", hint: "在命運祭壇連續重擲超過 4 次，結果點數越洗越低", reward: "下一次擲骰強制保底 ≥ 7 點" },
     { code: "ACH-06", id: "leek", group: "math", icon: "🥬", title: "自願被割的韭菜", formula: "P(別西卜面) = 0", hint: "在路邊的雙面撒旦金幣賭局中，仍堅持猜別西卜面被騙走 15 金幣", reward: "「皇家認證大盤子」稱號・阿財下次給你 9 折" },
     { code: "ACH-07", id: "pairGod", group: "math", icon: "👯", title: "對子之神附體", formula: "P(對子) = 7/49", hint: "單局內累計擲出 5 次以上對子（雙骰同點數）", reward: "所有對子觸發的效果威力 +10%" },
     // ---- 皇家戀愛修羅場 ----
-    { code: "ACH-08", id: "royalLittle", group: "romance", icon: "👑", title: "皇室的「一點點」心意", formula: "莉莉絲 = MAX 12", hint: "在單局內把公主莉莉絲的好感度刷滿", reward: "每章開場「真的只有一些些些」的支援（+5 金幣與小藥水）" },
+    { code: "ACH-08", id: "royalLittle", group: "romance", icon: "👑", title: "皇室的「一點點」心意", formula: "莉莉絲 = MAX 12", hint: "在單局內把公主莉莉絲的好感度刷滿", reward: "每章開場「真的只有一些些些」的支援（+3 金幣與小藥水）" },
     { code: "ACH-09", id: "jealousy", group: "romance", icon: "🫙", title: "魔王的醋罈子打翻了", formula: "別西卜 = MAX ⇒ 傷害 ×2", hint: "在單局內把國王別西卜的好感度刷滿", reward: "引爆撒旦重度吃醋，全魔物傷害加倍", hidden: true, riddle: "和慵懶的那位太要好，有人會打翻一罈很酸的東西。" },
     { code: "ACH-10", id: "bookSeller", group: "romance", icon: "📕", title: "專業戀愛教科書推銷員", formula: "108 姿勢 → 撒旦 MAX", hint: "從黑市買下《愛妻解鎖 108 姿勢（？）全圖鑑》並交給撒旦傳令官", reward: "撒旦好感 MAX、解除傷害加倍，魔物改用愛心閃光攻擊", hidden: true, riddle: "穿執事服的客人，正在找一本很特別的書。" },
     { code: "ACH-11", id: "sunglassesKing", group: "romance", icon: "🕶️", title: "墨鏡一戴，誰都不愛", formula: "閃光傷害 = 0", hint: "愛心閃光模式下裝備【抗閃光墨鏡】無傷硬扛愛心雷射並打贏", reward: "專屬稱號「墨鏡之王」", hidden: true, riddle: "粉紅色的光太刺眼，你需要一點黑色。" },
     { code: "ACH-12", id: "dogFood", group: "romance", icon: "🍚", title: "被狗糧閃瞎的勇者", formula: "死因：糖分與閃光過載", hint: "沒戴抗閃光墨鏡就硬闖全場愛心攻擊，並被愛心閃光擊敗", reward: "搞笑敗北勳章" },
-    { code: "ACH-13", id: "lightbulb", group: "romance", icon: "💡", title: "全王國公認的電燈泡", formula: "三人好感皆 > 0", hint: "同一局內，把莉莉絲、別西卜、撒旦的好感都維持在正數並通關", reward: "「最佳調解委員會主委」獎狀與下一輪起始金 +50 紅包" },
+    { code: "ACH-13", id: "lightbulb", group: "romance", icon: "💡", title: "全王國公認的電燈泡", formula: "三人好感皆 > 0", hint: "同一局內，把莉莉絲、別西卜、撒旦的好感都維持在正數並通關", reward: "「最佳調解委員會主委」獎狀與下一輪起始金 +25 紅包" },
     { code: "ACH-14", id: "pillowOwner", group: "romance", icon: "🐱", title: "貓咪頸枕的真正主人", formula: "口水覆蓋率 100%", hint: "撿到【御用貓咪頸枕】後卻自己戴著睡午覺，激怒別西卜", reward: "「枕頭大盜」勳章・最終戰會有拖鞋飛來" },
     // ---- 禁忌構築與信仰 ----
     { code: "ACH-15", id: "holySaint", group: "build", icon: "😇", title: "純白救世大聖女", formula: "神聖 ×（1 + 25%）", hint: "牧師在命運祭壇堅守聖光並成功通關", reward: "聖光路線永久追加祝福：戰鬥開場護盾 +5" },
@@ -57,7 +57,7 @@ export const ACHIEVEMENTS = Object.freeze(
     { code: "ACH-24", id: "paparazzi", group: "route", icon: "📸", title: "皇家首席吃瓜狗仔", formula: "瓜的新鮮度 = 100%", hint: "幫別西卜偷拍撒旦寫小本本，或把密信轉寄給莉莉絲", reward: "解鎖【皇家機密設定集】特典 CG 預覽權" },
     { code: "ACH-25", id: "bobaBribe", group: "route", icon: "🧋", title: "珍奶賄賂神明", formula: "神明好感 + 珍珠", hint: "花 25 金幣請罷工中的機率女神喝珍珠奶茶", reward: "「神明 VIP 乾爹」勳章・女神專屬俏皮台詞" },
     { code: "ACH-26", id: "oneHp", group: "route", icon: "🩹", title: "死裡逃生・1 滴血奇蹟", formula: "HP = 1", hint: "在任意一場 Boss 戰中，以剛好剩餘 1 HP 獲勝", reward: "「鎖血外掛懷疑對象」勳章" },
-    { code: "ACH-27", id: "unlucky", group: "route", icon: "🥲", title: "也太倒楣了吧 QAQ", formula: "非酋補償金 +50", hint: "連續兩局走出一模一樣的路線，或同一步踩中相同陷阱", reward: "下局開局非酋補償金 +50 金幣", hidden: true, riddle: "命運也會跳針，跳兩次就有補償。" },
+    { code: "ACH-27", id: "unlucky", group: "route", icon: "🥲", title: "也太倒楣了吧 QAQ", formula: "非酋補償金 +25", hint: "連續兩局走出一模一樣的路線，或同一步踩中相同陷阱", reward: "下局開局非酋補償金 +25 金幣", hidden: true, riddle: "命運也會跳針，跳兩次就有補償。" },
     { code: "ACH-28", id: "explorer", group: "route", icon: "🗺️", title: "全路線制霸・森林探險家", formula: "戰鬥 ∪ 奇遇 ∪ 購物", hint: "不同輪次累積走完三種路線：戰鬥佔 5 成以上、奇遇佔 3 成以上、單輪逛黑市 4 次以上", reward: "遠方迷霧剪影更清晰（視野 +1 步）" },
     // ---- 傳說級隱藏結局 ----
     { code: "ACH-29", id: "endingD", group: "legend", icon: "🗂️", title: "1% 意難平・認真上班的國王", formula: "P ≈ 1%", hint: "四局內以四種職業通關，且全程零成就", reward: "全站最稀有的逆向勳章", hidden: true, riddle: "這一格，連機率女神都不肯說。", legend: true },
@@ -71,7 +71,7 @@ export const ACHIEVEMENTS = Object.freeze(
     // ---- 經濟與跨職系列 ----
     { code: "ACH-36", id: "richPlate", group: "economy", icon: "🍽️", title: "有錢人（頭上有個盤子）", formula: "150 金 → 1 個盤子", hint: "在黑市花 150 金幣買下《禁忌的跨職秘笈》", reward: "頭頂白瓷盤：全技能傷害 +10%" },
     // ---- 死亡與輪迴系列 ----
-    { code: "ACH-37", id: "death1", group: "death", icon: "🚪", title: "歡迎光臨投胎處", formula: "死亡 ≥ 1", hint: "累計死亡 1 次", reward: "新手安慰獎：下一輪開場 +10 金幣（限領 1 次）" },
+    { code: "ACH-37", id: "death1", group: "death", icon: "🚪", title: "歡迎光臨投胎處", formula: "死亡 ≥ 1", hint: "累計死亡 1 次", reward: "新手安慰獎：下一輪開場 +5 金幣（限領 1 次）" },
     { code: "ACH-38", id: "death5", group: "death", icon: "🍲", title: "孟婆湯 VIP 集點卡", formula: "死亡 ≥ 5", hint: "累計死亡 5 次", reward: "陣亡視窗多一張集點卡蓋章" },
     { code: "ACH-39", id: "death12", group: "death", icon: "🔄", title: "十二次輪迴的執念", formula: "死亡 ≥ 12", hint: "累計死亡 12 次", reward: "「輪迴老熟人」稱號・每輪開場機率女神好感 +1", hidden: true, riddle: "集滿好感度上限那麼多次，女神也會記得你。" },
     { code: "ACH-40", id: "death30", group: "death", icon: "🪳", title: "別西卜的睡衣都洗香了", formula: "死亡 ≥ 30", hint: "累計死亡 30 次以上", reward: "「不死小強祝福」：每輪第 1 次致命傷鎖血 1 HP（可開關）", hidden: true, riddle: "連睡衣都洗好晾乾了，你怎麼還在這裡？" },
@@ -186,7 +186,7 @@ export function countsAsTrigger(id) {
 
 /** Pairs this run → 【對子之神附體】 at five. */
 export const PAIR_GOD_COUNT = 5;
-/** 灌鉛魔骰 uses this run → 【條件機率大師】. */
+/** Loaded dice (魔骰、幸運六面骰) used this run → 【條件機率大師】. */
 export const CONDITIONAL_COUNT = 3;
 export function isPair(roll) {
   const dice = roll?.dice ?? [];

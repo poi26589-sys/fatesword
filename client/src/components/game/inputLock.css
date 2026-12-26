@@ -1,0 +1,37 @@
+/*
+ * Input lock (InputLock.tsx). The gate has no box of its own, so a click on a
+ * locked control lands on the plain panel around it, never on the UI behind.
+ */
+.input-gate {
+  display: contents;
+}
+[data-input-lock],
+[data-input-lock] * {
+  user-select: none;
+  -webkit-user-select: none;
+}
+[data-input-lock] *,
+[data-input-lock] button {
+  pointer-events: none !important;
+}
+/* The short pause after a screen change should not flash every button grey. */
+.input-gate[data-input-lock="settle"] button:disabled {
+  opacity: 1;
+}
+
+/* The altar is a board of buttons: nothing in it is text to select, and a
+   dead button takes no pointer event at all. */
+.shrine-stage {
+  user-select: none;
+  -webkit-user-select: none;
+}
+.shrine-stage.is-input-busy {
+  cursor: not-allowed;
+}
+.shrine-stage button:disabled,
+.shrine-stage .history-die.is-empty {
+  pointer-events: none;
+}
+.shrine-stage :is(.cheat-option, .shrine-cheat-options, .shrine-dice-actions):has(button:disabled) {
+  cursor: not-allowed;
+}

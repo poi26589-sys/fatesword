@@ -12,6 +12,8 @@ export interface Romance {
   debtChapter: number;
   heraldSeen: boolean;
   cheerleader: boolean;
+  /** 機率女神 was treated to 珍奶 this run. */
+  bobaTreated: boolean;
   goddessAngry: boolean;
   /** v1.1: the one extra 撒旦傳令官 visit to hand over the book was used. */
   heraldDelivery?: boolean;
@@ -19,6 +21,8 @@ export interface Romance {
   heraldStranded?: boolean;
   /** 阿財緊急外送 came by; "short" = the book was not affordable then. */
   rescueServed?: "done" | "short";
+  /** Same for the 墨鏡 delivery after the book was handed over. */
+  shadesServed?: "done" | "short";
 }
 export const AFFINITY_MIN: number;
 export const AFFINITY_MAX: number;
@@ -45,8 +49,8 @@ export function canDeliverBook(player: any): boolean;
 export function deliverBook(player: any): { player: any; achievements: string[] } | null;
 export function jealousyRescue(
   player: any,
-  road: { chapter: number; merchantAhead: boolean; eventAhead: boolean; gold?: number; bookPrice?: number }
-): "merchant" | "herald" | null;
+  road: { chapter: number; merchantAhead: boolean; eventAhead: boolean; gold?: number; bookPrice?: number; shadesPrice?: number }
+): "merchant" | "herald" | "shades" | null;
 export function enemyDamageMultiplier(romance: Partial<Romance> | null | undefined): number;
 export function merchantSurcharge(romance: Partial<Romance> | null | undefined): number;
 export function debtCollectorDue(romance: Partial<Romance> | null | undefined, chapter: number): boolean;

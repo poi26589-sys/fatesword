@@ -8,7 +8,7 @@ import {
   randomHeroName,
   withHero,
 } from "../data/cast.js";
-import { GIFTS, LOVE_BOOK, SUNGLASSES } from "../data/merchantItems.js";
+import { GIFTS, LOVE_BOOK } from "../data/merchantItems.js";
 import { CHAPTER_EVENT_POOLS, ROAD_EVENTS } from "../data/roadEvents.js";
 import { diceResult } from "./diceEngine.js";
 import { createCombat, createPlayer, makeSkill, useSkill } from "./combatEngine.js";
@@ -25,7 +25,7 @@ import {
   merchantSurcharge,
   newRomance,
 } from "./affinity.js";
-import { buyItem, giftShelf, openShop, priceFor } from "./blackMarket.js";
+import { buyItem, chainGoods, giftShelf, openShop, priceFor } from "./blackMarket.js";
 import {
   CHAPTERS,
   REQUIRED_ON_EVERY_PATH,
@@ -122,7 +122,7 @@ describe("模組二：三陣營好感度", () => {
     expect(first.triggers).toEqual(["lilithMax"]);
     expect(first.achievements).toContain("royalLittle");
     expect(applyAffinity(first.player, { lilith: 1 }).triggers).toEqual([]);
-    expect(chapterStartPerks(first.player.romance)).toMatchObject({ gold: 15, heal: 10 });
+    expect(chapterStartPerks(first.player.romance)).toMatchObject({ gold: 8, heal: 10 });
     expect(chapterStartPerks({ affinity: { lilith: 1 } }).gold).toBe(ROMANCE_RULES.lilithAllowance);
     expect(chapterStartPerks({ affinity: { lilith: 0 } }).gold).toBe(0);
   });
@@ -141,9 +141,11 @@ describe("模組二：三陣營好感度", () => {
     expect(jealous.player.romance.jealous).toBe(true);
     expect(enemyDamageMultiplier(jealous.player.romance)).toBe(2);
 
-    // The book is 100% on the shelf once jealous, with the sunglasses.
-    expect(giftShelf(newRomance())).toEqual(GIFTS.map(g => g.id));
-    expect(giftShelf(jealous.player.romance)).toEqual([...GIFTS.map(g => g.id), LOVE_BOOK.id, SUNGLASSES.id]);
+    // The book is 100% in stock while jealous, the sunglasses once the flashes begin.
+    expect(giftShelf()).toHaveLength(3);
+    expect(GIFTS.map(g => g.id)).toEqual(expect.arrayContaining(giftShelf()));
+    expect(chainGoods(newRomance())).toEqual([]);
+    expect(chainGoods(jealous.player.romance)).toEqual(["loveBook"]);
 
     expect(deliverBook(jealous.player)).toBeNull(); // no book yet
     const withBook = { ...jealous.player, items: { loveBook: 1 } };
@@ -151,6 +153,8 @@ describe("模組二：三陣營好感度", () => {
     expect(delivered.player.romance).toMatchObject({ heartMode: true, bookDelivered: true });
     expect(delivered.player.romance.affinity.satan).toBe(AFFINITY_MAX);
     expect(delivered.player.items.loveBook).toBeUndefined();
+    expect(chainGoods(delivered.player.romance)).toEqual(["sunglasses"]);
+    expect(chainGoods(delivered.player.romance, { sunglasses: 1 })).toEqual([]);
     expect(enemyDamageMultiplier(delivered.player.romance)).toBe(1);
   });
 
@@ -196,7 +200,7 @@ describe("模組二：三陣營好感度", () => {
     expect(useSkill(c, "guard").player.hp).toBe(hp);
   });
 
-  it("gifts: six royal items with the requested prices and affinities; one per visit", () => {
+  it("gifts: six royal items with the requested prices and affinities; one per run", () => {
     const byId = Object.fromEntries([...GIFTS, LOVE_BOOK].map(g => [g.id, g]));
     expect(byId.stampSet).toMatchObject({ price: 25, affinity: { lilith: 2, beelzebub: -1 } });
     expect(byId.blackCoffee).toMatchObject({ price: 20, affinity: { lilith: 1 }, heal: 15 });
@@ -204,7 +208,7 @@ describe("模組二：三陣營好感度", () => {
     expect(byId.macaron).toMatchObject({ price: 25, affinity: { beelzebub: 1, satan: 1 }, heal: 25 });
     expect(byId.cuteAlbum).toMatchObject({ price: 25, affinity: { satan: 2 } });
     expect(byId.loveBook.price).toBe(40);
-    const shop = openShop(Math.random, {}, { romance: newRomance() });
+    const shop = { ...openShop(Math.random, {}, { romance: newRomance() }), gifts: ["catPillow"] };
     const sale = buyItem(shop, "catPillow", 100);
     expect(sale.gold).toBe(70);
     expect(buyItem(sale.shop, "catPillow", 100)).toBeNull();
@@ -259,7 +263,7 @@ describe("模組三：動態隨機路線", () => {
     ]);
   });
 
-  it("也太倒楣了吧 QAQ: identical routes or the same trap twice bank +50 gold", () => {
+  it("也太倒楣了吧 QAQ: identical routes or the same trap twice bank +25 gold", () => {
     const store = memoryStore();
     const run = { path: ["battle", "event", "shrine", "camp", "battle"], traps: [] };
     expect(recordRunRoute(run, store)).toBe(false);

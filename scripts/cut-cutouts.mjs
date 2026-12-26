@@ -1,7 +1,8 @@
 /**
  * node scripts/cut-cutouts.mjs — art-source/{chicken,priestevil}.png (drawn on
  * white paper) → transparent WebP, art-source/portraits/*.png → the four square
- * class portraits with one margin, and castle.png → 16:9 WebP.
+ * class portraits with one margin, vfx-{africa-cloud,europe-halo,white-plate}.png → trimmed
+ * overlays, avatars/*.png → small squares, and castle.png → 16:9 WebP.
  *
  * Paper is flooded in from the border; soft pixels next to it (glow, line
  * edges) are un-mixed from white, so no pale halo is left on dark panels.
@@ -21,9 +22,10 @@ const FILL = 0.96;
 /**
  * `pockets`: a point in each piece of paper the drawing closes in.
  * `glow`: [x0, y0, x1, y1] where golden light fades into the paper.
+ * `trim`: outlined overlay, cropped to the drawing and `trim` px wide.
  * `square`: trim the drawing and centre it on a square with one even margin.
  */
-async function cutout(name, { pockets, glow = [0, 0, 0, 0], square = false }) {
+async function cutout(name, { pockets, glow = [0, 0, 0, 0], square = false, trim = 0, out = name }) {
   const { data, info } = await sharp(path.join(SOURCE, `${name}.png`)).removeAlpha().toColourspace("srgb").raw().toBuffer({ resolveWithObject: true });
   const { width: w, height: h } = info;
   const low = i => Math.min(data[i * 3], data[i * 3 + 1], data[i * 3 + 2]);
@@ -58,7 +60,7 @@ async function cutout(name, { pockets, glow = [0, 0, 0, 0], square = false }) {
   let ring = edge.concat(lit);
   const soft = [...lit];
   // Outlined class portraits only need their edge pixels cleaned.
-  const reach = square ? 3 : SOFT;
+  const reach = square || trim ? 3 : SOFT;
   for (let d = 1; d <= (square ? 80 : SOFT) && ring.length; d++) {
     const next = [];
     for (const i of ring) for (const n of near(i)) {
@@ -84,8 +86,9 @@ async function cutout(name, { pockets, glow = [0, 0, 0, 0], square = false }) {
   }
   let cut = sharp(rgba, { raw: { width: w, height: h, channels: 4 } });
   if (square) cut = await fitSquare(cut, rgba, w, h);
-  const done = await cut.resize({ width: square ? SQUARE : 1000 }).webp({ quality: 86 }).toFile(path.join(OUT, `${name}.webp`));
-  console.log(`${name}.webp ${done.width}×${done.height} ${Math.round(done.size / 1024)} KB`);
+  if (trim) cut = sharp(await cut.trim({ background: { r: 0, g: 0, b: 0, alpha: 0 }, threshold: 1 }).png().toBuffer());
+  const done = await cut.resize({ width: trim || (square ? SQUARE : 1000) }).webp({ quality: 86 }).toFile(path.join(OUT, `${out}.webp`));
+  console.log(`${out}.webp ${done.width}×${done.height} ${Math.round(done.size / 1024)} KB`);
 }
 
 /** Crop to the drawing and pad it to a square: its longest side fills FILL of it. */
@@ -110,6 +113,7 @@ async function fitSquare(cut, rgba, w, h) {
 
 await cutout("chicken", { pockets: [] });
 await cutout("priestevil", {
+  out: "portraits/priestevil",
   pockets: [[377, 262], [945, 588], [286, 736], [954, 734], [907, 487], [994, 581], [415, 805], [851, 822]],
 });
 await cutout("portraits/swordsman", { square: true, pockets: [[296, 473]] });
@@ -120,5 +124,13 @@ await cutout("portraits/priest", {
   pockets: [[643, 63], [300, 656], [960, 668], [246, 828], [978, 804], [338, 947], [897, 944]],
 });
 await cutout("portraits/assassin", { square: true, pockets: [[422, 746]] });
+await cutout("vfx-africa-cloud", { trim: 480, pockets: [] });
+await cutout("vfx-europe-halo", { trim: 600, pockets: [[627, 660]] });
+await cutout("vfx-white-plate", { trim: 480, pockets: [] });
+// Avatars keep their painted backdrop: they fill small square frames.
+for (const id of ["swordsman", "mage", "priest", "assassin"]) {
+  const done = await sharp(path.join(SOURCE, "avatars", `${id}.png`)).resize(320, 320).webp({ quality: 84 }).toFile(path.join(OUT, "avatars", `${id}.webp`));
+  console.log(`avatars/${id}.webp ${done.width}×${done.height} ${Math.round(done.size / 1024)} KB`);
+}
 const castle = await sharp(path.join(SOURCE, "castle.png")).resize(1600, 900, { fit: "cover" }).webp({ quality: 82 }).toFile(path.join(OUT, "castle.webp"));
 console.log(`castle.webp ${castle.width}×${castle.height} ${Math.round(castle.size / 1024)} KB`);

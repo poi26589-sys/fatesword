@@ -17,6 +17,7 @@ import {
   classFactor,
   fusionTier,
 } from "../data/balance.js";
+import { MASTERY_QUIPS, MASTERY_RULES } from "../data/masteryQuips.js";
 import { BATTLE_ITEMS } from "../data/battleItems.js";
 import {
   GROWTH_FIELDS,
@@ -24,6 +25,9 @@ import {
   effectiveCooldown,
   rerollKeepingGrowth,
   stackSkill,
+  chapterLevelCap,
+  gainExp,
+  masteryPassive,
   stackValue,
   stackedDefinition,
   withPower,
@@ -656,6 +660,9 @@ export function useSkill(state, skillId, targetId, forced) {
     );
   }
 
+  const crit = Boolean(next.player.statuses?.heartCrit);
+  if (!isFusion && skillId !== "basic" && entryIndex >= 0) practise(next, entryIndex, actionSkill, crit);
+
   if (next.player.statuses?.heartCrit) {
     delete next.player.statuses.heartCrit;
     addLog(next, "致命一擊：暴擊 ×1.5！");
@@ -917,6 +924,47 @@ function startingShield(player) {
     (Number(player.items?.fakePillow) > 0 ? FAKE_PILLOW_SHIELD : 0) +
     (player.holy && player.perks?.saint ? 5 : 0)
   );
+}
+
+/**
+ * One cast = 1 熟練度. A mastered skill also has its harmless extras: a line in
+ * the log (once per battle) and its passive, MASTERY_RULES.perBattle at most.
+ */
+function practise(state, index, cast, crit) {
+  const player = state.player;
+  const entry = player.skills[index];
+  const name = SKILLS[entry.id].name;
+  if (entry.masteryUnlocked) {
+    if (!state.masteryQuips?.includes(entry.id)) {
+      state.masteryQuips = [...(state.masteryQuips ?? []), entry.id];
+      addLog(state, `✨ 熟練的【${name}】：${MASTERY_QUIPS[entry.id] ?? "熟能生巧，巧到你自己都怕。"}`);
+    }
+    const used = Number(state.masteryUsed) || 0;
+    if (used < MASTERY_RULES.perBattle) {
+      if (masteryPassive(entry.id).id === "tip") {
+        if (crit || cast.quality === "strong") {
+          state.masteryUsed = used + 1;
+          const loot = player.pendingLoot ?? {};
+          player.pendingLoot = { ...loot, flat: (Number(loot.flat) || 0) + MASTERY_RULES.tipGold };
+          addLog(state, `🪙 帥氣小費：戰利品 +${MASTERY_RULES.tipGold} 金幣。`);
+        }
+      } else if (player.hp > 0 && player.hp < player.maxHp && Math.random() < MASTERY_RULES.healChance) {
+        state.masteryUsed = used + 1;
+        addLog(state, `💗 行雲流水：回復 ${healPlayer(player, MASTERY_RULES.heal)} HP。`);
+      }
+    }
+  }
+  const { skill, levels, mastered } = gainExp(entry, 1, { cap: chapterLevelCap(state.chapter) });
+  player.skills[index] = skill;
+  if (levels) {
+    addLog(state, `📈 熟能生巧！【${name}】升到 Lv.${skill.level}。`);
+    addComicEvent(state, `熟練 Lv.${skill.level}!!`);
+  }
+  if (mastered) {
+    const passive = masteryPassive(entry.id);
+    addLog(state, `✨ 【${name}】熟練被動解鎖「${passive.name}」：${passive.text}。`);
+    addComicEvent(state, "✨ 熟練被動解鎖!!");
+  }
 }
 
 /** Crit chance from every source: 紅心王后, 純粹冒險心, 歐非守恆. */
@@ -1192,10 +1240,10 @@ function noteCastDice(state, cast, { live = false, fresh = live } = {}) {
       player.europeAura = true;
       addLog(state, "✨ 雙六！全場非洲人嫉妒到把你秒殺……然後你頂著歐洲人光環復活了。");
       addComicEvent(state, "歐洲人必須死!!");
-      const fans = Object.values(romanceOf(player).affinity).some(v => v >= AFFINITY_CLOSE);
-      if (fans) {
+      // 小沙必利 is the goddess's thank-you for the 珍奶, never a freebie.
+      if (romanceOf(player).bobaTreated) {
         player.items = { ...(player.items ?? {}), pep: (Number(player.items?.pep) || 0) + 1 };
-        addLog(state, "💊 高好感加碼：有人偷偷塞給你 1 顆【小沙必利】。");
+        addLog(state, "💊 珍奶回禮：機率女神記得你請她喝過珍奶，看到雙六就偷塞給你 1 顆【小沙必利】。");
       }
     }
   }

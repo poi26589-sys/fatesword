@@ -2,6 +2,8 @@
  * v7 全域死亡統計 + 死亡與輪迴／Boss 死法圖鑑. Kept in localStorage outside
  * every save, so 【重新開始】 and 【讀取存檔】 never wash it away.
  */
+import { NEXT_RUN_BONUS } from "../data/economy.js";
+
 export const TOTAL_DEATHS_KEY = "fatesword.total_deaths";
 export const BOSS_DEATHS_KEY = "fatesword.boss_deaths";
 export const RUN_BONUS_KEY = "fatesword.nextRunGold";
@@ -20,7 +22,7 @@ export const DEATH_MILESTONES = Object.freeze([
   Object.freeze({ at: 12, medal: "death12", speaker: "機率女神", line: "12 次？！你連我的好感度上限（12）都要用死法湊滿嗎？" }),
   Object.freeze({ at: 30, medal: "death30", speaker: "莉莉絲／別西卜／撒旦", line: "我們連三場婚禮都辦完、睡衣都洗好了你還在死？！" }),
 ]);
-export const FIRST_DEATH_GOLD = 10;
+export const FIRST_DEATH_GOLD = NEXT_RUN_BONUS.firstDeath;
 
 function store(storage) {
   if (storage !== undefined) return storage;

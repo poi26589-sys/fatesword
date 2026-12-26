@@ -8,6 +8,8 @@
  *   heartMode   — 《愛妻解鎖 108 姿勢（？）全圖鑑》 delivered: ×2 lifted,
  *                 monsters switch to 愛心閃光攻擊 (blinding unless 抗閃光墨鏡)
  *   cheerleader — the goddess joined as a cheerleader (珍奶 or 好感 ≥ +6)
+ *   bobaTreated — she was treated to 珍奶 this run (SQ-20): only then does a
+ *                 雙六 earn her thank-you 小沙必利
  *   goddessAngry — her 「數學白教了」 penalty roll was already handed out
  *   monsters    — 👾 魔物軍團友善度 (ACH-23), -12..12; shown in the top bar only.
  *                 Kept out of `affinity` so no combat or ending rule reads it.
@@ -15,6 +17,7 @@
  * Pure helpers only; Home.tsx and combatEngine.js call them.
  */
 import { CAST, MONSTERS } from "../data/cast.js";
+import { LILITH_ALLOWANCE, LILITH_MAX_GOLD } from "../data/economy.js";
 
 export const AFFINITY_MIN = -12;
 export const AFFINITY_MAX = 12;
@@ -26,8 +29,8 @@ export const AFFINITY_CLOSE = 5;
 export const CHEERLEADER_STAGE = 6;
 
 export const ROMANCE_RULES = Object.freeze({
-  lilithAllowance: 10,
-  lilithMaxGold: 5,
+  lilithAllowance: LILITH_ALLOWANCE,
+  lilithMaxGold: LILITH_MAX_GOLD,
   lilithMaxHeal: 10,
   debtSurcharge: 5,
   candyHeal: 12,
@@ -46,6 +49,7 @@ export function newRomance() {
     affinity: { lilith: 0, beelzebub: 0, satan: 0, goddess: 0 },
     monsters: 0,
     cheerleader: false,
+    bobaTreated: false,
     goddessAngry: false,
     jealous: false,
     heartMode: false,
@@ -157,15 +161,23 @@ export function deliverBook(player) {
  * 吃醋連鎖保底, asked again after every finished step of the last chapter:
  *   "herald"   — the 108 本 is in the bag but no ❓ is left ahead
  *   "merchant" — 撒旦 is jealous, no book yet and no 🛒 is left ahead
+ *   "shades"   — 愛心閃光 has begun, 墨鏡 never bought and no 🛒 is left ahead
+ *                (they only go on sale then, and 結局 B needs them)
  * Each comes once; the delivery returns if the book was too expensive then
- * (`rescueServed: "short"`) and the purse has caught up. Everything it needs
+ * (`rescueServed` / `shadesServed: "short"`) and the purse has caught up. Everything it needs
  * lives on `player.romance`, so a reload never loses it.
  */
-export function jealousyRescue(player, { chapter, merchantAhead, eventAhead, gold = 0, bookPrice = 0 }) {
+export function jealousyRescue(player, { chapter, merchantAhead, eventAhead, gold = 0, bookPrice = 0, shadesPrice = 0 }) {
   if (chapter < 3 || !player) return null;
   const r = romanceOf(player);
   if (canDeliverBook(player)) return eventAhead || r.heraldStranded ? null : "herald";
-  if (!r.jealous || r.bookDelivered || merchantAhead) return null;
+  if (merchantAhead) return null;
+  if (r.heartMode) {
+    if (player.bought?.[SUNGLASSES_KEY] || Number(player.items?.[SUNGLASSES_KEY]) > 0) return null;
+    if (!r.shadesServed) return "shades";
+    return r.shadesServed === "short" && gold >= shadesPrice ? "shades" : null;
+  }
+  if (!r.jealous || r.bookDelivered) return null;
   if (!r.rescueServed) return "merchant";
   return r.rescueServed === "short" && gold >= bookPrice ? "merchant" : null;
 }
@@ -186,8 +198,8 @@ export function debtCollectorDue(romance, chapter) {
 }
 
 /**
- * Chapter-start perks from 莉莉絲. ≥ +1: 加班津貼 +10 金. MAX: plus 「真的只有
- * 一些些些的無償幫忙」 +5 金 and a 10 HP potion.
+ * Chapter-start perks from 莉莉絲. ≥ +1: 加班津貼 +5 金. MAX: plus 「真的只有
+ * 一些些些的無償幫忙」 +3 金 and a 10 HP potion.
  */
 export function chapterStartPerks(romance) {
   const lilith = romance?.affinity?.lilith ?? 0;
@@ -229,10 +241,10 @@ const STAGES = {
   lilith: [
     [-12, "皇家黑名單", ["遭遇皇家討債刺客（每章 1 次）", "黑市全商品 +5 金"]],
     [-2, "可疑的約聘社畜", ["沒有加成：莉莉絲正在觀察你"]],
-    [1, "王室特約社畜", ["進入新章節時發放加班津貼 +10 金"]],
-    [5, "加班費有望人選", ["進入新章節 +10 金津貼", "莉莉絲開始記得你的名字"]],
-    [9, "逼宮計畫核心成員", ["進入新章節 +10 金津貼", "決戰前可選擇「強硬討伐」"]],
-    [12, "傲嬌女王的心腹・MAX", ["進入新章節 +10 金津貼", "再加 +5 金與 10 HP 小藥水（才不是特地的！）", "決戰前可選擇「強硬討伐」"]],
+    [1, "王室特約社畜", ["進入新章節時發放加班津貼 +5 金"]],
+    [5, "加班費有望人選", ["進入新章節 +5 金津貼", "莉莉絲開始記得你的名字"]],
+    [9, "逼宮計畫核心成員", ["進入新章節 +5 金津貼", "決戰前可選擇「強硬討伐」"]],
+    [12, "傲嬌女王的心腹・MAX", ["進入新章節 +5 金津貼", "再加 +3 金與 10 HP 小藥水（才不是特地的！）", "決戰前可選擇「強硬討伐」"]],
   ],
   beelzebub: [
     [-12, "枕頭大盜", ["最終戰被丟拖鞋：1 顆骰子 -1"]],

@@ -14,6 +14,7 @@
  */
 import { CLASSES } from "../data/skills.js";
 import { FACTION_IDS } from "../data/cast.js";
+import { NEXT_RUN_BONUS } from "../data/economy.js";
 import { romanceOf } from "./affinity.js";
 import { hiddenGoalReached } from "./hiddenEnding.js";
 
@@ -130,7 +131,7 @@ export const ENDING_RULES = Object.freeze({ hardlineLilith: 9, chaosEach: 6, tra
 export const CLEAR_HISTORY_KEY = "fatesword.clearHistory";
 export const ROUTE_HISTORY_KEY = "fatesword.routeHistory";
 export const UNLUCKY_BONUS_KEY = "fatesword.unluckyBonus";
-export const UNLUCKY_BONUS = 50;
+export const UNLUCKY_BONUS = NEXT_RUN_BONUS.unlucky;
 /** Shortest walk that can count as 「一模一樣的路線」. */
 export const UNLUCKY_MIN_STEPS = 5;
 

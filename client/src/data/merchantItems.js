@@ -14,7 +14,8 @@ export const MERCHANT = Object.freeze({
 
 export const MERCHANT_RULES = Object.freeze({
   shelfSize: 3,
-  /** v0.5: one extra slot for a permanent relic. */
+  /** v1.3: gifts shown per visit. Every good sells once per run. */
+  giftSize: 3,
   relicPrice: 90,
   vipDiscount: 0.2,
   luckyCoinBonus: 0.2,
@@ -59,8 +60,6 @@ export const MERCHANT_ITEMS = Object.freeze([
     price: 30,
     kind: "stash",
     stashKey: "bloodDie",
-    /** Stays on the shelf after a sale: buy as many as you can afford. */
-    repeatable: true,
     effect: "只能在命運祭壇使用：啟動時獻祭 10 HP，強制本次雙骰擲出 11～12 點（強）！",
   },
   {
@@ -100,7 +99,7 @@ export const MERCHANT_ITEMS = Object.freeze([
 ]);
 
 /**
- * v1.1 高級補給 (金幣去化): one of these sits in the 5th slot of every stall.
+ * v1.1 高級補給 (金幣去化): in the same pool as the ordinary goods.
  */
 export const PREMIUM_ITEMS = Object.freeze([
   {
@@ -110,7 +109,7 @@ export const PREMIUM_ITEMS = Object.freeze([
     price: 85,
     kind: "premium",
     attackBonus: 0.08,
-    effect: "永久：所有技能傷害 +8%（可重複購買疊加）。",
+    effect: "永久：所有技能傷害 +8%。",
   },
   {
     id: "vitalityPotion",
@@ -134,7 +133,7 @@ export const PREMIUM_ITEMS = Object.freeze([
 ]);
 
 /**
- * v1.2 🔮 空間記憶水晶: +1 存檔格, on every stall until all 9 slots are open.
+ * v1.2 🔮 空間記憶水晶: +1 存檔格, in the shelf pool until all 9 slots are open.
  * Its price follows the next slot (saveSlots.js SLOT_PRICES); `price` here is
  * only the fallback.
  */
@@ -148,7 +147,7 @@ export const MEMORY_CRYSTAL = Object.freeze({
 });
 
 /**
- * 永久被動改運遺物 (90 金): one per visit in the 4th slot, never twice.
+ * 永久被動改運遺物 (90 金): in the shelf pool until owned.
  * Kept forever in `player.items[stashKey]`.
  */
 export const RELICS = Object.freeze([
@@ -182,7 +181,7 @@ export const RELICS = Object.freeze([
 ]);
 
 /**
- * v1.0 皇家好感度禮物專區: always on the stall, once per visit each.
+ * v1.0 皇家好感度禮物專區: three per visit, each sold once per run.
  * `affinity` deltas go through systems/affinity.js; `heal` restores HP.
  */
 export const GIFTS = Object.freeze(
@@ -237,7 +236,7 @@ export const GIFTS = Object.freeze(
   ].map(item => Object.freeze(item))
 );
 
-/** 連鎖關鍵禁書: always stocked once 撒旦 is jealous, otherwise a 雙刃劍 draw. */
+/** 連鎖關鍵禁書: sold only while 撒旦 is jealous (see blackMarket chainGoods). */
 export const LOVE_BOOK = Object.freeze({
   id: "loveBook",
   name: "《愛妻解鎖 108 姿勢（？）全圖鑑》",
@@ -250,7 +249,7 @@ export const LOVE_BOOK = Object.freeze({
   quip: "莉莉絲：「你拿公費去買這種奇怪的書？！」",
 });
 
-/** Immune to 愛心閃光攻擊 and the 愛心雷射. */
+/** Immune to 愛心閃光攻擊 and the 愛心雷射; sold only once those have begun. */
 export const SUNGLASSES = Object.freeze({
   id: "sunglasses",
   name: "《絕對抗閃光・加厚黑墨鏡》",
@@ -280,7 +279,7 @@ export const DOUBLE_EDGED = Object.freeze(
       stashKey: "timecard",
       affinity: { lilith: 2, beelzebub: -2 },
       classAffinity: { swordsman: { lilith: 2 } },
-      effect: "莉莉絲 +2／別西卜 -2・每進新章節額外 +15 金津貼（劍士再莉莉絲 +2）",
+      effect: "莉莉絲 +2／別西卜 -2・每進新章節額外 +8 金津貼（劍士再莉莉絲 +2）",
       quip: "別西卜：「叛徒！你竟然幫我妹做打卡鐘？！」",
     },
     SUNGLASSES,
@@ -354,10 +353,10 @@ export const SELL_OFFERS = Object.freeze(
       keys: ["royalPillow"],
       icon: "🐱",
       label: "把【御用貓咪頸枕】賣給阿財",
-      gold: 50,
+      gold: 25,
       affinity: { beelzebub: -5 },
       ledger: "sell/royalPillow",
-      effect: "+50 金・別西卜 -5",
+      effect: "+25 金・別西卜 -5",
       quip: "遠方傳來拖鞋被握緊的聲音。",
     },
     {
@@ -365,10 +364,10 @@ export const SELL_OFFERS = Object.freeze(
       keys: ["maskPearl", "maskCharcoal"],
       icon: "🧖",
       label: "把【神秘美白面膜】轉賣給莉莉絲",
-      gold: 40,
+      gold: 20,
       affinity: { lilith: 2 },
       ledger: "sell/mask",
-      effect: "+40 金・莉莉絲 +2",
+      effect: "+20 金・莉莉絲 +2",
       quip: "莉莉絲：「熬夜批公文超需要的……才、才不是在謝你！」",
     },
   ].map(offer => Object.freeze(offer))
@@ -392,7 +391,7 @@ export const STASH_BADGES = Object.freeze([
   { key: "heartQueen", icon: "♥️", name: "紅心王后護身符" },
   { key: LOVE_BOOK.stashKey, icon: LOVE_BOOK.icon, name: LOVE_BOOK.name },
   { key: SUNGLASSES.stashKey, icon: SUNGLASSES.icon, name: SUNGLASSES.name },
-  { key: "timecard", icon: "⏰", name: "早起打卡考勤表（換章 +15 金）" },
+  { key: "timecard", icon: "⏰", name: "早起打卡考勤表（換章 +8 金）" },
   { key: "fakePillow", icon: "🧣", name: "高仿貓咪頸枕（開場護盾 +15）" },
   { key: "royalPillow", icon: "🐱", name: "御用貓咪頸枕（最終戰加油回血）" },
   { key: "plate", icon: "🍽️", name: "白瓷盤子（全傷害 +10%）" },
@@ -400,7 +399,7 @@ export const STASH_BADGES = Object.freeze([
   { key: "maskCharcoal", icon: "🖤", name: "美白面膜・魔界黑炭款" },
   { key: "oddCharm", icon: "🔮", name: "全奇數幸運符（奇數總和傷害 +20%）" },
   { key: "evenSeal", icon: "🎯", name: "全偶數暴擊章（偶數總和暴擊 +20%）" },
-  { key: "expenseNote", icon: "🧾", name: "皇室報帳單（黑市折抵 30 金）" },
+  { key: "expenseNote", icon: "🧾", name: "皇室報帳單（黑市折抵 15 金）" },
   { key: "leekCoupon", icon: "🥬", name: "阿財的良心券（下次購物 9 折）" },
   { key: "vipKey", icon: "🗝️", name: "VIP 秘密通道鑰匙（可跳過 1 場精英）" },
   ...BATTLE_ITEM_LIST.map(item => ({ key: item.key, icon: item.icon, name: `${item.name}（戰鬥中使用）` })),

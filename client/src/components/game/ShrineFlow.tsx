@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
   Check,
@@ -39,7 +39,8 @@ import { canLearnCross, crossChances, crossStatus, isCrossClass } from "../../sy
 import { stackPreview } from "../../systems/skillStacking.js";
 import { blessedRoll, itemCount, loadedDieRoll } from "../../systems/blackMarket.js";
 import { ASSETS } from "./assets";
-import { AnomalyBadge, DICE_ROLL_MS, DiceResult, Die, QUALITY, SkillCard } from "./GameUI";
+import { AnomalyBadge, DICE_ROLL_MS, DiceResult, Die, Modal, QUALITY, SkillCard } from "./GameUI";
+import { InputGate, useInputLock } from "./InputLock";
 import { emitComicImpact } from "./ComicImpact";
 import { playSfx } from "../../systems/soundEngine.js";
 import "./singleScreenShrine.css";
@@ -117,6 +118,7 @@ export default function ShrineFlow({
   bendRoll,
   onLosingStreak,
   chapter = 1,
+  covered = false,
   initialTarget = null,
 }: {
   /** The player's own class: decides the cheat, never the trial. */
@@ -142,6 +144,8 @@ export default function ShrineFlow({
   onLosingStreak?: () => void;
   /** Current chapter: decides which 跨職機緣 are open. */
   chapter?: number;
+  /** A pop-up is open above the altar: nothing underneath may be clicked. */
+  covered?: boolean;
 }) {
   // Which class to steal from; its trial is the one played.
   const [target, setTarget] = useState<string | null>(initialTarget);
@@ -180,9 +184,26 @@ export default function ShrineFlow({
   const [cheatIndex, setCheatIndex] = useState<number | null>(null);
   /** Bumped when a cheat rewrites the shown roll, so the dice tumble again. */
   const [tumbleKey, setTumbleKey] = useState(0);
+  const [tumbling, setTumbling] = useState(false);
+  useEffect(() => {
+    if (!tumbling) return;
+    const timer = window.setTimeout(() => setTumbling(false), DICE_ROLL_MS);
+    return () => window.clearTimeout(timer);
+  }, [tumbling, tumbleKey]);
+  /** Asking before the 11th throw, which always throws the player out. */
+  const [kickAsk, setKickAsk] = useState(false);
   const [loadedNext, setLoadedNext] = useState(false);
   const [skillTab, setSkillTab] = useState("");
   const [skillPage, setSkillPage] = useState(0);
+  // On the one-off dice screens 「擲出」 turns into 「收下」 in the same spot, so
+  // the landed die counts as a new screen there.
+  const landed = (stage === "corruptDice" || stage === "holyDice") && chosen && !rolling;
+  const lock = useInputLock(
+    [stage, pending?.id ?? "", landed ? darkRolls.length + 1 : 0, covered ? "covered" : ""].join("|"),
+    rolling || tumbling || covered || kickAsk
+  );
+  // On phones the dialog buttons land right under the roll button.
+  const kickLock = useInputLock(kickAsk ? "ask" : "");
   const Trial = target ? TRIALS[target] : null;
   const pool = useMemo(
     () => shrineSkillPool(target ?? "", SKILLS as Record<string, any>, { bonus }),
@@ -236,6 +257,7 @@ export default function ShrineFlow({
   const assassinTargetIndex = settling ? activeCheatIndex : rolls.length - 1;
 
   function complete(r: TrialResult) {
+    if (stage !== "trial") return;
     setResult(r);
     if (r.closed) {
       setStage("closed");
@@ -253,15 +275,22 @@ export default function ShrineFlow({
     } else setStage("dice");
   }
 
+  /** The 11th throw, once confirmed: out of the altar with nothing. */
+  function getKicked() {
+    if (kickLock.locked || stage !== "dice" || rolls.length < 10) return;
+    setKickAsk(false);
+    setResult({
+      success: false,
+      closed: true,
+      message: "貪心的第 11 次！祭壇：本店已打烊。你被傳送出去，一無所獲。",
+    });
+    setStage("closed");
+  }
+
   function roll() {
-    if (rolling) return;
-    if (!bonus && rolls.length >= 10) {
-      setResult({
-        success: false,
-        closed: true,
-        message: "貪心的第 11 次！祭壇：本店已打烊。你被傳送出去，一無所獲。",
-      });
-      setStage("closed");
+    if (lock.locked) return;
+    if (stage === "dice" && !bonus && rolls.length >= 10) {
+      setKickAsk(true);
       return;
     }
     setRolling(true);
@@ -304,7 +333,7 @@ export default function ShrineFlow({
   }
 
   function chooseSkill(id: string) {
-    if (!learnable(id)) return;
+    if (lock.locked || !learnable(id)) return;
     const permanent = bonus
       ? 1
       : id === doubleId
@@ -360,7 +389,7 @@ export default function ShrineFlow({
   }
 
   function cheatDisabledReason() {
-    if (rolling) return "骰子正在翻滾，請等待結果落定。";
+    if (rolling || tumbling) return "骰子正在翻滾，請等待結果落定。";
     if (cheatUsed) return "本次進入祭壇已使用（1 / 1）。";
     if (evilPriest) {
       if (rolls.length >= 10)
@@ -387,7 +416,7 @@ export default function ShrineFlow({
   }
 
   function useCheat() {
-    if (rolling || cheatUsed) return;
+    if (lock.locked || cheatUsed) return;
     const applied = applyShrineCheat(cheatInput(), Math.random);
     setCheatNotice(applied.message);
     if (applied.disabled) return;
@@ -425,12 +454,13 @@ export default function ShrineFlow({
     if (applied.modifiedIndex != null) {
       setCheatIndex(applied.modifiedIndex);
       setChosen(applied.rolls[applied.modifiedIndex]);
+      setTumbling(true);
       setTumbleKey(k => k + 1); // 作弊改運：dice tumble and slam down again
     }
   }
 
   function useBloodCheat() {
-    if (rolling || bloodUsed || bloodDice <= 0) return;
+    if (lock.locked || bloodUsed || bloodDice <= 0) return;
     const applied = applyShrineCheat(
       { ...cheatInput(), used: bloodUsed, mode: "blood" },
       Math.random
@@ -444,6 +474,7 @@ export default function ShrineFlow({
     setBlessedIndex(applied.modifiedIndex);
     setCheatIndex(applied.modifiedIndex);
     setChosen(applied.rolls[applied.modifiedIndex]);
+    setTumbling(true);
     setTumbleKey(k => k + 1);
     // Thump + golden chord + shake come with the impact word.
     emitComicImpact("灌鉛魔骰!! 強效降臨!!");
@@ -467,7 +498,7 @@ export default function ShrineFlow({
       ? "背包沒有【黑市灌鉛魔骰】，請到黑市購買。"
       : bloodUsed
         ? "本次祭壇已使用過灌鉛魔骰（1 / 1）。"
-        : rolling
+        : rolling || tumbling
           ? "骰子正在翻滾，請等待結果落定。"
           : blood.reason;
     const hp = Number(player?.hp) || 0;
@@ -648,7 +679,7 @@ export default function ShrineFlow({
 
   return (
     <section
-      className="shrine-stage"
+      className={rolling || tumbling ? "shrine-stage is-input-busy" : "shrine-stage"}
       data-shrine-stage={stage}
       aria-label={`技能祭壇：${stageTitle(stage, bonus)}`}
     >
@@ -670,6 +701,7 @@ export default function ShrineFlow({
         </div>
       </header>
       <div className="shrine-stage-body">
+        <InputGate lock={lock}>
         {stage === "pick" && (
           <section className="shrine-stage-panel shrine-target-panel">
             <div className="shrine-stage-copy">
@@ -693,6 +725,7 @@ export default function ShrineFlow({
                     disabled={closed}
                     title={closed ? crossStatus(player, chapter) : undefined}
                     onClick={() => {
+                      if (lock.locked || closed) return;
                       setTarget(t.id);
                       setStage("trial");
                       playSfx("click");
@@ -745,6 +778,7 @@ export default function ShrineFlow({
                   <button
                     className="primary-button"
                     onClick={() => {
+                      if (lock.locked) return;
                       setChosen(null);
                       if (darkRolls.length >= 2) {
                         onCorrupt(darkRolls);
@@ -783,6 +817,7 @@ export default function ShrineFlow({
                   <button
                     className="primary-button"
                     onClick={() => {
+                      if (lock.locked) return;
                       onSanctify(chosen);
                       setChosen(null);
                       setStage("holyReplace");
@@ -957,6 +992,7 @@ export default function ShrineFlow({
                   className="secondary-button dice-main-button"
                   disabled={!rolls.length || rolling}
                   onClick={() => {
+                    if (lock.locked || !rolls.length) return;
                     const drawn = drawSettlementCandidates(rolls.length);
                     // 保底拉抬: all three weak → the best one becomes a free 6.
                     const lift = liftWeakCandidates(rolls, drawn);
@@ -994,6 +1030,7 @@ export default function ShrineFlow({
                       key={n}
                       className={`settlement-card ${r.quality} ${r.lifted ? "is-lifted" : ""} ${blessedIndex === n - 1 ? "is-blessed" : ""} ${activeCheatIndex === n - 1 && !cheatUsed ? "is-cheat-target" : ""}`}
                       onClick={() => {
+                        if (lock.locked) return;
                         setChosen(r);
                         setStage("skills");
                       }}
@@ -1089,6 +1126,7 @@ export default function ShrineFlow({
                   player={player}
                   actionLabel="替換"
                   onClick={() => {
+                    if (lock.locked) return;
                     onLearn({ ...pending, replaceIndex: i }, bonus);
                     afterLearn();
                   }}
@@ -1098,7 +1136,25 @@ export default function ShrineFlow({
             <button className="secondary-button" onClick={afterLearn}>放棄這招技能</button>
           </section>
         )}
+        </InputGate>
       </div>
+      {kickAsk && (
+        <Modal title="真的要擲第 11 次？" kicker="ALTAR LIMIT · 10 / 10" onClose={() => setKickAsk(false)} portal>
+          <p className="modal-intro" data-testid="kick-confirm">
+            祭壇最多擲 10 次。第 11 次會被強制請出去，這次擲出的結果全部作廢。
+          </p>
+          <InputGate lock={kickLock}>
+          <div className="modal-actions">
+            <button type="button" className="primary-button" onClick={() => setKickAsk(false)}>
+              回去收手結算
+            </button>
+            <button type="button" className="secondary-button danger-action" onClick={getKicked} data-testid="kick-yes">
+              我就是要擲
+            </button>
+          </div>
+          </InputGate>
+        </Modal>
+      )}
     </section>
   );
 }

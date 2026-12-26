@@ -13,12 +13,24 @@ export const ASSETS = {
   swordsman: image("portraits/swordsman.webp"),
   mage: image("portraits/mage.webp"),
   priest: image("portraits/priest.webp"),
-  priestevil: image("priestevil.webp"),
+  priestevil: image("portraits/priestevil.webp"),
   assassin: image("portraits/assassin.webp"),
   chicken: image("chicken.webp"),
   /** 命運雙骰魔法陣底座: two glowing rune slots for the shrine dice. */
   diceAltar: image("shrine-dice-altar.webp"),
 };
+
+/** Head-and-shoulders avatars with their own backdrop, for small frames. */
+const AVATARS: Record<string, string> = {
+  swordsman: image("avatars/swordsman.webp"),
+  mage: image("avatars/mage.webp"),
+  priest: image("avatars/priest.webp"),
+  assassin: image("avatars/assassin.webp"),
+};
+/** Small-frame picture; the dark priest has no avatar and keeps the cut-out. */
+export function avatarFor(player: { classId: string; evil?: boolean }): string {
+  return player.classId === "priest" && player.evil ? ASSETS.priestevil : AVATARS[player.classId] || AVATARS.swordsman;
+}
 
 export function portraitFor(player: {
   classId: string;
@@ -179,6 +191,11 @@ export function monsterArt(enemy: { id?: string; type?: string }): { src: string
 }
 /** Heart halo (top) and heart laser (bottom) for the 愛心閃光攻擊 mode. */
 export const VFX_HEART_ATTACK = image("vfx-heart-attack.webp");
+/** 雙六「歐洲人光環」 and 雙零「印堂發黑」, worn over the hero in battle. */
+export const VFX_EUROPE_HALO = image("vfx-europe-halo.webp");
+export const VFX_AFRICA_CLOUD = image("vfx-africa-cloud.webp");
+/** 《禁忌的跨職秘笈》's 白瓷盤子, balanced on the hero's head in battle. */
+export const VFX_WHITE_PLATE = image("vfx-white-plate.webp");
 /** v7 章節開場 CG (CG-CH1～3.png → WebP). */
 export const CHAPTER_CG: Record<number, string> = {
   1: image("cg-ch1.webp"),

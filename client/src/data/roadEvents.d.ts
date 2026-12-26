@@ -16,6 +16,7 @@ export interface QuestOutcome {
   readonly loot?: { readonly flat?: number; readonly pct?: number };
   readonly fate?: readonly FateKind[];
   readonly cheerleader?: boolean;
+  readonly bobaTreated?: boolean;
   readonly longBuff?: { readonly label: string; readonly bonus: number; readonly battles: number };
   /** Encounter key: a forced battle right now. */
   readonly fight?: string;

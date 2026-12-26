@@ -15,34 +15,33 @@ import PriestShrine, {
 } from "./PriestShrine";
 import { PRIEST_TRIAL_SECONDS, SHRINE_TARGETS } from "../../systems/shrineTargets.js";
 
-describe("牧師試煉【湖中女神與社恐骷髏】限時 20 秒", () => {
-  it("限時常數是 20 秒，倒數從 20.0s 開始、歸零顯示 0.0s", () => {
-    expect(PRIEST_TRIAL_SECONDS).toBe(20);
-    expect(PRIEST_TIME_LIMIT).toBe(20);
-    expect(timerLabel(PRIEST_TIME_LIMIT)).toBe("20.0s");
+describe("牧師試煉【湖中女神與社恐骷髏】限時 10 秒", () => {
+  it("限時常數是 10 秒，倒數從 10.0s 開始、歸零顯示 0.0s", () => {
+    expect(PRIEST_TRIAL_SECONDS).toBe(10);
+    expect(PRIEST_TIME_LIMIT).toBe(10);
+    expect(timerLabel(PRIEST_TIME_LIMIT)).toBe("10.0s");
     expect(timerLabel(9.94)).toBe("9.9s");
     expect(timerLabel(-3)).toBe("0.0s");
   });
 
-  it("開始畫面與祭壇卡片都寫 20 秒，沒有 60 秒或 1 分鐘", () => {
+  it("開始畫面與祭壇卡片都寫 10 秒，沒有 20 秒、60 秒或 1 分鐘", () => {
     const html = renderToStaticMarkup(createElement(PriestShrine, { onComplete: () => {} }));
-    expect(html).toContain("20");
-    expect(html).toContain("秒內點蛋");
-    expect(html).not.toMatch(/60\s*秒|1 分鐘/);
-    expect(SHRINE_TARGETS.priest.win).toContain("20 秒內找回白骨頭");
+    expect(html).toContain("10 秒內點蛋");
+    expect(html).not.toMatch(/[26]0\s*秒|1 分鐘/);
+    expect(SHRINE_TARGETS.priest.win).toContain("10 秒內找回白骨頭");
   });
 
-  it("催促分段：10～20 秒骷髏發抖、10 秒以下女神偷笑、5 秒以下紅光警報、0 秒結算", () => {
-    expect(urgencyFor(20)).toBe("nag");
+  it("催促分段：6～10 秒骷髏發抖、6 秒以下女神偷笑、3 秒以下紅光警報、0 秒結算", () => {
     expect(urgencyFor(10)).toBe("nag");
-    expect(urgencyFor(9.9)).toBe("taunt");
+    expect(urgencyFor(6)).toBe("nag");
+    expect(urgencyFor(5.9)).toBe("taunt");
     expect(urgencyFor(ALARM_UNDER_SECONDS)).toBe("taunt");
-    expect(urgencyFor(4.9)).toBe("alarm");
+    expect(urgencyFor(2.9)).toBe("alarm");
     expect(urgencyFor(0)).toBe("over");
     expect(urgencyFor(-1)).toBe("over");
-    expect(TAUNT_UNDER_SECONDS).toBe(10);
+    expect(TAUNT_UNDER_SECONDS).toBe(6);
     expect(SKELETON_NAG).toBe("快點丟蛋啊！我的骨頭在湖底泡太久要長青苔了！");
-    expect(GODDESS_TAUNT).toBe("哎呀～剩不到 10 秒囉，你確定掉的是這根骨頭嗎？嘻嘻～");
+    expect(GODDESS_TAUNT).toBe("哎呀～剩不到 6 秒囉，你確定掉的是這根骨頭嗎？嘻嘻～");
   });
 
   it("選項順序隨機打亂，但永遠是三個選項的完整排列", () => {

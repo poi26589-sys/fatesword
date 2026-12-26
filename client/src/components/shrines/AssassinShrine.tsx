@@ -34,6 +34,7 @@ import {
   type Point,
 } from "../../systems/stealthParty.js";
 import { playSfx } from "../../systems/soundEngine.js";
+import { InputGate, useInputLock } from "../game/InputLock";
 import "./shrines.css";
 
 export type ShrineResult = {
@@ -104,6 +105,9 @@ export default function AssassinShrine({ onComplete, perks, onUseItem }: ShrineP
   const aimingRef = useRef(false);
   const [finalResult, setFinalResult] = useState<ShrineResult | null>(null);
   const finishedRef = useRef(false);
+  const lock = useInputLock(phase);
+  /** The room only listens to the pointer while the party is on. */
+  const roomLocked = () => lock.locked || phase !== "playing" || finishedRef.current;
   const svgRef = useRef<SVGSVGElement>(null);
   const arenaRef = useRef<HTMLDivElement>(null);
   const pointerRef = useRef<Point>({ ...DOOR });
@@ -136,6 +140,7 @@ export default function AssassinShrine({ onComplete, perks, onUseItem }: ShrineP
   };
 
   const startTrial = () => {
+    if (lock.locked || phase !== "idle") return;
     // Re-read so a failure recorded from the developer panel applies now.
     const next = withFlyerBonus(assassinTrialSettings(pityLayers("assassin")), bonusFlyers);
     if (bonusFlyers > 0) {
@@ -180,6 +185,7 @@ export default function AssassinShrine({ onComplete, perks, onUseItem }: ShrineP
   };
 
   const onPointerMove = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (roomLocked()) return;
     const p = toArena(event.clientX, event.clientY);
     if (!p) return;
     pointerRef.current = p;
@@ -188,6 +194,7 @@ export default function AssassinShrine({ onComplete, perks, onUseItem }: ShrineP
   };
 
   const onPointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
+    if (roomLocked()) return;
     if (event.button === 2) return; // right-click is handled by contextmenu
     const p = toArena(event.clientX, event.clientY);
     if (!p) return;
@@ -199,6 +206,7 @@ export default function AssassinShrine({ onComplete, perks, onUseItem }: ShrineP
 
   const onContextMenu = (event: React.MouseEvent<SVGSVGElement>) => {
     event.preventDefault();
+    if (roomLocked()) return;
     const p = toArena(event.clientX, event.clientY);
     if (p) throwAt(p);
   };
@@ -302,6 +310,7 @@ export default function AssassinShrine({ onComplete, perks, onUseItem }: ShrineP
       className="shrine-shell shrine-panel shrine-trial-card shrine-party-card"
       aria-label="刺客試煉：超社恐派對找鑰匙"
     >
+      <InputGate lock={lock}>
       <div className="shrine-content">
         <div className="shrine-header-row">
           <div>
@@ -525,7 +534,10 @@ export default function AssassinShrine({ onComplete, perks, onUseItem }: ShrineP
                 type="button"
                 className={`shrine-button party-flyer-button ${aiming ? "is-aiming" : ""}`}
                 disabled={!flyerReady}
-                onClick={() => setAim(!aiming)}
+                onClick={() => {
+                  if (roomLocked() || !flyerReady) return;
+                  setAim(!aiming);
+                }}
               >
                 <Plane size={15} aria-hidden="true" />
                 {aiming ? "點地板丟出傳單（再按取消）" : FLYER_LABEL}
@@ -580,6 +592,7 @@ export default function AssassinShrine({ onComplete, perks, onUseItem }: ShrineP
           </div>
         )}
       </div>
+      </InputGate>
     </section>
   );
 }

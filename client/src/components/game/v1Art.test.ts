@@ -18,6 +18,8 @@ describe("v1.0 新圖資源", () => {
       "monsters-ch2-sheet.webp",
       "monsters-ch3-sheet.webp",
       "vfx-heart-attack.webp",
+      "vfx-europe-halo.webp",
+      "vfx-africa-cloud.webp",
       "codex-characters.webp",
       "codex-honeymoon-cg.webp",
       "heroes-battle-sheet.webp",
