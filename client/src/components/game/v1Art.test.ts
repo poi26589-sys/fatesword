@@ -47,7 +47,7 @@ describe("v1.0 新圖資源", () => {
 
   it("ending pictures exist or fall back gracefully", () => {
     for (const ending of Object.values(ENDINGS))
-      if (ending.image) expect(fs.existsSync(path.join(PUBLIC, ending.image)), ending.image).toBe(true);
+      if (ending.image) expect(fs.existsSync(path.join(PUBLIC, "story", ending.image)), ending.image).toBe(true);
     const html = renderToStaticMarkup(createElement(SafeImage, { src: null, alt: "missing" }));
     expect(html).toContain("data-fallback");
     expect(html).not.toContain("<img");

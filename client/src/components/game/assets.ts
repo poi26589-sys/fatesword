@@ -34,8 +34,9 @@ export function portraitFor(player: {
  * `position` keeps the speaker in frame when the panel crops the picture.
  * A missing file falls back to the hand-drawn SVG scene.
  */
-/** True-ending illustration (two panels crop it). */
-export const ENDING_COUPLE = image("story/ending-human-couple.webp");
+/** v7 結局 CG by file name (systems/endings.js `image`). */
+export const endingCg = (file: string) => image(`story/${file}`);
+const ENDING_A = endingCg("cg-end-a.webp");
 
 export const STORY_ART: Record<string, { src: string; position: string; alt: string }> = {
   // 破窗而入登場：月光、玻璃碎片、伸手的撒旦，兩旁嚇跑的衛兵
@@ -46,15 +47,13 @@ export const STORY_ART: Record<string, { src: string; position: string; alt: str
   goddess: { src: image("story/goddess-smug.webp"), position: "49% 15%", alt: "腹黑機率女神叉腰得意地笑，身旁飄著兩顆巨大骰子" },
   // 序章第三幕：命運雙骰規則說明（祭壇上的兩個骰槽）
   dicerules: { src: image("shrine-dice-altar.webp"), position: "50% 40%", alt: "命運祭壇上兩個發光的骰槽，旁邊散落水晶骰子" },
-  // True ending 第一幕左格：惡魔角化光消散、魔力解除的瞬間
-  purify: { src: image("story/ending-1a-purify.webp"), position: "15% 0%", alt: "撒旦的惡魔角化作光點消散，魔力解除" },
-  // True ending (魔王城) — one 16:9 picture, each panel frames a different part.
-  human: { src: ENDING_COUPLE, position: "22% 0%", alt: "變回人類的撒旦爽朗大笑" },
-  hug: { src: ENDING_COUPLE, position: "59% 0%", alt: "撒旦緊緊抱住哭著笑的別西卜" },
-  // v7 結局 A: 豪華郵輪全員公費出遊
-  cruise: { src: image("cg-end-a.webp"), position: "50% 40%", alt: "豪華郵輪甲板上，莉莉絲敷面膜戴墨鏡，全員公費出遊" },
-  // True ending 第二幕右格：窩在撒旦懷裡、羽毛筆刷刷簽下王位放棄契約書
-  toss: { src: image("story/ending-2b-sign.webp"), position: "50% 0%", alt: "別西卜窩在撒旦懷裡，用羽毛筆簽下王位放棄契約書" },
+  // 結局 A 的四格漫畫與第三幕共用一張 v7 CG，每格取不同區域。
+  // 不借用其他結局的 CG，免得提前爆雷（結局 D 尤其不能露出）。
+  purify: { src: ENDING_A, position: "100% 0%", alt: "魔力化成愛心煙火在天空炸開，機率女神舉杯歡呼" },
+  human: { src: ENDING_A, position: "0% 0%", alt: "撒旦穿著花襯衫爽朗大笑，身旁是別西卜" },
+  hug: { src: ENDING_A, position: "0% 0%", alt: "別西卜抱著貓咪頸枕，笑著靠在撒旦身邊" },
+  toss: { src: ENDING_A, position: "46% 0%", alt: "莉莉絲戴著墨鏡，高舉簽好名的王位放棄契約書" },
+  cruise: { src: ENDING_A, position: "50% 40%", alt: "豪華郵輪甲板上，莉莉絲敷面膜戴墨鏡，全員公費出遊" },
 };
 /** The smug goddess picture used by the goddess-nap pop-in and the lake. */
 export const GODDESS_SMUG = image("story/goddess-smug.webp");
@@ -186,8 +185,6 @@ export const CHAPTER_CG: Record<number, string> = {
   2: image("cg-ch2.webp"),
   3: image("cg-ch3.webp"),
 };
-/** v7 結局 CG by file name (systems/endings.js `image`). */
-export const endingCg = (file: string) => image(file);
 /** 皇家設定集 banner and the 婚後特典 CG. */
 export const CODEX_CHARACTERS = image("codex-characters.webp");
 export const CODEX_HONEYMOON_CG = image("codex-honeymoon-cg.webp");

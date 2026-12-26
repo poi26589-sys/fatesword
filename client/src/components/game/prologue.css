@@ -792,19 +792,17 @@
     animation: none;
   }
 }
-/* True-ending purify panel: the face is at the top of the art, so the
-   「嘭!!（魔力解除!!）」 SFX drops to the bottom instead of covering it. */
+/* True-ending purify panel: 「嘭!!（魔力解除!!）」 sits over the gift cart,
+   between the faces at the top and at the bottom of the art. */
 .comic-panel:has([data-story-art="purify"]) .comic-sfx {
-  top: auto;
-  bottom: 7%;
+  top: 42%;
   right: 4%;
 }
-/* True-ending signing panel: 「刷刷!!」 sits by the quill (bottom-left),
-   leaving the two faces at the top clear. */
+/* True-ending signing panel: 「刷刷!!」 sits over the drinks (middle left),
+   clear of the faces and the signed contract. */
 .comic-panel:has([data-story-art="toss"]) .comic-sfx {
-  top: auto;
+  top: 38%;
   right: auto;
-  bottom: 7%;
   left: 4%;
 }
 /* Prologue act 2 right: 「拍!!」 sits over the slammed arm (left middle), so the
@@ -814,19 +812,19 @@
   right: auto;
   left: 4%;
 }
-/* True-ending hug panel: both faces fill the top half of the picture, so the
+/* True-ending 撒旦／hug panels: both faces fill the top half of the picture, so the
    caption and speech bubble drop to the bottom (over the arms) instead. */
-.comic-panel:has([data-story-art="hug"]) .comic-text {
+.comic-panel:has(:is([data-story-art="human"], [data-story-art="hug"])) .comic-text {
   top: auto;
   bottom: clamp(6px, 1.4dvh, 12px);
 }
 
 /* 第三幕：女神登場＋命運雙骰規則＋冒險者集結，三格並排。 */
-.prologue-stage.scene-fate .prologue-panels {
+.prologue-stage.scene-fate:not(.ending-stage) .prologue-panels {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 @media (max-width: 640px) {
-  .prologue-stage.scene-fate .prologue-panels {
+  .prologue-stage.scene-fate:not(.ending-stage) .prologue-panels {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: repeat(3, minmax(0, 1fr));
   }
@@ -891,7 +889,59 @@
   .prologue-stage:not(.ending-stage) .comic-panel:has([data-story-art="scroll"]) .comic-sfx {
     top: 8%;
   }
-  .prologue-stage.scene-fate .prologue-panels {
+  .prologue-stage.scene-fate:not(.ending-stage) .prologue-panels {
     grid-template-rows: minmax(0, 1.3fr) minmax(0, 1.15fr) minmax(0, 0.75fr);
+  }
+}
+
+/* 結局漫畫 on phones: like the prologue, text runs full width along the bottom
+   so the couple / the signed contract at the top of the art stay visible. */
+@media (max-width: 640px) {
+  .ending-stage .prologue-header h1 {
+    font-size: 19px;
+  }
+  .ending-stage .comic-panel:has(:is([data-story-art="human"], [data-story-art="hug"], [data-story-art="toss"], [data-story-art="cruise"])) .comic-text {
+    top: auto;
+    right: 6px;
+    bottom: 8px;
+    left: 6px;
+    width: auto;
+    align-items: stretch;
+    gap: 4px;
+  }
+  .ending-stage .prologue-panels .comic-text :is(.comic-narration, .comic-bubble p) {
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  .ending-stage .prologue-panels .comic-bubble {
+    padding: 3px 10px 5px;
+    border-radius: 14px;
+  }
+  .ending-stage .prologue-panels .comic-bubble::before,
+  .ending-stage .prologue-panels .comic-bubble::after {
+    display: none;
+  }
+  .ending-stage .comic-panel:has(:is([data-story-art="purify"], [data-story-art="hug"], [data-story-art="toss"])) .comic-sfx {
+    font-size: 18px;
+  }
+  .ending-stage .comic-panel:has([data-story-art="toss"]) .comic-sfx {
+    top: 8%;
+  }
+  /* Result card: keep every block at its own height and scroll if needed
+     (they used to be squeezed on top of each other). */
+  .ending-final .ending-card > * {
+    flex: none;
+  }
+  .ending-final .ending-card h2 {
+    font-size: 18px;
+  }
+  .ending-final .ending-hero img {
+    width: 56px;
+  }
+  .ending-final .ending-actions {
+    position: sticky;
+    bottom: calc(-1 * clamp(12px, 2.4dvh, 24px));
+    padding-block: 8px 10px;
+    background: #ffeaec;
   }
 }

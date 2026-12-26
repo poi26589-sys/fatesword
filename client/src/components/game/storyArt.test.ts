@@ -6,22 +6,14 @@ import { SCENES } from "./ComicArt";
 const src = (cast?: string) => (cast ? STORY_ART[cast]?.src : undefined);
 
 describe("劇情插畫分鏡", () => {
-  it("真結局第一幕：左格魔力淨化、右格變回人類的相擁圖，不再借用序章破窗圖", () => {
-    const [left, right] = ENDING_ACTS[0].panels;
-    expect(left.cast).toBe("purify");
-    expect(src(left.cast)).toContain("story/ending-1a-purify.webp");
-    expect(src(right.cast)).toContain("story/ending-human-couple.webp");
-    expect(src(left.cast)).not.toBe(STORY_ART.demon.src);
+  it("真結局四格都用結局 A 的 v7 CG，不露出其他結局的圖", () => {
+    for (const act of ENDING_ACTS)
+      for (const p of act.panels) expect(src(p.cast), p.cast).toContain("story/cg-end-a.webp");
   });
-  it("真結局第二幕：左格抱緊用相擁圖、右格刷刷簽名用專用插畫", () => {
-    const [left, right] = ENDING_ACTS[1].panels;
-    expect(src(left.cast)).toContain("story/ending-human-couple.webp");
-    expect(src(right.cast)).toContain("story/ending-2b-sign.webp");
-  });
-  it("每個 cast 都有 SVG 備援；有插畫的同一幕左右格不重複同一張圖", () => {
+  it("每個 cast 都有 SVG 備援；有插畫的同一幕左右格不重複同一個畫面", () => {
     for (const act of [...PROLOGUE_ACTS, ...ENDING_ACTS]) {
       for (const p of act.panels) if (p.cast) expect(SCENES).toHaveProperty(p.cast);
-      const pics = act.panels.map((p: any) => src(p.cast)).filter(Boolean);
+      const pics = act.panels.filter((p: any) => src(p.cast)).map((p: any) => `${src(p.cast)}@${STORY_ART[p.cast].position}`);
       expect(new Set(pics).size).toBe(pics.length);
     }
   });
