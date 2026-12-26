@@ -124,10 +124,13 @@ export function Panel({
  */
 export default function PrologueComic({
   onFinish,
+  exitLabel = "前往選擇冒險者・踏上征途",
   muted = false,
   onToggleMute,
 }: {
   onFinish: () => void;
+  /** The last act's button: says where the page goes from here. */
+  exitLabel?: string;
   muted?: boolean;
   onToggleMute?: () => void;
 }) {
@@ -228,7 +231,7 @@ export default function PrologueComic({
             type="button"
             className="prologue-skip"
             onClick={onFinish}
-            aria-label="跳過序章，前往選擇冒險者"
+            aria-label={`跳過序章（${exitLabel}）`}
           >
             跳過序章 <FastForward size={15} />
           </button>
@@ -253,7 +256,7 @@ export default function PrologueComic({
           className={`primary-button ${allTyped ? "is-ready" : ""}`}
           onClick={nextAct}
         >
-          {lastAct ? "前往選擇冒險者・踏上征途" : "下一幕"} <ChevronRight size={17} />
+          {lastAct ? exitLabel : "下一幕"} <ChevronRight size={17} />
         </button>
       </footer>
     </section>

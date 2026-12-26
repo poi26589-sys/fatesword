@@ -385,6 +385,16 @@ const FUSION_NAMES = [
 ];
 type HomeMode = "title" | "selection" | "adventure";
 
+/** Who opened the prologue decides where skipping or finishing it leads. */
+export type PrologueSource = "start" | "replay";
+export function modeAfterPrologue(source: PrologueSource, mode: HomeMode): HomeMode {
+  return source === "start" ? "selection" : mode;
+}
+function prologueExitLabel(source: PrologueSource, mode: HomeMode) {
+  if (source === "start") return "前往選擇冒險者・踏上征途";
+  return mode === "title" ? "看完了・返回首頁" : "看完了・返回選角";
+}
+
 // `props` is loose: the router passes its own route props too.
 export default function Home(props: object = {}) {
   const initialMode: HomeMode = (props as { initialMode?: HomeMode }).initialMode ?? "title";
@@ -392,11 +402,12 @@ export default function Home(props: object = {}) {
   // v1.2: the site opens on the 封面首頁 (title), then 職業大廳 (selection).
   const [mode, setMode] = useState<HomeMode>(initialMode);
   // v1.3 開場流程: 封面 →「開始新冒險」→ 序章 → 選擇你的冒險者.
-  // `prologueToLobby`: this showing was started from the cover, so finishing
-  // or skipping it opens the class lobby. A replay from the lobby simply
-  // returns there (name + class untouched).
-  const [prologue, setPrologue] = useState(false);
-  const [prologueToLobby, setPrologueToLobby] = useState(false);
+  // "start": played by 「開始新冒險」, so finishing or skipping it opens the class
+  // lobby. "replay": 「重看序章」, which only closes over the page it was opened on.
+  const [prologue, setPrologue] = useState<PrologueSource | null>(null);
+  // 「跳過序章」 lies right over 「返回封面首頁」: the rest of a double click must
+  // not land on the page that appears under it.
+  const prologueLock = useInputLock(prologue ? "prologue" : "page");
   const [hoveredClass, setHoveredClass] = useState<string | null>(null);
   const [quipClass, setQuipClass] = useState<string | null>(null);
   const [heroRoll, setHeroRoll] = useState(() => ({
@@ -1042,7 +1053,7 @@ export default function Home(props: object = {}) {
     setAiming(null);
     setInit(null);
     if (s.pity) setPity(restorePity(s.pity));
-    setPrologue(false);
+    setPrologue(null);
     // Loading an older save of the same run must not keep newer runStats.
     playerRef.current = s.player;
     setPlayerRaw(s.player);
@@ -1812,7 +1823,7 @@ export default function Home(props: object = {}) {
       setPlayer(p);
     }
     setMode("adventure");
-    setPrologue(false);
+    setPrologue(null);
     setCombat(null);
     setCompleted(true);
     setReward(false);
@@ -1835,7 +1846,7 @@ export default function Home(props: object = {}) {
     }
     const eventNode = chapterNodes(route.chapter, route.seed).find(n => n.type === "event")!;
     setMode("adventure");
-    setPrologue(false);
+    setPrologue(null);
     setCombat(null);
     setShrine(null);
     setReward(false);
@@ -2053,6 +2064,7 @@ export default function Home(props: object = {}) {
     <div
       className={`fate-app single-screen ${mode}`}
       data-testid="single-screen"
+      {...prologueLock.guard}
     >
       <header className="topbar" data-layout-region="hud">
         <a
@@ -2224,7 +2236,7 @@ export default function Home(props: object = {}) {
           {mode !== "adventure" && (
             <button
               className="nav-button replay-prologue"
-              onClick={() => setPrologue(true)}
+              onClick={() => setPrologue("replay")}
               data-testid="replay-prologue"
             >
               <span>🎬 重看序章</span>
@@ -2513,8 +2525,7 @@ export default function Home(props: object = {}) {
                 data-testid="title-new-game"
                 onClick={() => {
                   play();
-                  setPrologueToLobby(true);
-                  setPrologue(true);
+                  setPrologue("start");
                 }}
               >
                 ⚔️ 開始新冒險
@@ -3557,7 +3568,7 @@ export default function Home(props: object = {}) {
               ["📜 皇家設定集", () => setCodex(true)],
               ["🏆 成就勳章", () => setMedals(true)],
               ["📖 冒險指南", () => setRules(true)],
-              ["🎬 重看序章", () => setPrologue(true)],
+              ["🎬 重看序章", () => setPrologue("replay")],
               ...(mode === "adventure" ? [["💾 存檔 / 讀檔", () => setVaultOpen(true)]] : []),
               ...(mode === "selection" && hasSaves ? [["📂 讀取存檔", openVaultForLoad]] : []),
               ...(mode !== "title" ? [["🏠 返回封面首頁", toTitle]] : []),
@@ -3602,10 +3613,10 @@ export default function Home(props: object = {}) {
       )}
       {prologue && mode !== "adventure" && (
         <PrologueComic
+          exitLabel={prologueExitLabel(prologue, mode)}
           onFinish={() => {
-            setPrologue(false);
-            if (prologueToLobby || mode === "selection") setMode("selection");
-            setPrologueToLobby(false);
+            setMode(modeAfterPrologue(prologue, mode));
+            setPrologue(null);
             try {
               globalThis.localStorage?.setItem(PROLOGUE_SEEN_KEY, "1");
             } catch {

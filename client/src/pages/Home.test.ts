@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import Home, { DEBUG_TAPS, debugFromUrl } from "./Home";
+import Home, { DEBUG_TAPS, debugFromUrl, modeAfterPrologue } from "./Home";
 import PrologueComic from "../components/game/PrologueComic";
 
 const prologue = () =>
@@ -53,6 +53,12 @@ describe("v0.5 一屏首頁整合", () => {
     const cover = renderToStaticMarkup(createElement(Home));
     expect(cover).toContain('data-testid="title-screen"');
     expect(cover).not.toContain('data-testid="prologue"');
+  });
+
+  it("跳過／看完序章：開始新冒險 → 選角；重看序章 → 回到原本的畫面", () => {
+    expect(modeAfterPrologue("start", "title")).toBe("selection");
+    expect(modeAfterPrologue("replay", "title")).toBe("title");
+    expect(modeAfterPrologue("replay", "selection")).toBe("selection");
   });
 
   it("三段式漫畫開場（第一幕、下一幕、跳過序章、前往選擇冒險者），舊的四句開場已移除", () => {
