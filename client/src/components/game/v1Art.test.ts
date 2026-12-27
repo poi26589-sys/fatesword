@@ -22,7 +22,7 @@ describe("v1.0 新圖資源", () => {
       "vfx-africa-cloud.webp",
       "codex-characters.webp",
       "codex-honeymoon-cg.webp",
-      "heroes-battle-sheet.webp",
+      "battle/swordsman-battle.webp",
       "skills/skills-cleric-adv.webp",
     ])
       expect(fs.existsSync(path.join(PUBLIC, file)), file).toBe(true);

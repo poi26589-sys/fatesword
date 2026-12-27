@@ -165,6 +165,27 @@ export function readClearHistory(storage) {
   return Array.isArray(list) ? list.filter(e => e && typeof e.classId === "string").map(e => (e.ending === "B" ? { ...e, ending: "B1" } : e)) : [];
 }
 
+/**
+ * Endings this browser has already reached, in ENDINGS order: by medal
+ * (permanent) or by the clear history. An old 「世紀婚禮見證人」 without a style
+ * counts as 中式.
+ */
+export function unlockedEndings(medals = [], history = []) {
+  const seen = Object.values(ENDINGS).filter(e => medals.includes(e.medal) || history.some(h => h.ending === e.id)).map(e => e.id);
+  if (medals.includes("endingB") && !seen.some(id => /^B/.test(id))) seen.push("B1");
+  return Object.keys(ENDINGS).filter(id => seen.includes(id));
+}
+
+/** What clicking an unlocked medal replays: an ending, the "gallery" (medals for several endings), or null. */
+export function medalReplay(medalId, medals = [], unlocked = []) {
+  if (!medals.includes(medalId)) return null;
+  if (medalId === "endingB" || medalId === "allEndings") {
+    const own = medalId === "endingB" ? unlocked.filter(id => /^B/.test(id)) : unlocked;
+    return own.length > 1 ? "gallery" : (own[0] ?? null);
+  }
+  return Object.values(ENDINGS).find(e => e.medal === medalId)?.id ?? null;
+}
+
 /** ACH-29: the last four clears (this one included) are four classes, zero medals each. */
 export function qualifiesForHiddenEnding(history) {
   const last = (history ?? []).slice(-4);

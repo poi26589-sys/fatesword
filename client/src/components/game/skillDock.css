@@ -271,7 +271,7 @@
     --dock-height: 34dvh;
   }
   .fate-app.single-screen:has(.fusion-card) {
-    --dock-height: 44dvh;
+    --dock-height: 40dvh;
   }
   .single-screen .skill-card.dock-card {
     --art: 34px;

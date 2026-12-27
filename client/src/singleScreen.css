@@ -1139,13 +1139,13 @@ body,
     display: none;
   }
   .single-screen .loadout-section:has(.fusion-card) {
-    --dock-height: 44dvh;
-    flex-basis: 44dvh;
-    height: 44dvh;
-    max-height: 44dvh;
+    --dock-height: 40dvh;
+    flex-basis: 40dvh;
+    height: 40dvh;
+    max-height: 40dvh;
   }
   .single-screen:has(.fusion-card) {
-    --dock-height: 44dvh;
+    --dock-height: 40dvh;
   }
   .single-screen .skill-card.dock-card {
     padding: 4px;
@@ -1340,7 +1340,8 @@ body,
   animation: monsterIdle 3.2s ease-in-out infinite;
   transform-origin: 50% 90%;
 }
-.enemy-art.is-mirrored { scale: -1 1; }
+/* The monsters are drawn facing right; on the right of the stage they face the hero. */
+.enemy-art { scale: -1 1; }
 @keyframes monsterIdle {
   0%, 100% { transform: translateY(0) scale(1, 1); }
   50% { transform: translateY(-6px) scale(1.02, 0.985); }

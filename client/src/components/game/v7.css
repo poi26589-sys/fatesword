@@ -201,11 +201,6 @@
   margin: 0;
   font-weight: 800;
 }
-.branch-ending.is-B1 .branch-ending-story,
-.branch-ending.is-B2 .branch-ending-story,
-.branch-ending.is-B3 .branch-ending-story {
-  box-shadow: 6px 6px 0 #1a1a1a, 0 0 36px #ff80c0;
-}
 @media (prefers-reduced-motion: reduce) {
   .chapter-opening-art,
   .defeat-hearts {
@@ -225,20 +220,6 @@
   border-radius: 14px;
   font-size: 34px;
   pointer-events: none;
-}
-
-/* The ending CG leads; the result card carries the only ribbon. */
-.branch-ending .branch-ending-grid {
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  width: min(1320px, 97vw);
-}
-.branch-ending-story > .ending-ribbon {
-  display: none;
-}
-@media (max-width: 1100px) {
-  .branch-ending .branch-ending-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 
@@ -366,8 +347,49 @@
   }
   .fate-app.single-screen .battle-field {
     --sprite: clamp(88px, 14dvh, 124px);
-    grid-template-columns: minmax(0, 1.75fr) auto minmax(0, 0.8fr);
+    grid-template-columns: minmax(0, 0.95fr) auto minmax(0, 1.6fr);
     padding: 2px 4px 6px;
+  }
+  /* One foe: more room for the hero, and a boss leaves room for its badge. */
+  .fate-app.single-screen .battle-field:not(:has(.is-multi)) {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.55fr);
+  }
+  .fate-app.single-screen .battle-field .enemy-line:not(.is-multi) .enemy-card:is(.is-boss, .is-elite) {
+    width: calc(var(--sprite) - 4px);
+  }
+  .fate-app.single-screen .battle-field .enemy-line:not(.is-multi) .enemy-card h3 {
+    /* Long boss names lean inwards instead of leaving the stage. */
+    left: 50%;
+    width: max-content;
+    max-width: none;
+    margin-inline: 0;
+    padding-inline: 5px;
+    translate: -54% 0;
+  }
+  .fate-app.single-screen .battle-field .enemy-hp {
+    white-space: nowrap;
+  }
+  .fate-app.single-screen .battle-field .enemy-line:not(.is-multi) .enemy-card.is-boss .enemy-head {
+    translate: -58% 0;
+  }
+  .fate-app.single-screen .battle-field .enemy-line:not(.is-multi) .enemy-card .enemy-taunt {
+    left: auto !important;
+    right: 0;
+  }
+  /* A boss badge reaches over the middle column: VS waits below it. */
+  .fate-app.single-screen .battle-field:has(.is-boss, .is-elite) .versus {
+    translate: 0 26px;
+  }
+  .fate-app.single-screen .battle-field .versus b {
+    width: 34px;
+  }
+  .fate-app.single-screen .battle-field .versus small {
+    padding: 1px 6px;
+    font-size: max(12px, var(--fs-min));
+  }
+  .fate-app.single-screen .battle-field .enemy-rank-badge {
+    padding: 2px 7px;
+    font-size: max(12px, var(--fs-min));
   }
   .fate-app.single-screen .battle-field .enemy-line,
   .fate-app.single-screen .battle-field .enemy-line.is-multi {
@@ -508,26 +530,35 @@
   filter: drop-shadow(0 2px 4px #0008);
   animation: heroLuckFloat 2.8s ease-in-out infinite;
 }
+/* Anchored to the crown of the head: --head-x / --head-y (assets.ts battleHero). */
 .hero-luck.is-halo {
-  top: -19%;
-  left: 22%;
-  width: 56%;
+  bottom: calc(100% - var(--head-y) - 2%);
+  left: calc(var(--head-x) - 26%);
+  width: 52%;
 }
 /* The plate sits on the hair; with the halo it moves down under the ring. */
 .hero-luck.is-plate {
   z-index: 1;
-  top: -15%;
-  left: 32%;
+  bottom: calc(100% - var(--head-y) - 5%);
+  left: calc(var(--head-x) - 18%);
   width: 36%;
 }
 .hero-luck.is-plate.under-halo {
-  top: -6%;
+  bottom: calc(100% - var(--head-y) - 9%);
 }
+/* The rain cloud floats right over the head; the halo pushes it to the side. */
 .hero-luck.is-cloud {
-  top: -10%;
-  right: -9%;
-  width: 40%;
+  bottom: calc(100% - var(--head-y) - 3%);
+  left: calc(var(--head-x) - 19%);
+  width: 38%;
   animation-delay: -1.2s;
+}
+.hero-luck.is-plate ~ .is-cloud {
+  bottom: calc(100% - var(--head-y) + 6%);
+}
+.hero-luck.is-halo ~ .is-cloud {
+  bottom: calc(100% - var(--head-y) - 3%);
+  left: calc(var(--head-x) + 24%);
 }
 @keyframes heroLuckFloat {
   50% { transform: translateY(-5px); }

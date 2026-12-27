@@ -18,7 +18,7 @@ function reducedMotion() {
 }
 
 /** The sentence a panel types out: its speech line, else its narration. */
-function typedText(panel: ProloguePanel) {
+export function typedText(panel: ProloguePanel) {
   return panel.line || panel.narration || "";
 }
 

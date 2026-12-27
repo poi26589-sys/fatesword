@@ -1,8 +1,10 @@
 /**
- * node scripts/cut-cutouts.mjs — art-source/{chicken,priestevil}.png (drawn on
+ * node scripts/cut-cutouts.mjs [name…] (all, or only names containing one of
+ * the words, e.g. `battle`) — art-source/{chicken,priestevil}.png (drawn on
  * white paper) → transparent WebP, art-source/portraits/*.png → the four square
  * class portraits with one margin, vfx-{africa-cloud,europe-halo,white-plate}.png → trimmed
- * overlays, avatars/*.png → small squares, and castle.png → 16:9 WebP.
+ * overlays, battle/*.png → right-facing fighters standing on the bottom edge,
+ * avatars/*.png → small squares, and castle.png → 16:9 WebP.
  *
  * Paper is flooded in from the border; soft pixels next to it (glow, line
  * edges) are un-mixed from white, so no pale halo is left on dark panels.
@@ -18,14 +20,20 @@ const SOFT = 26;
 /** Class portraits: size in px, and how much of it the drawing fills. */
 const SQUARE = 900;
 const FILL = 0.96;
+const BATTLE = 720;
+const words = process.argv.slice(2);
+const wanted = name => !words.length || words.some(w => name.includes(w));
 
 /**
  * `pockets`: a point in each piece of paper the drawing closes in.
  * `glow`: [x0, y0, x1, y1] where golden light fades into the paper.
+ * `glowRed`: the least red that still counts as light (lower for violet light).
  * `trim`: outlined overlay, cropped to the drawing and `trim` px wide.
- * `square`: trim the drawing and centre it on a square with one even margin.
+ * `square`: trim the drawing and centre it on a square with one even margin;
+ * `stand` puts the feet on the bottom edge instead of centring them.
  */
-async function cutout(name, { pockets, glow = [0, 0, 0, 0], square = false, trim = 0, out = name }) {
+async function cutout(name, { pockets, glow = [0, 0, 0, 0], glowRed = 225, square = false, stand = false, trim = 0, out = name }) {
+  if (!wanted(name)) return;
   const { data, info } = await sharp(path.join(SOURCE, `${name}.png`)).removeAlpha().toColourspace("srgb").raw().toBuffer({ resolveWithObject: true });
   const { width: w, height: h } = info;
   const low = i => Math.min(data[i * 3], data[i * 3 + 1], data[i * 3 + 2]);
@@ -65,7 +73,7 @@ async function cutout(name, { pockets, glow = [0, 0, 0, 0], square = false, trim
     const next = [];
     for (const i of ring) for (const n of near(i)) {
       // Golden light: follow it only while it gets stronger, up to the bright ring itself.
-      const light = inGlow(n) && data[n * 3] > 225 && low(n) <= low(i) + 3;
+      const light = inGlow(n) && data[n * 3] > glowRed && low(n) <= low(i) + 3;
       if (depth[n] >= 0 || (d > reach && !light)) continue;
       depth[n] = d;
       soft.push(n);
@@ -85,14 +93,14 @@ async function cutout(name, { pockets, glow = [0, 0, 0, 0], square = false, trim
     rgba[i * 4 + 3] = Math.round(a * 255);
   }
   let cut = sharp(rgba, { raw: { width: w, height: h, channels: 4 } });
-  if (square) cut = await fitSquare(cut, rgba, w, h);
+  if (square) cut = await fitSquare(cut, rgba, w, h, stand);
   if (trim) cut = sharp(await cut.trim({ background: { r: 0, g: 0, b: 0, alpha: 0 }, threshold: 1 }).png().toBuffer());
-  const done = await cut.resize({ width: trim || (square ? SQUARE : 1000) }).webp({ quality: 86 }).toFile(path.join(OUT, `${out}.webp`));
+  const done = await cut.resize({ width: trim || (stand ? BATTLE : square ? SQUARE : 1000) }).webp({ quality: 86 }).toFile(path.join(OUT, `${out}.webp`));
   console.log(`${out}.webp ${done.width}×${done.height} ${Math.round(done.size / 1024)} KB`);
 }
 
 /** Crop to the drawing and pad it to a square: its longest side fills FILL of it. */
-async function fitSquare(cut, rgba, w, h) {
+async function fitSquare(cut, rgba, w, h, stand) {
   let x0 = w, y0 = h, x1 = 0, y1 = 0;
   for (let i = 0; i < w * h; i++) {
     if (rgba[i * 4 + 3] < 24) continue;
@@ -102,7 +110,7 @@ async function fitSquare(cut, rgba, w, h) {
   }
   const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
   const side = Math.round(Math.max(cw, ch) / FILL);
-  const left = Math.round((side - cw) / 2), top = Math.round((side - ch) / 2);
+  const left = Math.round((side - cw) / 2), top = stand ? side - ch : Math.round((side - ch) / 2);
   const png = await cut
     .extract({ left: x0, top: y0, width: cw, height: ch })
     .extend({ left, top, right: side - cw - left, bottom: side - ch - top, background: { r: 0, g: 0, b: 0, alpha: 0 } })
@@ -111,6 +119,14 @@ async function fitSquare(cut, rgba, w, h) {
   return sharp(png);
 }
 
+/** Battle fighters: paper closed in by the drawing, and the light around the books. */
+const BATTLE_CUT = {
+  swordsman: { pockets: [] },
+  mage: { glow: [740, 380, 1254, 700], glowRed: 200, pockets: [[690, 628]] },
+  priest: { glow: [840, 50, 1254, 560], pockets: [[432, 69], [129, 597], [447, 703], [75, 677], [246, 744], [399, 739], [158, 805]] },
+  "priest-evil": { pockets: [[680, 91], [477, 143], [880, 393], [784, 546], [260, 651], [148, 801], [209, 810], [80, 894], [261, 909], [249, 971], [222, 1127]] },
+  assassin: { pockets: [] },
+};
 await cutout("chicken", { pockets: [] });
 await cutout("priestevil", {
   out: "portraits/priestevil",
@@ -127,10 +143,15 @@ await cutout("portraits/assassin", { square: true, pockets: [[422, 746]] });
 await cutout("vfx-africa-cloud", { trim: 480, pockets: [] });
 await cutout("vfx-europe-halo", { trim: 600, pockets: [[627, 660]] });
 await cutout("vfx-white-plate", { trim: 480, pockets: [] });
+for (const id of ["swordsman", "mage", "priest", "priest-evil", "assassin"])
+  await cutout(`battle/${id}-battle`, { square: true, stand: true, ...BATTLE_CUT[id] });
 // Avatars keep their painted backdrop: they fill small square frames.
-for (const id of ["swordsman", "mage", "priest", "assassin"]) {
+for (const id of ["swordsman", "mage", "priest", "priestevil", "assassin"]) {
+  if (!wanted(`avatars/${id}`)) continue;
   const done = await sharp(path.join(SOURCE, "avatars", `${id}.png`)).resize(320, 320).webp({ quality: 84 }).toFile(path.join(OUT, "avatars", `${id}.webp`));
   console.log(`avatars/${id}.webp ${done.width}×${done.height} ${Math.round(done.size / 1024)} KB`);
 }
-const castle = await sharp(path.join(SOURCE, "castle.png")).resize(1600, 900, { fit: "cover" }).webp({ quality: 82 }).toFile(path.join(OUT, "castle.webp"));
-console.log(`castle.webp ${castle.width}×${castle.height} ${Math.round(castle.size / 1024)} KB`);
+if (wanted("castle")) {
+  const castle = await sharp(path.join(SOURCE, "castle.png")).resize(1600, 900, { fit: "cover" }).webp({ quality: 82 }).toFile(path.join(OUT, "castle.webp"));
+  console.log(`castle.webp ${castle.width}×${castle.height} ${Math.round(castle.size / 1024)} KB`);
+}

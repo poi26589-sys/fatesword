@@ -83,7 +83,7 @@ export default function SkillVfx({
       if (p) hits[h.id] = p;
     }
     setGeo({
-      // Spells fly from the hero on the right (left-vs-right standoff); without
+      // Spells fly from the hero on the left (hero-vs-monsters standoff); without
       // a hero card they rise from the skill dock below.
       origin: centerOf(arena, arena.querySelector("[data-hero-card]")) ?? {
         x: a.width * 0.5,

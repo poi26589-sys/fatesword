@@ -1,32 +1,34 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { ChevronRight, Coins, Heart, RotateCcw, X } from "lucide-react";
-import { ENDING_TITLE, coronationFor, endingActsFor } from "../../data/story.js";
+import { ENDING_TITLE, endingShow, type PrologueAct, type ProloguePanel } from "../../data/story.js";
 import { CLASSES, SKILLS } from "../../data/skills.js";
 import { runSummary, shareText } from "../../data/shareStats.js";
 import { playSfx } from "../../systems/soundEngine.js";
-import { avatarFor } from "./assets";
+import { STORY_ART, avatarFor } from "./assets";
 import { withHero } from "../../data/cast.js";
 import { ENDINGS, endingLines, type EndingId } from "../../systems/endings.js";
-import { BranchEnding } from "./RoyalUI";
+import { SafeImage } from "./RoyalUI";
 import { QUALITY } from "./GameUI";
-import { Panel, start, type Cursor } from "./PrologueComic";
+import { MangaMark, markFor } from "./ComicArt";
+import { start, typedText, type Cursor } from "./PrologueComic";
+import TypeText from "./TypeText";
 import "./fx.css";
 import "./prologue.css";
 import "./ending.css";
 
 const SHAKE_MS = 250;
-/** Two comic acts, then the result card. */
-export const ENDING_STEPS = endingActsFor(null).length + 1;
 
 type Fusion = { id: string; name: string };
 
-/** Act 3: 【完美（？）結局結算卡】 */
+/** 【完美（？）結局結算卡】 */
 export function EndingCard({
   player,
   gold,
   fusions,
   onReplay,
   onClose,
+  onRewatch,
   ending = "A",
   heroName = "",
   notes = [],
@@ -36,6 +38,8 @@ export function EndingCard({
   fusions: Fusion[];
   onReplay: () => void;
   onClose: () => void;
+  /** 🔁 Play this ending again from the top (nothing is recorded twice). */
+  onRewatch?: () => void;
   ending?: EndingId;
   heroName?: string;
   /** Extra result lines (最佳調解委員會主委 …). */
@@ -143,6 +147,11 @@ export function EndingCard({
             {copied === "ok" ? "已複製！快貼給朋友炫耀 🎉" : "複製失敗，請手動截圖分享"}
           </span>
         )}
+        {onRewatch && (
+          <button type="button" className="secondary-button" onClick={onRewatch} data-testid="rewatch-ending">
+            🔁 再看一次結局
+          </button>
+        )}
         <button type="button" className="secondary-button" onClick={onClose}>
           <X size={15} /> 留在魔王城
         </button>
@@ -154,9 +163,7 @@ export function EndingCard({
   );
 }
 
-/**
- * The run's ending: A plays the full comic (ending on its CG), the others their own CG page.
- */
+/** The run's ending: its acts, its CG, then the result card. */
 export default function EndingComic(props: {
   player: any;
   gold: number;
@@ -168,55 +175,149 @@ export default function EndingComic(props: {
   notes?: readonly string[];
 }) {
   const ending = props.ending ?? "A";
-  if (ending !== "A")
-    return (
-      <BranchEnding ending={ending} heroName={props.heroName ?? ""} player={props.player}>
-        <EndingCard {...props} ending={ending} />
-      </BranchEnding>
-    );
-  return <TrueEndingComic {...props} />;
+  // 「再看一次」 remounts the show: back to act 1 with fresh cursors.
+  const [take, setTake] = useState(0);
+  const card = <EndingCard {...props} ending={ending} onRewatch={() => setTake(n => n + 1)} />;
+  return <EndingPlayer key={take} ending={ending} player={props.player} heroName={props.heroName} card={card} />;
 }
 
 /**
- * 魔王城 true ending (test build). Same comic engine as the prologue:
- * lines type out, click shows the line whole, 「下一幕」 advances; sound-effect
- * words shake the page. Act 3 is the result card. Fits 100dvh, no page scroll.
+ * 🎬 重溫結局: an unlocked ending again, over whatever is on screen. View only:
+ * it takes no run, writes no storage and awards nothing; closing it just
+ * uncovers the page beneath. Without a run the standard lines are used.
  */
-function TrueEndingComic({
-  player,
-  gold,
-  fusions,
-  onReplay,
-  onClose,
+export function EndingReplay({ ending, heroName = "", onClose }: { ending: EndingId; heroName?: string; onClose: () => void }) {
+  const [take, setTake] = useState(0);
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const back = document.activeElement as HTMLElement | null;
+    root.current?.focus();
+    return () => back?.focus?.({ preventScroll: true });
+  }, []);
+  useEffect(() => {
+    // Capture phase: Esc closes the replay, not the medal wall or codex under it.
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.stopImmediatePropagation();
+      onClose();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [onClose]);
+  const actions = (
+    <div className="ending-actions">
+      <button type="button" className="secondary-button" onClick={() => setTake(n => n + 1)} data-testid="replay-again">
+        🔁 再看一次
+      </button>
+      <button type="button" className="primary-button is-ready" onClick={onClose} data-testid="replay-back">
+        關閉／返回
+      </button>
+    </div>
+  );
+  const info = ENDINGS[ending];
+  const show = (
+    <div className="ending-replay" ref={root} tabIndex={-1} role="dialog" aria-modal="true" aria-label={`重溫結局：${info.title}`} data-testid="ending-replay">
+      <EndingPlayer key={take} ending={ending} heroName={heroName} closing={actions} />
+      <button type="button" className="ending-replay-close" onClick={onClose} aria-label="關閉重溫結局" data-testid="replay-close">
+        <X size={18} /> 關閉
+      </button>
+    </div>
+  );
+  return typeof document === "undefined" ? show : createPortal(show, document.body);
+}
+
+/** One line of an act: narration box and/or speech bubble, typed out in turn. */
+function StoryLine({ line, index, cursor, onTyped }: { line: ProloguePanel; index: number; cursor: Cursor; onTyped: (index: number) => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const speaking = index === cursor.panel;
+  // Short phones: keep the line being typed in view.
+  useEffect(() => {
+    if (speaking) box.current?.scrollIntoView({ block: "nearest" });
+  }, [speaking]);
+  const mark = markFor(line.emote);
+  const typing = (
+    <TypeText
+      text={typedText(line)}
+      voice={line.voice || line.speaker}
+      running={speaking}
+      instant={index <= cursor.instantTo}
+      onDone={() => onTyped(index)}
+    />
+  );
+  return (
+    <div ref={box} className={`ending-line ${index <= cursor.panel ? "" : "is-pending"}`}>
+      {line.narration && <p className="comic-caption">{line.line ? line.narration : typing}</p>}
+      {line.line && (
+        <div className="comic-bubble">
+          <span className="comic-speaker">
+            {line.speaker}
+            {mark && <MangaMark kind={mark} label={line.emote} />}
+          </span>
+          <p>「{typing}」</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** One act: the whole 16:9 picture, its lines underneath so no face is covered. */
+function StoryScene({ act, cursor, onTyped }: { act: PrologueAct; cursor: Cursor; onTyped: (index: number) => void }) {
+  const art = STORY_ART[act.art!];
+  const sfx = act.panels[cursor.panel]?.sfx ?? act.panels[0].sfx;
+  return (
+    <div className="ending-scene" data-story-act={act.id}>
+      <figure className="ending-picture">
+        <SafeImage src={art.src} alt={art.alt} />
+        {sfx && (
+          <span className="comic-sfx" aria-hidden="true">
+            {sfx}
+          </span>
+        )}
+      </figure>
+      <div className={`ending-lines has-${act.panels.length}`}>
+        {act.panels.map((line, i) => (
+          <StoryLine key={i} line={line} index={i} cursor={cursor} onTyped={onTyped} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Plays any ending (data/story.js endingShow): one picture per act, the
+ * ending's own CG last. Same engine as the prologue:
+ * lines type out, a click shows the line whole, 「下一幕」 advances, sound-effect
+ * words shake the page. After the last CG a run gets `card` (the result
+ * card); 重溫結局 passes `closing` (its buttons) and ends on that CG.
+ * Fits 100dvh, no page scroll.
+ */
+function EndingPlayer({
+  ending,
+  player = null,
   heroName = "",
-  notes,
+  card,
+  closing,
 }: {
-  player: any;
-  gold: number;
-  fusions: Fusion[];
-  onReplay: () => void;
-  onClose: () => void;
+  ending: EndingId;
+  player?: any;
   heroName?: string;
-  notes?: readonly string[];
+  card?: ReactNode;
+  closing?: ReactNode;
 }) {
-  // 嘴遁 wins and 莉莉絲's bad mood change a few lines.
-  const ENDING_ACTS = useMemo(() => endingActsFor(player), [player]);
+  // 嘴遁 wins, sunglasses and 莉莉絲's bad mood change a few lines.
+  const acts = useMemo(() => endingShow(ending, player, heroName), [ending, player, heroName]);
   const [cursor, setCursor] = useState<Cursor>(() => start(0));
   const [shaking, setShaking] = useState(0);
-  // Act 3 coronation panel types out on its own beside the result card.
-  const [coro, setCoro] = useState<Cursor>(() => start(ENDING_ACTS.length));
-  const onCoroTyped = useCallback(
-    (index: number) => setCoro(c => (c.doneTo < index ? { ...c, doneTo: index } : c)),
-    []
-  );
-  const onCard = cursor.act >= ENDING_ACTS.length;
-  const act = ENDING_ACTS[Math.min(cursor.act, ENDING_ACTS.length - 1)];
+  const finalStep = card ? acts.length : acts.length - 1;
+  const onCard = cursor.act >= acts.length;
+  const act = acts[Math.min(cursor.act, acts.length - 1)];
+  const atEnd = cursor.act >= finalStep;
   const lastPanel = act.panels.length - 1;
   const allTyped = onCard || cursor.doneTo >= lastPanel;
 
   const nextAct = useCallback(() => {
-    if (!onCard) setCursor(start(cursor.act + 1));
-  }, [onCard, cursor.act]);
+    if (!atEnd) setCursor(start(cursor.act + 1));
+  }, [atEnd, cursor.act]);
 
   const completeLine = useCallback(() => {
     setCursor(c => ({ ...c, instantTo: Math.max(c.instantTo, c.panel) }));
@@ -235,7 +336,13 @@ function TrueEndingComic({
     return () => window.clearTimeout(timer);
   }, [onCard, cursor.doneTo, cursor.panel, cursor.instantTo, lastPanel]);
 
-  // 嘭!! / 抱緊!! / 刷刷!!: shake + white flash; the card gets the win chord.
+  // Fetch the next picture early, so 「下一幕」 never shows an empty frame.
+  useEffect(() => {
+    const next = acts[cursor.act + 1]?.art;
+    if (next) new Image().src = STORY_ART[next].src;
+  }, [acts, cursor.act]);
+
+  // 嘭!! / 刷刷!! / 喀嚓!!: shake + white flash; the card gets the win chord.
   useEffect(() => {
     if (onCard) {
       playSfx("win");
@@ -253,7 +360,8 @@ function TrueEndingComic({
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (onCard) return;
+      // A focused button of the page itself keeps its own Enter / Space.
+      if (onCard || (event.target as Element | null)?.closest?.(".ending-stage button, .ending-replay button")) return;
       if (["ArrowRight", "Enter", " "].includes(event.key)) {
         event.preventDefault();
         if (allTyped) nextAct();
@@ -264,84 +372,51 @@ function TrueEndingComic({
     return () => window.removeEventListener("keydown", onKey);
   }, [onCard, nextAct, completeLine, allTyped]);
 
-  const actLabel = onCard ? "第三幕" : act.act;
-  const title = onCard ? "女王登基・全員公費出遊" : act.title;
+  const label = onCard ? "結算" : acts.length > 1 ? `${act.act} ${cursor.act + 1} / ${acts.length}` : "";
+  const title = !onCard ? act.title : ending === "A" ? "女王登基・全員公費出遊" : ENDINGS[ending].title;
   return (
     <section
       className={`prologue-stage ending-stage scene-${onCard ? "ending" : act.scene} ${shaking ? "fx-shake" : ""}`}
       data-testid="ending"
+      data-ending={ending}
       data-ending-step={cursor.act}
-      aria-label={`結局漫畫：${actLabel}・${title}`}
+      aria-label={`結局漫畫：${label}・${title}`}
       onClick={event => {
-        if ((event.target as Element).closest("button")) return;
-        if (onCard) setCoro(c => ({ ...c, instantTo: 0 }));
-        else completeLine();
+        if (!onCard && !(event.target as Element).closest("button")) completeLine();
       }}
     >
       {shaking > 0 && <span className="fx-flash ending-flash" key={shaking} aria-hidden="true" />}
       <header className="prologue-header">
         <div>
-          <span className="prologue-act">
-            TRUE ENDING · {actLabel} {cursor.act + 1} / {ENDING_STEPS}
-          </span>
+          <span className="prologue-act">{[ENDINGS[ending].ribbon, label].filter(Boolean).join(" · ")}</span>
           <h1>【{title}】</h1>
         </div>
-        {!onCard && (
+        {!atEnd && (
           <div className="prologue-tools">
-            <button
-              type="button"
-              className="prologue-skip"
-              onClick={() => setCursor(start(ENDING_ACTS.length))}
-              aria-label="跳到結算卡"
-            >
-              跳到結算 <ChevronRight size={15} />
+            <button type="button" className="prologue-skip" onClick={() => setCursor(start(finalStep))}>
+              {card ? "跳到結算" : ending === "A" ? "跳到總合照" : "跳到最後一幕"} <ChevronRight size={15} />
             </button>
           </div>
         )}
       </header>
       {onCard ? (
-        <div className="ending-final">
-          <div className="prologue-panels ending-coronation">
-            <Panel panel={coronationFor(player)} index={0} cursor={coro} onTyped={onCoroTyped} />
-          </div>
-          <div className="ending-card-wrap">
-            <EndingCard
-              player={player}
-              gold={gold}
-              fusions={fusions}
-              onReplay={onReplay}
-              onClose={onClose}
-              ending="A"
-              heroName={heroName}
-              notes={notes}
-            />
-          </div>
-        </div>
+        <div className="ending-card-wrap">{card}</div>
       ) : (
-        <div className="prologue-panels" key={act.id}>
-          {act.panels.map((panel, i) => (
-            <Panel key={i} panel={panel} index={i} cursor={cursor} onTyped={onTyped} />
-          ))}
-        </div>
+        <StoryScene key={act.id} act={act} cursor={cursor} onTyped={onTyped} />
       )}
       <footer className="prologue-footer">
         <span className="prologue-dots" aria-hidden="true">
-          {Array.from({ length: ENDING_STEPS }, (_, i) => (
-            <i key={i} className={i === cursor.act ? "active" : ""} />
-          ))}
+          {!onCard && acts.length > 1 && acts.map((a, i) => <i key={a.id} className={i === cursor.act ? "active" : ""} />)}
         </span>
         <span className="prologue-hint" aria-hidden="true">
           {allTyped ? "" : "點擊畫面：立刻顯示全句"}
         </span>
-        {!onCard && (
-          <button
-            type="button"
-            className={`primary-button ${allTyped ? "is-ready" : ""}`}
-            onClick={nextAct}
-          >
-            下一幕 <ChevronRight size={17} />
+        {!atEnd && (
+          <button type="button" className={`primary-button ${allTyped ? "is-ready" : ""}`} onClick={nextAct}>
+            {cursor.act === acts.length - 1 ? "看結算" : "下一幕"} <ChevronRight size={17} />
           </button>
         )}
+        {atEnd && closing}
       </footer>
     </section>
   );

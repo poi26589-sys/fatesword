@@ -41,6 +41,8 @@ export const ROUTE_HISTORY_KEY: string;
 export const UNLUCKY_BONUS_KEY: string;
 export const UNLUCKY_BONUS: number;
 export const UNLUCKY_MIN_STEPS: number;
+export function unlockedEndings(medals?: readonly string[], history?: readonly ClearEntry[]): EndingId[];
+export function medalReplay(medalId: string, medals?: readonly string[], unlocked?: readonly EndingId[]): EndingId | "gallery" | null;
 export function readClearHistory(storage?: Store): ClearEntry[];
 export function qualifiesForHiddenEnding(history: readonly ClearEntry[]): boolean;
 export function determineEnding(player: any, opts?: { history?: readonly ClearEntry[]; medals?: number }): EndingId;

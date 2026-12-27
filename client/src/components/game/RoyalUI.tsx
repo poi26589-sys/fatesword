@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CAST, CAST_IDS, MONSTERS, monsterClan, withHero, type CastId } from "../../data/cast.js";
 import { affinityStage, monsterStage, monsterValue, type Romance } from "../../systems/affinity.js";
-import { ENDINGS, endingLines, type EndingId } from "../../systems/endings.js";
+import { ENDINGS, type EndingId } from "../../systems/endings.js";
 import { CODEX_CHARACTERS, CODEX_HONEYMOON_CG, VFX_HEART_ATTACK, endingCg } from "./assets";
 import { Modal } from "./GameUI";
 import "./royal.css";
@@ -271,6 +271,8 @@ export function RoyalCodex({
   cgUnlocked,
   endingsSeen = [],
   sketches = false,
+  initialTab = "files",
+  onReplay,
 }: {
   onClose: () => void;
   cgUnlocked: boolean;
@@ -278,8 +280,11 @@ export function RoyalCodex({
   endingsSeen?: readonly string[];
   /** 全職業制霸: the line-art view of the character banner. */
   sketches?: boolean;
+  initialTab?: "files" | "honeymoon" | "endings";
+  /** 重溫結局: play an ending again, view only. */
+  onReplay?: (id: EndingId) => void;
 }) {
-  const [tab, setTab] = useState<"files" | "honeymoon" | "endings">("files");
+  const [tab, setTab] = useState<"files" | "honeymoon" | "endings">(initialTab);
   const [lineArt, setLineArt] = useState(false);
   const seen = Object.values(ENDINGS).filter(e => endingsSeen.includes(e.id));
   return (
@@ -320,16 +325,20 @@ export function RoyalCodex({
             onClick={() => setTab("endings")}
             data-testid="codex-tab-endings"
           >
-            結局 CG 收藏
+            🎬 結局回顧／CG 畫廊
           </button>
         </div>
         {tab === "endings" ? (
           <section className="codex-page" role="tabpanel" data-testid="codex-endings">
+            {seen.length > 0 && <p className="codex-replay-hint">點選結局就能重溫 CG、劇情與漫畫。只供觀賞，不影響目前的冒險與存檔。</p>}
             {seen.length ? (
               <div className="codex-cg-grid">
                 {seen.map(e => (
                   <figure key={e.id} data-cg={e.id}>
-                    <SafeImage src={endingCg(e.image!)} alt={e.title} />
+                    <button type="button" className="codex-cg-replay" onClick={() => onReplay?.(e.id)} aria-label={`重溫結局：${e.title}`}>
+                      <SafeImage src={endingCg(e.image!)} alt={e.title} />
+                      <span aria-hidden="true">▶ 重溫結局</span>
+                    </button>
                     <figcaption>{e.title}</figcaption>
                   </figure>
                 ))}
@@ -391,35 +400,5 @@ export function RoyalCodex({
         )}
       </div>
     </Modal>
-  );
-}
-
-/** Every ending but A (which plays the comic first): CG + story + result card. */
-export function BranchEnding({
-  ending,
-  heroName,
-  player,
-  children,
-}: {
-  ending: EndingId;
-  heroName: string;
-  player?: any;
-  children: ReactNode;
-}) {
-  const info = ENDINGS[ending];
-  return (
-    <section className={`prologue-stage ending-stage branch-ending is-${ending}`} data-testid="ending" data-ending={ending}>
-      <div className="branch-ending-grid">
-        <article className="branch-ending-story">
-          <span className="ending-ribbon">{info.ribbon}</span>
-          <h1>《{info.title}》</h1>
-          <SafeImage className="branch-ending-art" src={info.image ? endingCg(info.image) : null} alt={info.title} />
-          {endingLines(ending, player).map(line => (
-            <p key={line}>{withHero(line, heroName)}</p>
-          ))}
-        </article>
-        <div className="ending-card-wrap">{children}</div>
-      </div>
-    </section>
   );
 }

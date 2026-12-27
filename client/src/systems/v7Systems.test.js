@@ -3,7 +3,7 @@ import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ACHIEVEMENTS, ROYAL_ACHIEVEMENTS } from "./achievements.js";
 import { newRomance, applyAffinity } from "./affinity.js";
-import { drawSpecials, openShop, purchaseAffinity, restockChain, sellItem, specialsOpen } from "./blackMarket.js";
+import { STOCK_ODDS, drawSpecials, openShop, purchaseAffinity, restockChain, sellItem, specialsOpen } from "./blackMarket.js";
 import {
   canUseBattleItem,
   createCombat,
@@ -132,6 +132,14 @@ describe("黑市雙刃劍", () => {
     expect(drawSpecials(() => 0.99, {}, { darkCloud: true })).toEqual(["maskPearl", "maskCharcoal"]);
     expect(drawSpecials(() => 0.99, {}, { darkCloud: true, maskBought: "maskPearl" })).toEqual([]);
   });
+  it("沒有劇情時多半不擺攤：雙刃劍各 25%，面膜 10% 且最多一款", () => {
+    expect(STOCK_ODDS).toEqual({ doubleEdged: 0.25, forbiddenBook: 0.25, mask: 0.1 });
+    expect(drawSpecials(() => 0.25, {}, { chapter: 2, hpRatio: 0.5 })).toEqual([]);
+    const masks = r => drawSpecials(r, {}, { chapter: 1 }).filter(id => id.startsWith("mask"));
+    expect(masks(() => 0)).toEqual(["maskPearl"]);
+    const seq = [0.9, 0.9, 0.05, 0.9]; // 考勤表、秘笈沒中；面膜中，抽到第二款
+    expect(masks(() => seq.shift())).toEqual(["maskCharcoal"]);
+  });
   it("story goods never show up early, whatever the dice say", () => {
     for (const chapter of [1, 2, 3])
       for (const hpRatio of [0.1, 1]) {
@@ -144,7 +152,7 @@ describe("黑市雙刃劍", () => {
     expect(drawSpecials(() => 0.99, {}, { romance: { ...rage, heartMode: true, bookDelivered: true } })).toEqual(["sunglasses"]);
   });
   it("the others follow the chapter and the hero's HP", () => {
-    const at = opts => drawSpecials(() => 0.5, {}, opts);
+    const at = opts => drawSpecials(() => 0.2, {}, opts).filter(id => id !== "forbiddenBook");
     expect(at({ chapter: 1 })).toEqual(["timecard"]);
     expect(at({ chapter: 2 })).toEqual(["timecard", "fakePillow"]);
     expect(at({ chapter: 3 })).toEqual(["fakePillow"]);

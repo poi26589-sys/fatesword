@@ -1,3 +1,5 @@
+import type { EndingId } from "../systems/endings.js";
+
 /** Scene art id (see components/game/ComicArt.tsx SCENES). */
 export type PrologueCast =
   | "demon"
@@ -6,11 +8,6 @@ export type PrologueCast =
   | "scroll"
   | "goddess"
   | "party"
-  | "human"
-  | "hug"
-  | "toss"
-  | "purify"
-  | "coronation"
   | "dicerules";
 
 export interface ProloguePanel {
@@ -33,7 +30,9 @@ export interface PrologueAct {
   id: string;
   act: string;
   title: string;
-  scene: "night" | "throne" | "fate";
+  scene: "night" | "throne" | "fate" | "ending";
+  /** True ending: one full picture (STORY_ART id) for the whole act. */
+  art?: string;
   panels: readonly ProloguePanel[];
 }
 
@@ -49,6 +48,5 @@ export const CLASS_QUIPS: Readonly<Record<string, ClassQuip>>;
 export const ENDING_TITLE: string;
 export const ENDING_ACTS: readonly PrologueAct[];
 export function endingActsFor(player: any): readonly PrologueAct[];
-export function coronationFor(player: any): ProloguePanel;
-/** True ending 3/3: the coronation panel beside the result card. */
-export const ENDING_CORONATION: ProloguePanel;
+export const BRANCH_ACTS: Readonly<Partial<Record<EndingId, readonly Omit<PrologueAct, "act">[]>>>;
+export function endingShow(ending: EndingId, player?: any, heroName?: string): readonly PrologueAct[];

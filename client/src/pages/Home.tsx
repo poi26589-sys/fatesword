@@ -66,13 +66,11 @@ import {
 } from "../components/game/GameUI";
 import ShrineFlow from "../components/game/ShrineFlow";
 import {
-  HERO_BATTLE_SHEET,
   VFX_AFRICA_CLOUD,
   VFX_EUROPE_HALO,
   VFX_WHITE_PLATE,
   VFX_HEART_ATTACK,
-  heroSprite,
-  isMirroredEnemy,
+  battleHero,
   endingCg,
   monsterArt,
   monsterSprite,
@@ -125,6 +123,7 @@ import {
   recordRunRoute,
   takeUnluckyBonus,
   type EndingId,
+  unlockedEndings,
 } from "../systems/endings.js";
 import { CAMP_RULES, CHAPTER_REST_HEAL } from "../data/balance.js";
 import { BATTLE_ITEM_LIST } from "../data/battleItems.js";
@@ -216,7 +215,7 @@ import ComicImpact, { emitComicImpact } from "../components/game/ComicImpact";
 import PrologueComic from "../components/game/PrologueComic";
 
 const PROLOGUE_SEEN_KEY = "fatesword.prologueSeen";
-import EndingComic from "../components/game/EndingComic";
+import EndingComic, { EndingReplay } from "../components/game/EndingComic";
 import { CLASS_QUIPS } from "../data/story.js";
 import { ROAD_EVENTS_BY_ID } from "../data/roadEvents.js";
 import {
@@ -513,7 +512,10 @@ export default function Home(props: object = {}) {
   const [pity, setPity] = useState(() => readPity());
   // v1.0: adventurer name (3～6 字), 皇家設定集, romance pop-ups, ending branch.
   const [heroName, setHeroName] = useState(() => readHeroName());
-  const [codex, setCodex] = useState(false);
+  const [codex, setCodex] = useState<false | "files" | "endings">(false);
+  // 重溫結局: a view-only overlay, never part of the run (see EndingReplay).
+  const [endingReplay, setEndingReplay] = useState<EndingId | null>(null);
+  const closeEndingReplay = useCallback(() => setEndingReplay(null), []);
   const [popups, setPopups] = useState<RomancePopupKind[]>([]);
   // < 820px: 冒險指南／勳章／設定集／序章 live in the 「☰ 皇家選單」 drawer.
   const [menuOpen, setMenuOpen] = useState(false);
@@ -730,6 +732,8 @@ export default function Home(props: object = {}) {
       setTimeout(() => setToast(`🥲 也太倒楣了吧 QAQ：非酋補償金 +${NEXT_RUN_BONUS.unlucky} 金幣，下局開局入帳！`), 1300);
     }
   }
+  /** Endings the gallery and the medal wall may replay. */
+  const endingsUnlocked = () => unlockedEndings(readAchievements(), readClearHistory());
   /** Final boss down: pick the ending, store the clear, award its medals. */
   function finishRun() {
     const p = playerRef.current;
@@ -826,7 +830,7 @@ export default function Home(props: object = {}) {
   // v1.1 彈窗佇列: romance pop-ups wait until no other dialog is open.
   const modalBusy = Boolean(
     reward || eventOpen || shop || ending || resetConfirm || newRunConfirm ||
-      rules || medals || codex || fusionBook || skillDetail || menuOpen || vaultOpen ||
+      rules || medals || codex || fusionBook || skillDetail || menuOpen || vaultOpen || endingReplay ||
       chapterOpening != null || death || styleAsk || hardlineAsk || vipAsk
   );
   // A defeat closes the run too (route history for the QAQ medal), counts in
@@ -1674,7 +1678,7 @@ export default function Home(props: object = {}) {
       setPlayer(next.player);
       setImpact(false);
       setBusy(false);
-      // Enemy turn: the foes pounce from the left and the hero takes the hit.
+      // Enemy turn: the foes pounce from the right and the hero takes the hit.
       const taken = hpBefore - next.player.hp;
       if (next.phase !== "won" && taken > 0) {
         const strikeKey = Date.now();
@@ -2246,7 +2250,7 @@ export default function Home(props: object = {}) {
           </button>
           <button
             className="nav-button codex-button"
-            onClick={() => setCodex(true)}
+            onClick={() => setCodex("files")}
             data-testid="open-codex"
           >
             <span>📜 皇家設定集</span>
@@ -2834,12 +2838,66 @@ export default function Home(props: object = {}) {
                 {combat ? (
                   <>
                     <div className="battle-field" data-testid="battle-field">
+                    <div
+                      className={`hero-card hero-${player.classId} ${vfx && !vfx.support ? "fx-lunge" : ""} ${enemyStrike ? "fx-struck" : ""} ${player.evil ? "is-evil" : ""} ${player.hp <= 0 ? "dead" : ""}`}
+                      data-hero-card
+                      data-testid="hero-card"
+                    >
+                      {aura && <SupportAura key={aura.key} kind={aura.kind} amount={aura.amount} />}
+                      {enemyStrike && (
+                        <b className="hero-damage" key={enemyStrike.key}>
+                          -{enemyStrike.amount}
+                        </b>
+                      )}
+                      <div
+                        className="hero-portrait"
+                        style={{ "--head-x": `${battleHero(player).head.x}%`, "--head-y": `${battleHero(player).head.y}%` } as CSSProperties}
+                      >
+                        <img
+                          className="hero-art"
+                          src={battleHero(player).src}
+                          alt={`${player.name}的戰鬥立繪`}
+                          draggable={false}
+                        />
+                        {itemCount(player.items, "plate") > 0 && (
+                          <img
+                            className={`hero-luck is-plate ${player.europeAura ? "under-halo" : ""}`}
+                            src={VFX_WHITE_PLATE}
+                            alt="頭頂白瓷盤子（全傷害 +10%）"
+                            data-testid="white-plate"
+                          />
+                        )}
+                        {player.europeAura && (
+                          <img className="hero-luck is-halo" src={VFX_EUROPE_HALO} alt="歐洲人光環（擲出過雙六）" data-testid="europe-halo" />
+                        )}
+                        {player.darkCloud && (
+                          <img className="hero-luck is-cloud" src={VFX_AFRICA_CLOUD} alt="印堂發黑：每場首回合點數 -1" data-testid="africa-cloud" />
+                        )}
+                      </div>
+                      <h3>{player.name}</h3>
+                      <div className="hero-health">
+                        <i style={{ width: `${(Math.max(0, player.hp) / player.maxHp) * 100}%` }} />
+                      </div>
+                      <span className="hero-hp">
+                        {Math.max(0, player.hp)} / {player.maxHp} HP
+                        {player.shield > 0 && <em className="hero-shield"> 🛡 {player.shield}</em>}
+                      </span>
+                      <div className="status-pills">
+                        {statusPills(player.statuses).map(pill => (
+                          <span key={pill.key}>{pill.label}</span>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="versus" aria-hidden="true">
+                      <b>VS</b>
+                      <small>回合 {combat.turn}</small>
+                    </div>
                     <div className={`enemy-line ${combat.enemies.length > 1 ? "is-multi" : ""}`}>
                       {combat.enemies.map((e: any, ei: number) => {
                         const rank = e.rank ?? (e.id === "kingguard" || e.id === "kingnapper" ? "boss" : e.id === "elite" ? "elite" : "");
                         const art = monsterArt(e);
                         const sprite = monsterSprite(art.tile);
-                        const tauntSide = combat.enemies.length > 1 && ei === 0 ? "left" : "right";
+                        const tauntSide = combat.enemies.length > 1 && ei > 0 ? "right" : "left";
                         const intent = enemyIntent(e, combat);
                         const taunt = enemyTaunt(e, romanceOf(player), combat.chapter);
                         return (
@@ -2919,7 +2977,7 @@ export default function Home(props: object = {}) {
                               />
                             )}
                             <span
-                              className={`enemy-art ${isMirroredEnemy(e.id) ? "is-mirrored" : ""}`}
+                              className="enemy-art"
                               data-monster-tile={art.tile}
                               data-monster-sheet={art.src.split("/").pop()}
                               style={{
@@ -2952,62 +3010,6 @@ export default function Home(props: object = {}) {
                         </button>
                         );
                       })}
-                    </div>
-                    <div className="versus" aria-hidden="true">
-                      <b>VS</b>
-                      <small>回合 {combat.turn}</small>
-                    </div>
-                    <div
-                      className={`hero-card hero-${player.classId} ${vfx && !vfx.support ? "fx-lunge" : ""} ${enemyStrike ? "fx-struck" : ""} ${player.evil ? "is-evil" : ""} ${player.hp <= 0 ? "dead" : ""}`}
-                      data-hero-card
-                      data-testid="hero-card"
-                    >
-                      {aura && <SupportAura key={aura.key} kind={aura.kind} amount={aura.amount} />}
-                      {enemyStrike && (
-                        <b className="hero-damage" key={enemyStrike.key}>
-                          -{enemyStrike.amount}
-                        </b>
-                      )}
-                      <div className="hero-portrait">
-                        <span
-                          className="hero-art"
-                          data-hero-tile={heroSprite(player.classId).tile}
-                          style={{
-                            backgroundImage: `url(${HERO_BATTLE_SHEET})`,
-                            backgroundSize: heroSprite(player.classId).size,
-                            backgroundPosition: heroSprite(player.classId).position,
-                          }}
-                          role="img"
-                          aria-label={`${player.name}的戰鬥立繪`}
-                        />
-                        {itemCount(player.items, "plate") > 0 && (
-                          <img
-                            className={`hero-luck is-plate ${player.europeAura ? "under-halo" : ""}`}
-                            src={VFX_WHITE_PLATE}
-                            alt="頭頂白瓷盤子（全傷害 +10%）"
-                            data-testid="white-plate"
-                          />
-                        )}
-                        {player.europeAura && (
-                          <img className="hero-luck is-halo" src={VFX_EUROPE_HALO} alt="歐洲人光環（擲出過雙六）" data-testid="europe-halo" />
-                        )}
-                        {player.darkCloud && (
-                          <img className="hero-luck is-cloud" src={VFX_AFRICA_CLOUD} alt="印堂發黑：每場首回合點數 -1" data-testid="africa-cloud" />
-                        )}
-                      </div>
-                      <h3>{player.name}</h3>
-                      <div className="hero-health">
-                        <i style={{ width: `${(Math.max(0, player.hp) / player.maxHp) * 100}%` }} />
-                      </div>
-                      <span className="hero-hp">
-                        {Math.max(0, player.hp)} / {player.maxHp} HP
-                        {player.shield > 0 && <em className="hero-shield"> 🛡 {player.shield}</em>}
-                      </span>
-                      <div className="status-pills">
-                        {statusPills(player.statuses).map(pill => (
-                          <span key={pill.key}>{pill.label}</span>
-                        ))}
-                      </div>
                     </div>
                     </div>
                     {combat.phase === "won" && combat.tutorial ? (
@@ -3051,7 +3053,7 @@ export default function Home(props: object = {}) {
                               onClick={finishRun}
                               data-testid="watch-ending"
                             >
-                              觀看結局
+                              {player.ended ? "🔁 再看一次結局" : "觀看結局"}
                             </button>
                             <button
                               className="primary-button"
@@ -3410,7 +3412,11 @@ export default function Home(props: object = {}) {
           onClose={() => setMedals(false)}
           wide
         >
-          <MedalWall unlocked={readAchievements()} />
+          <MedalWall
+            unlocked={readAchievements()}
+            endings={endingsUnlocked()}
+            onReplay={target => (target === "gallery" ? setCodex("endings") : setEndingReplay(target))}
+          />
           <button className="primary-button centered" onClick={() => setMedals(false)}>
             關閉勳章牆
           </button>
@@ -3605,10 +3611,11 @@ export default function Home(props: object = {}) {
               </button>
             </header>
             {[
-              ["📜 皇家設定集", () => setCodex(true)],
+              ["📜 皇家設定集", () => setCodex("files")],
               ["🏆 成就勳章", () => setMedals(true)],
               ["📖 冒險指南", () => setRules(true)],
               ["🎬 重看序章", () => setPrologue("replay")],
+              ["🎞️ 結局回顧／CG 畫廊", () => setCodex("endings")],
               ...(mode === "adventure" ? [["💾 存檔 / 讀檔", () => setVaultOpen(true)]] : []),
               ...(mode === "selection" && hasSaves ? [["📂 讀取存檔", openVaultForLoad]] : []),
               ...(mode !== "title" ? [["🏠 返回封面首頁", toTitle]] : []),
@@ -3637,10 +3644,13 @@ export default function Home(props: object = {}) {
             history: readClearHistory(),
             paparazzi: readAchievements().includes("paparazzi"),
           })}
-          endingsSeen={readClearHistory().map((c: any) => c.ending)}
+          endingsSeen={endingsUnlocked()}
+          initialTab={codex}
+          onReplay={setEndingReplay}
           sketches={readAchievements().includes("allClasses")}
         />
       )}
+      {endingReplay && <EndingReplay ending={endingReplay} heroName={hero} onClose={closeEndingReplay} />}
       {popups[0] && !modalBusy && (
         <RomancePopup
           key={popups[0]}

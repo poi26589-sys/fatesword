@@ -120,29 +120,24 @@ export function MangaMark({
 
 /**
  * Rugged demon king (粗獷猛男): square jaw, thick brows, stubble, spiky hair.
- * `horned` false = the ex-demon after the magic is dispelled (human skin).
  */
 function DemonHead({
   smug = false,
-  horned = true,
   blush = false,
 }: {
   smug?: boolean;
-  horned?: boolean;
   blush?: boolean;
 }) {
-  const skin = horned ? DEMON_SKIN : HUMAN_SKIN;
+  const skin = DEMON_SKIN;
   return (
     <g>
       {/* spiky short hair (back) */}
       <path d="M-30 -4C-38 -44-10 -58 8 -54 32 -50 38 -28 31 -4Z" fill="#1a1020" {...ink} />
-      {horned && (
-        <g>
-          <path d="M-22 -28C-46 -40-56 -64-42 -90-38 -66-26 -52-10 -42Z" fill="#f1e2bd" {...ink} />
-          <path d="M22 -28C46 -40 56 -64 42 -90 38 -66 26 -52 10 -42Z" fill="#f1e2bd" {...ink} />
-          <path d="M-38 -66-28 -62M-41 -54-31 -51M38 -66 28 -62M41 -54 31 -51" stroke="#c9a978" strokeWidth={3} />
-        </g>
-      )}
+      <g>
+        <path d="M-22 -28C-46 -40-56 -64-42 -90-38 -66-26 -52-10 -42Z" fill="#f1e2bd" {...ink} />
+        <path d="M22 -28C46 -40 56 -64 42 -90 38 -66 26 -52 10 -42Z" fill="#f1e2bd" {...ink} />
+        <path d="M-38 -66-28 -62M-41 -54-31 -51M38 -66 28 -62M41 -54 31 -51" stroke="#c9a978" strokeWidth={3} />
+      </g>
       {/* square, chiselled face */}
       <path d="M-27 -16C-27 -40 27 -40 27 -16L28 10C28 24 18 34 0 35-18 34-28 24-28 10Z" fill={skin.base} {...ink} />
       <path d="M14 -32C28 -24 29 -4 28 10 27 24 18 32 8 34 20 18 22-8 14-32Z" fill={skin.shade} />
@@ -153,19 +148,10 @@ function DemonHead({
       {/* thick heavy brows */}
       <path d="M-23 -10-6 -6M23 -10 6 -6" stroke={INK} strokeWidth={6} strokeLinecap="round" />
       {/* narrow fierce eyes */}
-      {horned ? (
-        <g>
-          <path d="M-21 -1-7 1-19 5Z" fill="#ffd84a" stroke={INK} strokeWidth={1.6} />
-          <path d="M21 -1 7 1 19 5Z" fill="#ffd84a" stroke={INK} strokeWidth={1.6} />
-        </g>
-      ) : (
-        <g>
-          <path d="M-20 0Q-14 -3-8 1" stroke={INK} strokeWidth={2.6} fill="none" strokeLinecap="round" />
-          <path d="M20 0Q14 -3 8 1" stroke={INK} strokeWidth={2.6} fill="none" strokeLinecap="round" />
-          <circle cx={-13} cy={3} r={2.6} fill={INK} />
-          <circle cx={13} cy={3} r={2.6} fill={INK} />
-        </g>
-      )}
+      <g>
+        <path d="M-21 -1-7 1-19 5Z" fill="#ffd84a" stroke={INK} strokeWidth={1.6} />
+        <path d="M21 -1 7 1 19 5Z" fill="#ffd84a" stroke={INK} strokeWidth={1.6} />
+      </g>
       {/* strong nose + cheekbones */}
       <path d="M0 0 4 12-2 14" stroke={INK} strokeWidth={2} fill="none" strokeLinecap="round" strokeLinejoin="round" />
       <path d="M-22 9-15 13M22 9 15 13" stroke={skin.shade} strokeWidth={2.2} strokeLinecap="round" />
@@ -190,16 +176,15 @@ function DemonHead({
   );
 }
 
-/** Shared skin palettes: grey-violet demon, tanned human after the dispel. */
+/** Grey-violet demon skin. */
 const DEMON_SKIN = { base: "#b9a3d3", shade: "#937ab6", stubble: "#5b4a6e" };
-const HUMAN_SKIN = { base: "#e9b48a", shade: "#cf9163", stubble: "#6b4a34" };
 
 /**
  * Bare muscular torso (top centre = base of the neck): broad shoulders,
  * pecs and a clearly drawn six-pack.
  */
-function MuscleTorso({ human = false }: { human?: boolean }) {
-  const skin = human ? HUMAN_SKIN : DEMON_SKIN;
+function MuscleTorso() {
+  const skin = DEMON_SKIN;
   const abs = [52, 74, 96];
   return (
     <g>
@@ -224,8 +209,8 @@ function MuscleTorso({ human = false }: { human?: boolean }) {
 }
 
 /** Thick muscular arm from the shoulder (0,0) to a fist at (dx, dy). */
-function MuscleArm({ d, human = false }: { d: string; human?: boolean }) {
-  const skin = human ? HUMAN_SKIN : DEMON_SKIN;
+function MuscleArm({ d }: { d: string }) {
+  const skin = DEMON_SKIN;
   return <path d={d} fill={skin.base} {...ink} />;
 }
 
@@ -277,18 +262,6 @@ function KingHead({ blush = true }: { blush?: boolean }) {
         <path d="M-13 6-15 -9-7 -2 0 -13 7 -2 15 -9 13 6Z" fill="#ffcf3f" {...ink} />
         <circle cx={0} cy={0} r={2.4} fill="#e8283f" stroke={INK} strokeWidth={1} />
       </g>
-    </g>
-  );
-}
-
-/** The king's royal robe body (top centre = neck), for carry/hug scenes. */
-function KingRobe() {
-  return (
-    <g>
-      <path d="M-34 6C-30 -6 30 -6 34 6L42 120H-42Z" fill="#c0392b" {...ink} />
-      <path d="M-30 10C-14 22 14 22 30 10 28 26-28 26-30 10Z" fill="#fff8ee" {...ink} />
-      <path d="M-18 16h3M-4 20h3M10 18h3" stroke={INK} strokeWidth={3} strokeLinecap="round" />
-      <path d="M0 24V120" stroke="#ffcf3f" strokeWidth={4} />
     </g>
   );
 }
@@ -517,135 +490,13 @@ export function PartyLineup() {
   );
 }
 
-
-/* ------------------------------------------------------------------------ */
-/* Ending (魔王城 true ending, test build)                                   */
-/* ------------------------------------------------------------------------ */
-
-
-/**
- * The ex-demon after the dispel: open casual shirt over the same
- * six-pack (top centre = base of the neck).
- */
-function OpenShirt({ x = 0, y = 0 }: { x?: number; y?: number }) {
-  return (
-    <g transform={`translate(${x} ${y})`}>
-      <MuscleTorso human />
-      {/* the shirt hangs open on both sides */}
-      <path d="M-58 8C-46 -2-22 -4-14 0L-26 60-30 150H-64Z" fill="#9fd3f0" {...ink} />
-      <path d="M58 8C46 -2 22 -4 14 0L26 60 30 150H64Z" fill="#9fd3f0" {...ink} />
-      <path d="M-14 0-26 26-30 8ZM14 0 26 26 30 8Z" fill="#fff" stroke={INK} strokeWidth={2.2} />
-      <path d="M-44 20-48 150M44 20 48 150" stroke="#7bbbe0" strokeWidth={4} />
-    </g>
-  );
-}
-
-/** Ending act 1: 嘭!! horns break off; a rugged, six-packed ordinary man remains. */
-export function DemonTurnsHuman() {
-  return (
-    <svg className="comic-art" viewBox="0 0 260 300" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-      <g className="comic-burst">
-        <path
-          d="M130 130 150 40 160 116 230 50 178 130 256 140 178 156 236 232 158 176 140 270 126 180 50 246 102 160 6 150 100 128 30 56 116 112Z"
-          fill="#fff9d6"
-          stroke={INK}
-          strokeWidth={3}
-          strokeLinejoin="round"
-        />
-      </g>
-      <g className="comic-shards">
-        <path d="M34 60C20 46 18 26 30 10 32 30 40 42 54 50Z" fill="#f1e2bd" {...ink} />
-        <path d="M226 64C240 50 242 30 230 14 228 34 220 46 206 54Z" fill="#f1e2bd" {...ink} />
-      </g>
-      <g fill="#c9a8ee" stroke={INK} strokeWidth={2.4} opacity={0.9}>
-        <circle cx={40} cy={214} r={16} />
-        <circle cx={28} cy={198} r={10} />
-        <circle cx={224} cy={206} r={15} />
-        <circle cx={238} cy={190} r={9} />
-      </g>
-      <OpenShirt x={130} y={146} />
-      {/* scratching the back of his head, embarrassed */}
-      <MuscleArm human d="M176 160C198 136 198 104 182 88L168 96C180 112 178 136 162 154Z" />
-      <circle cx={176} cy={90} r={11} fill={HUMAN_SKIN.base} {...ink} />
-      <g transform="translate(130 108)">
-        <DemonHead horned={false} blush smug />
-      </g>
-    </svg>
-  );
-}
-
-/** Ending act 2, panel 1: the teary pretty-boy king and the six-packed ex-demon, gazing. */
-export function KingHug() {
-  return (
-    <svg className="comic-art" viewBox="0 0 260 300" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-      <Heart x={24} y={48} s={1.3} />
-      <Heart x={222} y={30} s={1} delay={300} />
-      <Heart x={236} y={126} s={1.2} delay={600} />
-      <Heart x={12} y={150} s={0.9} delay={900} />
-      <Heart x={122} y={18} s={1.1} delay={450} />
-      {/* spring-bed "throne" */}
-      <rect x={6} y={268} width={248} height={20} rx={6} fill="#ffb3cf" {...ink} />
-      <path d="M20 288 28 296 36 288 44 296 52 288M210 288 218 296 226 288 234 296 242 288" stroke={INK} strokeWidth={2.6} fill="none" />
-      {/* ex-demon (right) */}
-      <OpenShirt x={176} y={128} />
-      <g transform="translate(174 92) rotate(-10)">
-        <DemonHead horned={false} blush smug />
-      </g>
-      {/* king (left), clinging */}
-      <g transform="translate(82 136)">
-        <KingRobe />
-      </g>
-      <path d="M106 160C140 150 170 160 196 176L192 192C168 180 142 176 112 180Z" fill="#c0392b" {...ink} />
-      <ellipse cx={198} cy={186} rx={10} ry={8} fill="#ffe4cc" {...ink} />
-      {/* his strong arm around the king's waist */}
-      <MuscleArm human d="M140 186C120 196 98 200 82 194L80 208C100 216 124 212 146 202Z" />
-      <g transform="translate(86 104) rotate(12)">
-        <KingHead />
-      </g>
-    </svg>
-  );
-}
-
-/** Ending act 2, panel 2: the freshly signed abdication contract flies at you. */
-export function ContractToss() {
-  return (
-    <svg className="comic-art" viewBox="0 0 260 300" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
-      <g className="comic-impact-lines" stroke={INK} strokeWidth={4} strokeLinecap="round">
-        <path d="M8 120 40 130M14 170 44 166M20 220 50 204M230 60 204 80M246 110 214 120" />
-      </g>
-      <g className="comic-toss" transform="rotate(12 140 150)">
-        <rect x={50} y={52} width={180} height={190} rx={4} fill="#fff1c9" {...ink} />
-        <rect x={42} y={40} width={196} height={18} rx={9} fill="#f3d999" {...ink} />
-        <rect x={42} y={236} width={196} height={18} rx={9} fill="#f3d999" {...ink} />
-        <text x={140} y={86} textAnchor="middle" className="comic-contract-title">王位自願放棄暨</text>
-        <text x={140} y={108} textAnchor="middle" className="comic-contract-title">繼承權移交切結書</text>
-        <path d="M70 128H210M70 142H196M70 156H204" stroke="#c8b07a" strokeWidth={4} strokeLinecap="round" />
-        <text x={72} y={196} className="comic-contract-sign">簽名：</text>
-        {/* hasty royal scribble */}
-        <path d="M112 196C120 176 126 206 134 186S146 200 152 184 166 204 176 188 188 198 196 192" stroke="#1d3fbf" strokeWidth={3} fill="none" strokeLinecap="round" />
-        <circle cx={196} cy={220} r={14} fill="none" stroke="#d62839" strokeWidth={3} />
-        <text x={196} y={226} textAnchor="middle" className="comic-contract-seal">准</text>
-      </g>
-      {/* the king's quill hand, mid-flick */}
-      <path d="M0 300C10 262 40 246 66 252L70 268C48 268 30 282 24 300Z" fill="#c0392b" {...ink} />
-      <circle cx={70} cy={258} r={11} fill="#f2c29b" {...ink} />
-      <path d="M72 252 108 206 112 210 78 258Z" fill="#fff" {...ink} />
-    </svg>
-  );
-}
-
 export const SCENES = {
   demon: DemonBreakIn,
-  purify: DemonTurnsHuman, // fallback for the true-ending purify panel
   carry: PrincessCarry,
   princess: PrincessFakeCry,
   scroll: ContractSlam,
   goddess: GoddessDescends,
   dicerules: GoddessDescends, // fallback for the dice-rules panel
   party: PartyLineup,
-  human: DemonTurnsHuman,
-  hug: KingHug,
-  toss: ContractToss,
-  coronation: PrincessFakeCry, // fallback for the true-ending coronation panel
 } as const;
 export type SceneId = keyof typeof SCENES;

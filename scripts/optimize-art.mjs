@@ -5,7 +5,7 @@
  *
  * - Class portraits are cut-outs: put them in art-source/portraits/ and run
  *   scripts/cut-cutouts.mjs instead (this script leaves them alone).
- * - Story art (intro-*, goddess-*, ending-*, cg-end-*, e.g. intro-2a-fakecry,
+ * - Story art (intro-*, goddess-*, ending-*, end-*, cg-end-*, e.g. intro-2a-fakecry,
  *   cg-end-a) → images/story/*.webp, wherever you dropped them.
  * - Skill sheets in images/skills/ → images/skills/*.webp
  * Re-running is safe: a PNG is only processed when it is in public/.
@@ -19,7 +19,7 @@ const PUBLIC = path.join(ROOT, "client", "public", "images");
 const SOURCE = path.join(ROOT, "art-source");
 
 const PORTRAITS = ["swordsman", "mage", "priest", "assassin"];
-const isStory = base => /^(intro|goddess|ending|cg-end)-/.test(base);
+const isStory = base => /^(intro|goddess|ending|cg-end|true-ending|end)-/.test(base);
 
 function targetFor(rel) {
   const base = path.basename(rel, ".png");

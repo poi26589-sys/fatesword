@@ -282,7 +282,7 @@
 }
 
 /* ---------- enemy card reaction ---------- */
-.enemy-card.fx-hit {
+.single-screen .battle-field .enemy-card.fx-hit {
   animation: vfxShake 300ms linear;
 }
 .enemy-card.fx-hit::after {

@@ -25,11 +25,12 @@ const AVATARS: Record<string, string> = {
   swordsman: image("avatars/swordsman.webp"),
   mage: image("avatars/mage.webp"),
   priest: image("avatars/priest.webp"),
+  priestevil: image("avatars/priestevil.webp"),
   assassin: image("avatars/assassin.webp"),
 };
-/** Small-frame picture; the dark priest has no avatar and keeps the cut-out. */
+/** Small-frame picture (the dark priest has one of its own). */
 export function avatarFor(player: { classId: string; evil?: boolean }): string {
-  return player.classId === "priest" && player.evil ? ASSETS.priestevil : AVATARS[player.classId] || AVATARS.swordsman;
+  return player.classId === "priest" && player.evil ? AVATARS.priestevil : AVATARS[player.classId] || AVATARS.swordsman;
 }
 
 export function portraitFor(player: {
@@ -48,7 +49,6 @@ export function portraitFor(player: {
  */
 /** v7 結局 CG by file name (systems/endings.js `image`). */
 export const endingCg = (file: string) => image(`story/${file}`);
-const ENDING_A = endingCg("cg-end-a.webp");
 
 export const STORY_ART: Record<string, { src: string; position: string; alt: string }> = {
   // 破窗而入登場：月光、玻璃碎片、伸手的撒旦，兩旁嚇跑的衛兵
@@ -59,13 +59,29 @@ export const STORY_ART: Record<string, { src: string; position: string; alt: str
   goddess: { src: image("story/goddess-smug.webp"), position: "49% 15%", alt: "腹黑機率女神叉腰得意地笑，身旁飄著兩顆巨大骰子" },
   // 序章第三幕：命運雙骰規則說明（祭壇上的兩個骰槽）
   dicerules: { src: image("shrine-dice-altar.webp"), position: "50% 40%", alt: "命運祭壇上兩個發光的骰槽，旁邊散落水晶骰子" },
-  // 結局 A 的四格漫畫與第三幕共用一張 v7 CG，每格取不同區域。
-  // 不借用其他結局的 CG，免得提前爆雷（結局 D 尤其不能露出）。
-  purify: { src: ENDING_A, position: "100% 0%", alt: "魔力化成愛心煙火在天空炸開，機率女神舉杯歡呼" },
-  human: { src: ENDING_A, position: "0% 0%", alt: "撒旦穿著花襯衫爽朗大笑，身旁是別西卜" },
-  hug: { src: ENDING_A, position: "0% 0%", alt: "別西卜抱著貓咪頸枕，笑著靠在撒旦身邊" },
-  toss: { src: ENDING_A, position: "46% 0%", alt: "莉莉絲戴著墨鏡，高舉簽好名的王位放棄契約書" },
-  cruise: { src: ENDING_A, position: "50% 40%", alt: "豪華郵輪甲板上，莉莉絲敷面膜戴墨鏡，全員公費出遊" },
+  // 真結局五幕：四張前置分鏡，最後是結局 A 的總合照（完整顯示，不裁切）。
+  "ending-human": { src: image("story/true-ending-01-human-satan.webp"), position: "50% 50%", alt: "惡魔角化成光點消散，撒旦變回普通人害羞地摸著頭，別西卜感動落淚，莉莉絲在一旁插腰" },
+  "ending-coronation": { src: image("story/true-ending-02-queen-coronation.webp"), position: "50% 50%", alt: "莉莉絲戴上王冠、高舉權杖登上王位，別西卜捧著簽好的契約書，全員歡呼" },
+  "ending-packing": { src: image("story/true-ending-03-vacation-prep.webp"), position: "50% 50%", alt: "全員換上花襯衫拖著行李，莉莉絲戴墨鏡秀出船票，港邊停著豪華郵輪" },
+  "ending-boarding": { src: image("story/true-ending-04-cruise-boarding.webp"), position: "50% 50%", alt: "莉莉絲在郵輪甲板的紅毯上張開雙臂迎賓，撒旦與別西卜端著飲料" },
+  "ending-photo": { src: endingCg("cg-end-a.webp"), position: "50% 50%", alt: "豪華郵輪甲板上的全員總合照" },
+  // 其他結局：兩張前置分鏡，最後是該結局的大 CG（data/story.js endingShow）。
+  "end-b1-01": { src: endingCg("end-b1-01-parade.webp"), position: "50% 50%", alt: "史萊姆和小羊抬著大花轎，別西卜與撒旦穿著紅色喜服撒紅包，莉莉絲拿著算盤兩眼發光" },
+  "end-b1-02": { src: endingCg("end-b1-02-ceremony.webp"), position: "50% 50%", alt: "別西卜與撒旦牽著紅綵球互相鞠躬，四大職業在兩旁敲鑼打鼓" },
+  "end-b2-01": { src: endingCg("end-b2-01-aisle.webp"), position: "50% 50%", alt: "別西卜與撒旦穿著禮服牽手走過教堂紅毯，長翅膀的史萊姆撒花瓣，莉莉絲拿手帕拭淚" },
+  "end-b2-02": { src: endingCg("end-b2-02-bouquet.webp"), position: "50% 50%", alt: "捧花飛過空中，四大職業與莉莉絲伸長了手往前衝" },
+  "end-b3-01": { src: endingCg("end-b3-01-omikuji.webp"), position: "50% 50%", alt: "神社前抽籤，撒旦抽到大凶頭頂烏雲，別西卜舉著發光的大吉" },
+  "end-b3-02": { src: endingCg("end-b3-02-sake.webp"), position: "50% 50%", alt: "櫻花樹下別西卜與撒旦舉杯對飲，莉莉絲舉杯，史萊姆與九尾小狐狸打太鼓" },
+  "end-c-01": { src: endingCg("end-c-01-audit.webp"), position: "50% 50%", alt: "莉莉絲用紅筆查帳，旁邊是比人高的帳單，撒旦與別西卜被紅緞帶綁著發抖" },
+  "end-c-02": { src: endingCg("end-c-02-corporate.webp"), position: "50% 50%", alt: "魔王城變成辦公室，撒旦穿西裝倒咖啡，莉莉絲拿著兩張獎金券" },
+  "end-e-01": { src: endingCg("end-e-01-chaos.webp"), position: "50% 50%", alt: "巨大的彩虹骰子砸進大廳，機率女神坐在雲上喝珍奶，所有人嚇得張大嘴" },
+  "end-e-02": { src: endingCg("end-e-02-party.webp"), position: "50% 50%", alt: "全員圍著圓桌舉杯，史萊姆、小羊與空手道雞在前面跳舞" },
+  "cg-B1": { src: endingCg("cg-end-b1.webp"), position: "50% 50%", alt: "中式婚禮的喜堂上，眾人搶紅包與花球" },
+  "cg-B2": { src: endingCg("cg-end-b2.webp"), position: "50% 50%", alt: "哥德教堂裡兩人深情對望，捧花飛向戴墨鏡的冒險者" },
+  "cg-B3": { src: endingCg("cg-end-b3.webp"), position: "50% 50%", alt: "鳥居與溫泉前的和服婚禮，冒險者高舉大吉" },
+  "cg-C": { src: endingCg("cg-end-c.webp"), position: "50% 50%", alt: "深夜的王宮裡，眾人埋在公文堆中加班" },
+  "cg-D": { src: endingCg("cg-end-d.webp"), position: "50% 50%", alt: "別西卜獨自在王座前批公文，撒旦在門口回頭" },
+  "cg-E": { src: endingCg("cg-end-e.webp"), position: "50% 50%", alt: "鳥居、燈籠與教堂混在一起的婚禮，眾人舉杯歡呼" },
 };
 /** The smug goddess picture used by the goddess-nap pop-in and the lake. */
 export const GODDESS_SMUG = image("story/goddess-smug.webp");
@@ -215,14 +231,22 @@ export function monsterTile(enemy: { id?: string; type?: string }): number {
   if (id in MONSTER_TILE_BY_ID) return MONSTER_TILE_BY_ID[id];
   return MONSTER_TILE_BY_TYPE[String(enemy?.type ?? "")] ?? 0;
 }
-/** The second of a pair faces the other way so the two read as different foes. */
-export function isMirroredEnemy(id: string) {
-  return /-b$/.test(String(id));
+/**
+ * Battle sprites: full-body cut-outs facing right, feet on the bottom edge.
+ * `head` is where the crown of the head sits (% of the square picture), so the
+ * halo, plate and rain cloud land on each fighter's own head.
+ */
+const BATTLE_HEROES = {
+  swordsman: { src: image("battle/swordsman-battle.webp"), head: { x: 33, y: 13 } },
+  mage: { src: image("battle/mage-battle.webp"), head: { x: 41, y: 9 } },
+  priest: { src: image("battle/priest-battle.webp"), head: { x: 43, y: 8 } },
+  priestevil: { src: image("battle/priest-evil-battle.webp"), head: { x: 50, y: 8 } },
+  assassin: { src: image("battle/assassin-battle.webp"), head: { x: 58, y: 9 } },
+};
+export function battleHero(player: { classId: string; evil?: boolean }) {
+  const id = player.classId === "priest" && player.evil ? "priestevil" : player.classId;
+  return BATTLE_HEROES[id as keyof typeof BATTLE_HEROES] ?? BATTLE_HEROES.swordsman;
 }
-
-/** 2×2 battle sheet: swordsman, mage / priest, assassin — all facing left. */
-export const HERO_BATTLE_SHEET = image("heroes-battle-sheet.webp");
-const HERO_TILE: Record<string, number> = { swordsman: 0, mage: 1, priest: 2, assassin: 3 };
 /**
  * background-size / -position for tile (col,row) of an n×n sheet, zoomed in
  * by `zoom` so the gold frame painted around every tile is cropped away.
@@ -232,13 +256,8 @@ function croppedTile(col: number, row: number, n: number, zoom: number) {
   const size = `${n * zoom * 100}% ${n * zoom * 100}%`;
   return { size, position: `${at(col).toFixed(2)}% ${at(row).toFixed(2)}%` };
 }
-/** How much the battle tiles are zoomed to hide their painted frames. */
-export const HERO_TILE_ZOOM = 1.14;
+/** How much the monster tiles are zoomed to hide their painted frames. */
 export const MONSTER_TILE_ZOOM = 1.18;
-export function heroSprite(classId: string) {
-  const tile = HERO_TILE[classId] ?? 0;
-  return { tile, ...croppedTile(tile % 2, Math.floor(tile / 2), 2, HERO_TILE_ZOOM) };
-}
 /** 黑市商人・阿財 portrait (the SVG goblin is the fallback). */
 export const MERCHANT_PORTRAIT = image("merchant-goblin.webp");
 

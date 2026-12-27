@@ -376,11 +376,17 @@ export function Modal({
   portal?: boolean;
   className?: string;
 }) {
+  const backdrop = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const old = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const fn = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose?.();
+      // Stacked dialogs: one Esc closes only the top one.
+      if (e.key !== "Escape" || !onClose || e.defaultPrevented) return;
+      const open = document.querySelectorAll(".modal-backdrop");
+      if (open[open.length - 1] !== backdrop.current) return;
+      e.preventDefault();
+      onClose();
     };
     window.addEventListener("keydown", fn);
     return () => {
@@ -389,7 +395,7 @@ export function Modal({
     };
   }, [onClose]);
   const dialog = (
-    <div className={`modal-backdrop ${portal ? "is-portal" : ""}`}>
+    <div ref={backdrop} className={`modal-backdrop ${portal ? "is-portal" : ""}`}>
       <section
         className={`game-modal ${wide ? "wide" : ""} ${className}`}
         role="dialog"

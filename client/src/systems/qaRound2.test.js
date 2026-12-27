@@ -3,7 +3,7 @@ import { createCombat, createPlayer, enemyIntent, makeSkill, persuade, useSkill 
 import { bookFight, planFight } from "./bookings.js";
 import { ENDINGS, endingLines, routeStyles } from "./endings.js";
 import { applyRoadEventChoice } from "./roadEventEngine.js";
-import { ENDING_ACTS, coronationFor, endingActsFor } from "../data/story.js";
+import { ENDING_ACTS, endingActsFor } from "../data/story.js";
 import { shareText } from "../data/shareStats.js";
 import { statusPills } from "../data/statusLabels.js";
 import { enemyTaunt } from "../data/enemyTaunts.js";
@@ -203,7 +203,8 @@ describe("QA 文案", () => {
     expect(endingLines("A", p({ romance: mood("lilith", -4) }))[3]).toContain("退件");
     expect(endingActsFor({ wonByTalk: true })[0].panels[0].narration).not.toContain("最後一擊");
     expect(endingActsFor({})).toBe(ENDING_ACTS);
-    expect(coronationFor(p({ romance: mood("lilith", -4) })).line).not.toContain("調漲");
+    expect(JSON.stringify(endingActsFor(p({ romance: mood("lilith", -4) })))).not.toContain("調漲");
+    expect(JSON.stringify(endingActsFor(p()))).toContain("調漲");
   });
   it("#8 the share text names the ending", () => {
     expect(shareText({ className: "劍士", player: {}, endingTitle: ENDINGS.C.title })).toContain(ENDINGS.C.title);

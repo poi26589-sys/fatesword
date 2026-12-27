@@ -61,8 +61,8 @@ export function drawShelf(rng = Math.random, size = MERCHANT_RULES.shelfSize, it
   return drawGoods(shelfPool(items, slots), size, rng, limits);
 }
 
-/** v7 stock odds per stall. */
-export const STOCK_ODDS = Object.freeze({ doubleEdged: 0.6, forbiddenBook: 0.25, mask: 0.35 });
+/** Stock odds per stall for goods the story does not need: 雙刃劍 is a surprise, not a fixture. */
+export const STOCK_ODDS = Object.freeze({ doubleEdged: 0.25, forbiddenBook: 0.25, mask: 0.1 });
 /** 皇室報帳單 and 阿財的良心券. */
 export { EXPENSE_NOTE_VALUE };
 export const LEEK_DISCOUNT = 0.1;
@@ -100,9 +100,9 @@ const SPECIAL_WHEN = Object.freeze({
 
 /**
  * v7 雙刃劍專區 (rolled once per visit): the story goods (chainGoods), each
- * other double-edged good (once per run) 60% when its chapter／need fits, the 《禁忌的跨職秘笈》
+ * other double-edged good (once per run) 25% when its chapter／need fits, the 《禁忌的跨職秘笈》
  * 25% (once per run), and the two exclusive masks — always both while 印堂發黑,
- * otherwise 35%; gone for the run once one is bought.
+ * otherwise 10% for a single one (to resell); gone for the run once one is bought.
  */
 export function drawSpecials(
   rng = Math.random,
@@ -117,7 +117,8 @@ export function drawSpecials(
   }
   if (!bought?.[FORBIDDEN_BOOK.id] && !itemCount(items, "plate") && rng() < STOCK_ODDS.forbiddenBook) out.push(FORBIDDEN_BOOK.id);
   const maskDone = maskBought || MASKS.some(mask => bought?.[mask.id]);
-  if (!maskDone && (darkCloud || rng() < STOCK_ODDS.mask)) out.push(...MASKS.map(mask => mask.id));
+  if (!maskDone && darkCloud) out.push(...MASKS.map(mask => mask.id));
+  else if (!maskDone && rng() < STOCK_ODDS.mask) out.push(MASKS[rng() < 0.5 ? 0 : 1].id);
   return out;
 }
 

@@ -5,6 +5,7 @@ import {
   ROYAL_ACHIEVEMENTS,
   type Achievement,
 } from "../../systems/achievements.js";
+import { medalReplay, type EndingId } from "../../systems/endings.js";
 import { badgeFor } from "./badges";
 
 /** Badge art when it was supplied, otherwise the medal's emoji. */
@@ -28,8 +29,19 @@ export function medalCount(unlocked: readonly string[]) {
   return `${ROYAL_ACHIEVEMENTS.filter(a => unlocked.includes(a.id)).length} / ${ROYAL_ACHIEVEMENTS.length}`;
 }
 
-/** 皇家冒險者勳章牆: the 44 royal medals by series, then the souvenirs. */
-export function MedalWall({ unlocked }: { unlocked: readonly string[] }) {
+/**
+ * 皇家冒險者勳章牆: the 44 royal medals by series, then the souvenirs. An
+ * unlocked ending medal is a button that replays its ending (view only).
+ */
+export function MedalWall({
+  unlocked,
+  endings = [],
+  onReplay,
+}: {
+  unlocked: readonly string[];
+  endings?: readonly EndingId[];
+  onReplay?: (target: EndingId | "gallery") => void;
+}) {
   return (
     <>
       {ACHIEVEMENT_GROUPS.map(group => (
@@ -39,10 +51,13 @@ export function MedalWall({ unlocked }: { unlocked: readonly string[] }) {
             {ACHIEVEMENTS.filter(a => a.group === group.id).map(a => {
               const got = unlocked.includes(a.id);
               const secret = a.hidden && !got;
+              const replay = onReplay ? medalReplay(a.id, unlocked, endings) : null;
+              const Tag = replay ? "button" : "div";
               return (
-                <div
+                <Tag
                   key={a.id}
-                  className={`medal ${got ? "is-unlocked" : ""} ${a.legend ? "is-legend" : ""} ${secret ? "is-secret" : ""}`}
+                  {...(replay ? { type: "button" as const, onClick: () => onReplay!(replay) } : {})}
+                  className={`medal ${replay ? "is-replay" : ""} ${got ? "is-unlocked" : ""} ${a.legend ? "is-legend" : ""} ${secret ? "is-secret" : ""}`}
                   data-medal={a.id}
                 >
                   {a.code && <span className="medal-code">{a.code}</span>}
@@ -53,7 +68,8 @@ export function MedalWall({ unlocked }: { unlocked: readonly string[] }) {
                   <em>{secret ? "隱藏成就" : a.formula}</em>
                   <small>{secret ? `謎語：${a.riddle}` : a.hint}</small>
                   {got && a.reward && <small className="medal-reward">🎁 {a.reward}</small>}
-                </div>
+                  {replay && <span className="medal-replay">{replay === "gallery" ? "🎬 選擇要重溫的結局" : "▶ 重溫結局"}</span>}
+                </Tag>
               );
             })}
           </div>
