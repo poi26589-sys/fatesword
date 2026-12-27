@@ -1,0 +1,70 @@
+/* Status pictures on the fighters. --front / --back: the side facing the
+   opponent and the one behind (hero on the left, foes on the right). */
+.battle-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+.battle-fx > img {
+  position: absolute;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  animation: fxIn 260ms cubic-bezier(0.2, 1.5, 0.4, 1) both, fxFloat 2.6s ease-in-out 260ms infinite;
+}
+.single-screen .enemy-portrait .battle-fx > img { height: auto; max-width: none; max-height: none; }
+.battle-fx .fx-shield { width: 34%; bottom: 20%; }
+.battle-fx.is-hero .fx-shield { right: -7%; }
+.battle-fx.is-enemy .fx-shield { left: -7%; }
+.battle-fx .fx-burn { width: 28%; bottom: 14%; }
+.battle-fx.is-hero .fx-burn { left: -4%; }
+.battle-fx.is-enemy .fx-burn { right: -4%; }
+.battle-fx .fx-poison { width: 30%; top: 14%; }
+.battle-fx.is-hero .fx-poison { left: -9%; }
+.battle-fx.is-enemy .fx-poison { right: -9%; }
+.battle-fx .fx-freeze { left: 21%; bottom: 6%; width: 58%; opacity: 0.88; animation-name: fxIn; }
+.battle-fx .fx-smoke { left: 6%; bottom: 8%; width: 88%; opacity: 0.62; }
+.battle-fx .fx-invincible { left: -4%; top: -6%; width: 108%; opacity: 0.85; }
+.battle-fx .fx-stun { left: 20%; top: 0; width: 60%; }
+.battle-fx.is-hero .fx-stun { left: calc(var(--head-x) - 26%); top: calc(var(--head-y) - 4%); width: 52%; }
+.battle-fx .fx-sunglasses { left: calc(var(--head-x, 50%) - 12%); top: calc(var(--head-y, 20%) + 16%); width: 34%; }
+.battle-fx > img.is-flash { animation: fxFlashOnce 1500ms ease-out both; }
+@keyframes fxIn {
+  from { scale: 0.4; }
+}
+@keyframes fxFloat {
+  50% { transform: translateY(-4px); }
+}
+@keyframes fxFlashOnce {
+  0% { scale: 0.4; opacity: 0; }
+  14% { scale: 1.12; opacity: 1; }
+  24%, 72% { scale: 1; opacity: 1; }
+  100% { scale: 1.06; opacity: 0; }
+}
+/* Out of the page flow: .goddess-pic's own `relative` pushed the whole screen up. */
+.goddess-art.goddess-pic.comic-impact-goddess { position: fixed; }
+/* Phones: below the burst, so she never covers its words. */
+@media (max-width: 760px) {
+  .goddess-art.goddess-pic.comic-impact-goddess { bottom: 12px; width: 130px; }
+}
+/* Long lines (女神睡著) wrap instead of running off the screen. */
+.comic-impact strong.is-long { max-width: 74%; white-space: normal; text-wrap: balance; font-size: clamp(22px, 3.6vw, 38px); }
+/* The picture that pops out over a comic word. */
+.comic-impact-art {
+  width: clamp(110px, 24dvh, 190px);
+  height: auto;
+  margin: -92px 0 4px;
+  filter: drop-shadow(3px 4px 0 #1a1a1a88);
+}
+@media (max-width: 760px) {
+  .comic-impact-art { width: 120px; margin-top: -60px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .battle-fx > img { animation: none; }
+  .battle-fx > img.is-flash { animation: fxStill 1500ms linear both; }
+}
+@keyframes fxStill {
+  0%, 90% { opacity: 1; }
+  100% { opacity: 0; }
+}

@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { CHAPTER_NODES } from "../../systems/routeMap.js";
 import { ENCOUNTERS } from "../../systems/combatEngine.js";
 import { ENDINGS } from "../../systems/endings.js";
-import { ASSETS, SOLO_TILE, MONSTER_SHEET, MONSTER_SHEET_CH2, MONSTER_SHEET_CH3, monsterArt } from "./assets";
+import { monsterArt } from "./assets";
 import { AffinityBar, RoyalCodex, SafeImage } from "./RoyalUI";
 import { newRomance } from "../../systems/affinity.js";
 
@@ -15,36 +15,27 @@ const PUBLIC = path.resolve(__dirname, "../../../public/images");
 describe("v1.0 新圖資源", () => {
   it("every new picture is shipped as WebP (the PNG originals live in art-source/)", () => {
     for (const file of [
-      "monsters-ch2-sheet.webp",
-      "monsters-ch3-sheet.webp",
-      "vfx-heart-attack.webp",
-      "vfx-europe-halo.webp",
-      "vfx-africa-cloud.webp",
-      "codex-characters.webp",
-      "codex-honeymoon-cg.webp",
+      "vfx/vfx-heart-attack.webp",
+      "vfx/vfx-europe-halo.webp",
+      "vfx/vfx-africa-cloud.webp",
+      "characters/codex-characters.webp",
+      "story/codex-honeymoon-cg.webp",
       "battle/swordsman-battle.webp",
-      "skills/skills-cleric-adv.webp",
+      "icons/skills/skills-cleric-adv.webp",
     ])
       expect(fs.existsSync(path.join(PUBLIC, file)), file).toBe(true);
     for (const file of ["monsters-ch2-sheet.png", "monsters-ch3-sheet.png", "vfx-heart-attack.png", "codex-characters.png", "codex-honeymoon-cg.png"])
       expect(fs.existsSync(path.join(PUBLIC, file)), file).toBe(false);
   });
 
-  it("each chapter's foes come from that chapter's monster sheet", () => {
-    const sheetFor = (ch: number) => [MONSTER_SHEET, MONSTER_SHEET_CH2, MONSTER_SHEET_CH3][ch - 1];
-    for (const ch of [1, 2, 3]) {
-      for (const node of CHAPTER_NODES[ch].filter(n => n.encounter)) {
+  it("every foe on every chapter's map has a picture of its own, not the by-type stand-in", () => {
+    for (const ch of [1, 2, 3])
+      for (const node of CHAPTER_NODES[ch].filter(n => n.encounter))
         for (const enemy of (ENCOUNTERS as any)[node.encounter!]) {
-          if (enemy.id === "chickenboss") continue; // has a picture of its own
-          expect(monsterArt(enemy).src, `${node.id} ${enemy.id}`).toBe(sheetFor(ch));
-          expect(monsterArt(enemy).tile).toBeGreaterThanOrEqual(0);
-          expect(monsterArt(enemy).tile).toBeLessThanOrEqual(8);
+          const own = monsterArt({ id: enemy.id });
+          expect(fs.existsSync(path.join(PUBLIC, "monsters", own.split("/").pop()!)), own).toBe(true);
+          if (enemy.id !== "goblin") expect(own, `${node.id} ${enemy.id}`).not.toContain("goblin");
         }
-      }
-    }
-    expect(monsterArt({ id: "foxboss" })).toEqual({ src: MONSTER_SHEET_CH2, tile: 8 });
-    expect(monsterArt({ id: "satanboss" })).toEqual({ src: MONSTER_SHEET_CH3, tile: 8 });
-    expect(monsterArt({ id: "chickenboss" })).toEqual({ src: ASSETS.chicken, tile: SOLO_TILE });
   });
 
   it("ending pictures exist or fall back gracefully", () => {

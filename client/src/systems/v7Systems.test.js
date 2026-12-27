@@ -213,7 +213,7 @@ describe("美術資源", () => {
     }
     // Every royal medal has its own art; only the souvenirs (no code) keep an emoji.
     expect(ROYAL_ACHIEVEMENTS.map(a => a.code).sort()).toEqual([...BADGE_CODES]);
-    expect(readdirSync(join(PUBLIC, "images/badges")).sort()).toEqual(BADGE_CODES.map(c => `${c.toLowerCase()}.webp`));
+    expect(readdirSync(join(PUBLIC, "images/icons/badges")).sort()).toEqual(BADGE_CODES.map(c => `${c.toLowerCase()}.webp`));
     expect(badgeFor(undefined)).toBeNull();
     expect(CODEX_CHARACTERS).toBeTruthy();
   });

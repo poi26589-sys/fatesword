@@ -102,14 +102,14 @@ const FOES = {
   wraith: { name: "冷笑怨靈", tough: 1, fierce: 0.8, type: "undead" },
   cultist: { name: "機率邪教徒", tough: 0.6, fierce: 1, type: "human" },
   imp: { name: "失戀小惡魔", tough: 0.4, fierce: 0.6, type: "demon" },
-  // 第二章 古代遺蹟溫泉鄉 (monsters-ch2-sheet)
+  // 第二章 古代遺蹟溫泉鄉
   duckslime: { name: "泡泡鴨鴨史萊姆", tough: 0.1, fierce: 0, type: "slime" },
   monkey: { name: "溫泉饅頭猴", tough: 0.3, fierce: 0.5, type: "beast" },
   toad: { name: "石蛙地藏", tough: 1, fierce: 0, type: "beast" },
   eggslime: { name: "溫泉蛋火球", tough: 0, fierce: 1, type: "slime" },
   oni: { name: "搓澡赤鬼", tough: 0.8, fierce: 1, type: "demon" },
   deer: { name: "竹筒水鹿", tough: 0.5, fierce: 0.5, type: "beast" },
-  // 第三章 魔王城甜蜜寢宮 (monsters-ch3-sheet)
+  // 第三章 魔王城甜蜜寢宮
   maid: { name: "骷髏女僕長", tough: 0.4, fierce: 0.25, type: "undead" },
   letterbat: { name: "情書蝙蝠", tough: 0, fierce: 0.25, type: "beast" },
   cake: { name: "婚禮蛋糕寶箱怪", tough: 1, fierce: 0.75, type: "demon" },
@@ -1365,6 +1365,8 @@ export function persuade(state, roll) {
     );
     return next;
   }
+  // 雙零 already has its own 印堂發黑 word.
+  if (!next.comicEvents.length) addComicEvent(next, "💬 嘴遁失敗!!");
   addLog(next, satan ? "撒旦：「別用嘴巴，用拳頭跟本王說話。」" : "敵人：「聽不懂，打你喔。」");
   delete next.player.statuses.firstTurnPoints;
   delete next.player.statuses.firstTurnDamage;

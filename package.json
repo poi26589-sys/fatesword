@@ -14,6 +14,7 @@
     "dev:static": "vite --host 0.0.0.0 --port ${PORT:-3000} --strictPort",
     "build:static": "vite build",
     "art": "node scripts/optimize-art.mjs",
+    "art:monsters": "node scripts/split-monsters.mjs",
     "build:pages": "vite build && node -e \"require('fs').copyFileSync('dist/public/index.html','dist/public/404.html')\"",
     "deploy": "git push origin main && pnpm run build:pages && gh-pages -d dist/public --nojekyll -m \"Deploy to GitHub Pages\""
   },

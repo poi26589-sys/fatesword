@@ -6,5 +6,5 @@ export const BADGE_CODES: readonly string[] = Array.from(
   (_, i) => `ACH-${String(i + 1).padStart(2, "0")}`
 );
 export function badgeFor(code?: string): string | null {
-  return code && BADGE_CODES.includes(code) ? `${BASE}images/badges/${code.toLowerCase()}.webp` : null;
+  return code && BADGE_CODES.includes(code) ? `${BASE}images/icons/badges/${code.toLowerCase()}.webp` : null;
 }

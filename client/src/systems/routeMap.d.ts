@@ -28,7 +28,6 @@ export interface ChapterInfo {
   bg: string | null;
   theme: string;
   layers: unknown[];
-  monsterSheet: string;
 }
 
 export interface RouteState {

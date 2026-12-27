@@ -1,6 +1,6 @@
 /**
  * node scripts/cut-badges.mjs — cut the medal art in art-source/ACH-*.png into
- * client/public/images/badges/ach-XX.webp: white paper removed, leftovers of
+ * client/public/images/icons/badges/ach-XX.webp: white paper removed, leftovers of
  * neighbouring stickers dropped, one even white sticker edge, one visual size.
  *
  * ACH-sheet-1.png and ACH-sheet-2.png hold four medals each; every other file
@@ -12,7 +12,7 @@ import sharp from "sharp";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const SOURCE = path.join(ROOT, "art-source");
-const OUT = path.join(ROOT, "client", "public", "images", "badges");
+const OUT = path.join(ROOT, "client", "public", "images", "icons", "badges");
 
 /** Sheets, read left→right, top→bottom. */
 const SHEETS = {
@@ -126,7 +126,7 @@ async function cut(file, names) {
     }
     const raw = { width: SIZE, height: SIZE, channels: 4 };
     await sharp(edge, { raw }).composite([{ input: art, raw }]).webp({ quality: 88 }).toFile(path.join(OUT, `${name}.webp`));
-    console.log(`${file} → badges/${name}.webp  art ${tw}×${th}`);
+    console.log(`${file} → icons/badges/${name}.webp  art ${tw}×${th}`);
   }
 }
 

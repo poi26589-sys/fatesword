@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { playSfx } from "../../systems/soundEngine.js";
+import { comicFx } from "../../systems/battleFx.js";
+import { FX_ART } from "./assets";
 import GoddessArt from "./GoddessArt";
 import "./fx.css";
+import "./battleFx.css";
 
 const EVENT = "fatesword:comic-impact";
 const SHAKE_MS = 250;
@@ -57,6 +60,7 @@ export default function ComicImpact() {
     return () => window.clearTimeout(timer);
   }, [burst]);
   if (!burst) return null;
+  const art = comicFx(burst.text);
   const tone =
     isGolden(burst.text)
       ? "gold"
@@ -81,10 +85,11 @@ export default function ComicImpact() {
       key={burst.id}
     >
       <div className="comic-impact-burst" aria-hidden="true" />
+      {art && <img className="comic-impact-art" data-fx={art} src={FX_ART[art]} alt="" draggable={false} />}
       <span className="comic-impact-kicker" aria-hidden="true">
         WORLD PROBABILITY BUG!
       </span>
-      <strong>{burst.text}</strong>
+      <strong className={burst.text.length > 14 ? "is-long" : undefined}>{burst.text}</strong>
       <span className="comic-impact-sparks" aria-hidden="true">
         ✦　◆　✦
       </span>

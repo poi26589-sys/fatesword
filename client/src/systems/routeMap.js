@@ -194,7 +194,6 @@ export const CHAPTERS = Object.freeze([
     bg: "map-ch1-forest.webp",
     theme: "forest",
     layers: CH1,
-    monsterSheet: "monsters-sheet.webp",
   },
   {
     id: 2,
@@ -204,7 +203,6 @@ export const CHAPTERS = Object.freeze([
     bg: "map-ch2-onsen.webp",
     theme: "onsen",
     layers: CH2,
-    monsterSheet: "monsters-ch2-sheet.webp",
   },
   {
     id: 3,
@@ -214,7 +212,6 @@ export const CHAPTERS = Object.freeze([
     bg: "castle.webp",
     theme: "castle",
     layers: CH3,
-    monsterSheet: "monsters-ch3-sheet.webp",
   },
 ]);
 

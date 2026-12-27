@@ -7,7 +7,10 @@
  *   scripts/cut-cutouts.mjs instead (this script leaves them alone).
  * - Story art (intro-*, goddess-*, ending-*, end-*, cg-end-*, e.g. intro-2a-fakecry,
  *   cg-end-a) → images/story/*.webp, wherever you dropped them.
- * - Skill sheets in images/skills/ → images/skills/*.webp
+ * - Everything else goes to the folder its name says (FOLDERS below):
+ *   vfx-* → vfx/, map-* → backgrounds/, skills-* → icons/skills/, *-battle → battle/…
+ *   A PNG dropped inside a folder stays in that folder; one no rule knows is
+ *   skipped with a message, so nothing ends up loose in images/.
  * Re-running is safe: a PNG is only processed when it is in public/.
  */
 import fs from "node:fs";
@@ -19,13 +22,22 @@ const PUBLIC = path.join(ROOT, "client", "public", "images");
 const SOURCE = path.join(ROOT, "art-source");
 
 const PORTRAITS = ["swordsman", "mage", "priest", "assassin"];
-const isStory = base => /^(intro|goddess|ending|cg-end|true-ending|end)-/.test(base);
+/** File name → folder in images/. */
+const FOLDERS = [
+  [/^(intro|goddess|ending|cg|true-ending|end)-|-cg$/, "story"],
+  [/^vfx-/, "vfx"],
+  [/^skills-/, "icons/skills"],
+  [/^(map|bg)-|^(castle|title-cover|shrine-dice-altar)$/, "backgrounds"],
+  [/-battle$/, "battle"],
+  [/^(codex-characters|merchant-goblin|chicken)$/, "characters"],
+];
 
 function targetFor(rel) {
   const base = path.basename(rel, ".png");
-  if (isStory(base)) return { out: `story/${base}.webp`, width: 1600, quality: 80 };
-  if (rel.startsWith("skills/")) return { out: `skills/${base}.webp`, width: 1024, quality: 84 };
-  return { out: rel.replace(/\.png$/, ".webp"), width: 1600, quality: 80 };
+  const folder = FOLDERS.find(([name]) => name.test(base))?.[1] ?? (rel.includes("/") ? path.posix.dirname(rel) : null);
+  if (!folder) return null;
+  const size = { "icons/skills": { width: 1024, quality: 84 }, vfx: { width: 1024, quality: 86 } }[folder];
+  return { out: `${folder}/${base}.webp`, ...(size ?? { width: 1600, quality: 80 }) };
 }
 
 function pngs(dir, prefix = "") {
@@ -40,7 +52,12 @@ const found = pngs(PUBLIC).filter(rel => !PORTRAITS.includes(path.basename(rel, 
 if (!found.length) console.log("No PNG art in client/public/images — nothing to do.");
 for (const rel of found) {
   const src = path.join(PUBLIC, rel);
-  const { out, width, quality } = targetFor(rel);
+  const target = targetFor(rel);
+  if (!target) {
+    console.log(`${rel}: no folder for this name — put it in one (vfx/, story/, icons/…) and run again.`);
+    continue;
+  }
+  const { out, width, quality } = target;
   const dest = path.join(PUBLIC, out);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   await sharp(src).resize({ width, withoutEnlargement: true }).webp({ quality }).toFile(dest);
@@ -48,5 +65,6 @@ for (const rel of found) {
   fs.mkdirSync(path.dirname(keep), { recursive: true });
   fs.renameSync(src, keep);
   const kb = n => `${Math.round(n / 1024)} KB`;
+  if (out.startsWith("vfx/")) console.log("  effect art still has its paper: add it to FX_CUT in scripts/cut-cutouts.mjs and run that.");
   console.log(`${rel} (${kb(fs.statSync(keep).size)}) → images/${out} (${kb(fs.statSync(dest).size)})`);
 }

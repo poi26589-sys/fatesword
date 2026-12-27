@@ -2,7 +2,7 @@
  * node scripts/cut-cutouts.mjs [name…] (all, or only names containing one of
  * the words, e.g. `battle`) — art-source/{chicken,priestevil}.png (drawn on
  * white paper) → transparent WebP, art-source/portraits/*.png → the four square
- * class portraits with one margin, vfx-{africa-cloud,europe-halo,white-plate}.png → trimmed
+ * class portraits with one margin, vfx-*.png → trimmed
  * overlays, battle/*.png → right-facing fighters standing on the bottom edge,
  * avatars/*.png → small squares, and castle.png → 16:9 WebP.
  *
@@ -28,18 +28,21 @@ const wanted = name => !words.length || words.some(w => name.includes(w));
  * `pockets`: a point in each piece of paper the drawing closes in.
  * `glow`: [x0, y0, x1, y1] where golden light fades into the paper.
  * `glowRed`: the least red that still counts as light (lower for violet light).
+ * `keep`: (x, y) → true where white is part of the drawing, never paper.
  * `trim`: outlined overlay, cropped to the drawing and `trim` px wide.
  * `square`: trim the drawing and centre it on a square with one even margin;
  * `stand` puts the feet on the bottom edge instead of centring them.
  */
-async function cutout(name, { pockets, glow = [0, 0, 0, 0], glowRed = 225, square = false, stand = false, trim = 0, out = name }) {
+async function cutout(name, { pockets, glow = [0, 0, 0, 0], glowRed = 225, keep, square = false, stand = false, trim = 0, out = name }) {
   if (!wanted(name)) return;
   const { data, info } = await sharp(path.join(SOURCE, `${name}.png`)).removeAlpha().toColourspace("srgb").raw().toBuffer({ resolveWithObject: true });
   const { width: w, height: h } = info;
   const low = i => Math.min(data[i * 3], data[i * 3 + 1], data[i * 3 + 2]);
   const paper = i => low(i) > 236;
+  const inside = keep ? i => keep(i % w, Math.floor(i / w)) : null;
   const near = i => [i % w ? i - 1 : -1, i % w < w - 1 ? i + 1 : -1, i - w, i + w].filter(n => n >= 0 && n < w * h);
   const depth = new Int16Array(w * h).fill(-1);
+  if (inside) for (let i = 0; i < w * h; i++) if (inside(i)) depth[i] = 999;
   const flood = seeds => {
     const found = [];
     const stack = seeds.filter(i => depth[i] < 0 && paper(i));
@@ -69,7 +72,7 @@ async function cutout(name, { pockets, glow = [0, 0, 0, 0], glowRed = 225, squar
   const soft = [...lit];
   // Outlined class portraits only need their edge pixels cleaned.
   const reach = square || trim ? 3 : SOFT;
-  for (let d = 1; d <= (square ? 80 : SOFT) && ring.length; d++) {
+  for (let d = 1; d <= (square || glow[2] ? 80 : SOFT) && ring.length; d++) {
     const next = [];
     for (const i of ring) for (const n of near(i)) {
       // Golden light: follow it only while it gets stronger, up to the bright ring itself.
@@ -127,31 +130,60 @@ const BATTLE_CUT = {
   "priest-evil": { pockets: [[680, 91], [477, 143], [880, 393], [784, 546], [260, 651], [148, 801], [209, 810], [80, 894], [261, 909], [249, 971], [222, 1127]] },
   assassin: { pockets: [] },
 };
-await cutout("chicken", { pockets: [] });
+await cutout("chicken", { out: "characters/chicken", pockets: [] });
 await cutout("priestevil", {
-  out: "portraits/priestevil",
+  out: "characters/portraits/priestevil",
   pockets: [[377, 262], [945, 588], [286, 736], [954, 734], [907, 487], [994, 581], [415, 805], [851, 822]],
 });
-await cutout("portraits/swordsman", { square: true, pockets: [[296, 473]] });
-await cutout("portraits/mage", { square: true, pockets: [[753, 447], [993, 150]] });
+await cutout("portraits/swordsman", { out: "characters/portraits/swordsman", square: true, pockets: [[296, 473]] });
+await cutout("portraits/mage", { out: "characters/portraits/mage", square: true, pockets: [[753, 447], [993, 150]] });
 await cutout("portraits/priest", {
+  out: "characters/portraits/priest",
   square: true,
   glow: [380, 0, 860, 135],
   pockets: [[643, 63], [300, 656], [960, 668], [246, 828], [978, 804], [338, 947], [897, 944]],
 });
-await cutout("portraits/assassin", { square: true, pockets: [[422, 746]] });
-await cutout("vfx-africa-cloud", { trim: 480, pockets: [] });
-await cutout("vfx-europe-halo", { trim: 600, pockets: [[627, 660]] });
-await cutout("vfx-white-plate", { trim: 480, pockets: [] });
+await cutout("portraits/assassin", { out: "characters/portraits/assassin", square: true, pockets: [[422, 746]] });
+await cutout("vfx-africa-cloud", { out: "vfx/vfx-africa-cloud", trim: 480, pockets: [] });
+await cutout("vfx-europe-halo", { out: "vfx/vfx-europe-halo", trim: 600, pockets: [[627, 660]] });
+await cutout("vfx-white-plate", { out: "vfx/vfx-white-plate", trim: 480, pockets: [] });
+/** Battle status and event art: `glow` for the ones with soft light round them. */
+const ALL = [0, 0, 1254, 1254];
+const FX_CUT = {
+  shield: {},
+  poison: {},
+  stun: { glow: ALL },
+  freeze: {},
+  burn: {},
+  smoke: {},
+  invincible: { glow: ALL, pockets: [[603, 306]] },
+  sunglasses: {},
+  "goddess-sleep": {},
+  "divine-burst": {
+    glow: ALL,
+    glowRed: 150,
+    pockets: [[626, 74]],
+    // The white heart of the four-pointed star (tips 600 px out, waist 148).
+    keep: (x, y) => {
+      const [far, close] = [Math.abs(x - 627), Math.abs(y - 627)].sort((a, b) => b - a);
+      return close * 452 + far * 148 < 600 * 148;
+    },
+  },
+  "persuade-win": { glow: ALL, glowRed: 150 },
+  "persuade-fail": {},
+  "mask-glow": { glow: ALL, glowRed: 200, pockets: [[398, 506], [766, 541], [525, 842]] },
+  "egg-splat": {},
+};
+for (const [id, cut] of Object.entries(FX_CUT)) await cutout(`vfx-${id}`, { out: `vfx/vfx-${id}`, trim: 480, pockets: [], ...cut });
 for (const id of ["swordsman", "mage", "priest", "priest-evil", "assassin"])
   await cutout(`battle/${id}-battle`, { square: true, stand: true, ...BATTLE_CUT[id] });
 // Avatars keep their painted backdrop: they fill small square frames.
 for (const id of ["swordsman", "mage", "priest", "priestevil", "assassin"]) {
   if (!wanted(`avatars/${id}`)) continue;
-  const done = await sharp(path.join(SOURCE, "avatars", `${id}.png`)).resize(320, 320).webp({ quality: 84 }).toFile(path.join(OUT, "avatars", `${id}.webp`));
-  console.log(`avatars/${id}.webp ${done.width}×${done.height} ${Math.round(done.size / 1024)} KB`);
+  const done = await sharp(path.join(SOURCE, "avatars", `${id}.png`)).resize(320, 320).webp({ quality: 84 }).toFile(path.join(OUT, "characters", "avatars", `${id}.webp`));
+  console.log(`characters/avatars/${id}.webp ${done.width}×${done.height} ${Math.round(done.size / 1024)} KB`);
 }
 if (wanted("castle")) {
-  const castle = await sharp(path.join(SOURCE, "castle.png")).resize(1600, 900, { fit: "cover" }).webp({ quality: 82 }).toFile(path.join(OUT, "castle.webp"));
+  const castle = await sharp(path.join(SOURCE, "castle.png")).resize(1600, 900, { fit: "cover" }).webp({ quality: 82 }).toFile(path.join(OUT, "backgrounds", "castle.webp"));
   console.log(`castle.webp ${castle.width}×${castle.height} ${Math.round(castle.size / 1024)} KB`);
 }

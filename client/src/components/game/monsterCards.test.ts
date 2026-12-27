@@ -1,35 +1,35 @@
 import { describe, expect, it } from "vitest";
-import { MONSTER_SHEET, monsterSprite, monsterTile } from "./assets";
+import { readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
+import { monsterArt } from "./assets";
 import { ENEMY_TAUNTS, enemyTaunt } from "../../data/enemyTaunts.js";
 
-describe("monster sheet mapping", () => {
-  it("uses the 3x3 monster sheet", () => {
-    expect(MONSTER_SHEET).toMatch(/monsters-sheet\.webp$/);
+const file = (enemy: { id?: string; type?: string }) => monsterArt(enemy).split("/").pop();
+const DIR = path.resolve(__dirname, "../../../public/images/monsters");
+
+describe("魔物圖：一隻一張、面向左", () => {
+  it("maps enemies by id, pairs share a picture, unknown ones go by type", () => {
+    expect(file({ id: "goblin" })).toBe("goblin.webp");
+    expect(file({ id: "bat" })).toBe("wolf.webp");
+    expect(file({ id: "wolf-b" })).toBe("wolf.webp");
+    expect(file({ id: "imp-a" })).toBe("gargoyle.webp");
+    expect(file({ id: "elite" })).toBe("knight.webp");
+    expect(file({ id: "satanboss" })).toBe("satanboss.webp");
+    expect(file({ id: "???", type: "undead" })).toBe("skeleton.webp");
+    expect(file({ id: "???" })).toBe("goblin.webp");
   });
 
-  it("maps sheet order by enemy id", () => {
-    expect(monsterTile({ id: "goblin" })).toBe(0);
-    expect(monsterTile({ id: "slime" })).toBe(1);
-    expect(monsterTile({ id: "skeleton" })).toBe(2);
-    expect(monsterTile({ id: "bat" })).toBe(3);
-    expect(monsterTile({ id: "wraith" })).toBe(5);
-    expect(monsterTile({ id: "elite" })).toBe(7);
-    expect(monsterTile({ id: "kingguard" })).toBe(8);
-  });
-
-  it("falls back by type and covers every map enemy", () => {
-    expect(monsterTile({ id: "???", type: "undead" })).toBe(2);
+  it("27 張切圖加公雞宗師都在，每個敵人都有檔案，路徑帶網站的 base", () => {
+    expect(readdirSync(DIR)).toHaveLength(28);
     for (const id of Object.keys(ENEMY_TAUNTS)) {
-      const tile = monsterTile({ id });
-      expect(tile).toBeGreaterThanOrEqual(0);
-      expect(tile).toBeLessThanOrEqual(8);
+      expect(monsterArt({ id }).startsWith(`${import.meta.env.BASE_URL}images/monsters/`)).toBe(true);
+      expect(readdirSync(DIR)).toContain(file({ id }));
     }
   });
 
-  it("zooms each 3×3 tile 1.18× so the painted card frame is cropped away", () => {
-    expect(monsterSprite(0)).toEqual({ size: "354% 354%", position: "3.54% 3.54%" });
-    expect(monsterSprite(4)).toEqual({ size: "354% 354%", position: "50.00% 50.00%" });
-    expect(monsterSprite(8)).toEqual({ size: "354% 354%", position: "96.46% 96.46%" });
+  it("圖檔本身已面向左，樣式不再翻面", () => {
+    const css = readFileSync(path.resolve(__dirname, "../../singleScreen.css"), "utf8");
+    expect(css).not.toMatch(/\.enemy-art[^}]*(scale: -1|scaleX\(-1\))/);
   });
 });
 

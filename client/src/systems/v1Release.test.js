@@ -27,7 +27,6 @@ import {
 } from "./affinity.js";
 import { buyItem, chainGoods, giftShelf, openShop, priceFor } from "./blackMarket.js";
 import {
-  CHAPTERS,
   REQUIRED_ON_EVERY_PATH,
   chapterNodes,
   everyPathHas,
@@ -258,11 +257,6 @@ describe("模組三：動態隨機路線", () => {
     route = moveTo(route, first.id);
     expect(route.seed).toBe(777);
     expect(nodeById(route, route.at)).toEqual(first);
-    expect(CHAPTERS.map(c => c.monsterSheet)).toEqual([
-      "monsters-sheet.webp",
-      "monsters-ch2-sheet.webp",
-      "monsters-ch3-sheet.webp",
-    ]);
   });
 
   it("也太倒楣了吧 QAQ: identical routes or the same trap twice bank +25 gold", () => {

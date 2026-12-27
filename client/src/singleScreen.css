@@ -1335,13 +1335,13 @@ body,
   height: 100%;
   border: 3px solid #1a1a1a;
   border-radius: 10px;
-  background-repeat: no-repeat;
+  background: 50% 35% / cover no-repeat;
   box-shadow: 3px 3px 0 #1a1a1a;
   animation: monsterIdle 3.2s ease-in-out infinite;
   transform-origin: 50% 90%;
 }
-/* The monsters are drawn facing right; on the right of the stage they face the hero. */
-.enemy-art { scale: -1 1; }
+/* 空手道公雞宗師 is a cut-out, not a painted tile: show all of it. */
+.enemy-art[data-monster="chickenboss.webp"] { background-size: 94% auto; background-position: 50% 40%; }
 @keyframes monsterIdle {
   0%, 100% { transform: translateY(0) scale(1, 1); }
   50% { transform: translateY(-6px) scale(1.02, 0.985); }

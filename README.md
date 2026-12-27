@@ -105,6 +105,20 @@ v0.2 驗證：47/47 測試通過，TypeScript 與靜態建置通過。回歸測�
 
 ## 素材與可攜性
 
+圖片依用途放在 `client/public/images/`，根目錄不放散檔：
+
+| 資料夾 | 內容 |
+| --- | --- |
+| `battle/` | 玩家右向戰鬥立繪 |
+| `monsters/` | 面向左的魔物圖（`pnpm run art:monsters` 產生） |
+| `vfx/` | 特效圖，檔名以 `vfx-` 開頭 |
+| `story/` | 序章、章節開場、結局與特典 CG |
+| `icons/skills/`、`icons/badges/` | 技能圖示、勳章 |
+| `characters/` | 職業立繪 `portraits/`、頭像 `avatars/`、商人、公雞、設定集 |
+| `backgrounds/` | 封面、城堡、章節地圖、祭壇 |
+
+新圖：把 PNG 放進 `client/public/images/`（或其中的資料夾）後執行 `pnpm run art`，會依檔名轉成 WebP 並歸檔，原圖移到 `art-source/`。資料夾與引用由 `publicImages.test.ts` 檢查。
+
 七張角色／NPC加一張城堡均為原創 AI 插畫，不使用第三方照片或素材。平台版引用 `ASSET_MANIFEST.md` 的持久 `/manus-storage/public/...` 地址。可攜原始碼 ZIP 內附所有正式本機 `client/public/images/*.webp`，並已將 `assets.ts` 改為 `/images/...`，離開 Manus 也能啟動，不需要任何金鑰。Google Fonts 無法連線時使用系統 serif／sans-serif fallback。
 
 可攜 v0.3 原始碼包 `fatesword-source-v3.zip` 已驗證：169 個檔案、八張完整 WebP、ZIP CRC 通過；不含環境檔、node_modules 或 dist。在未設定 `MANUS_API_URL`／`MANUS_API_KEY` 下，TypeScript 與靜態建置皆通過。功能檢查點 `4da3c1f3e775900f61b139ede055b725c8c18c9f` 已保存，沒有發布新版。

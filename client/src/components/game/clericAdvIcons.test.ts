@@ -17,7 +17,7 @@ const ADV = {
 describe("advanced cleric icon sheet", () => {
   it("ships the WebP the icons point at", () => {
     expect(
-      existsSync(resolve(__dirname, "../../../public/images/skills/skills-cleric-adv.webp"))
+      existsSync(resolve(__dirname, "../../../public/images/icons/skills/skills-cleric-adv.webp"))
     ).toBe(true);
   });
 

@@ -73,7 +73,6 @@ import {
   battleHero,
   endingCg,
   monsterArt,
-  monsterSprite,
 } from "../components/game/assets";
 import {
   AffinityBar,
@@ -143,6 +142,8 @@ import { DEBT_FOE, bookFight, planFight } from "../systems/bookings.js";
 import { SkillArt } from "../components/game/SkillArt";
 import SkillVfx, { SupportAura } from "../components/game/SkillVfx";
 import { VFX_TIMING, planVfx, type VfxPlan } from "../systems/skillVfx.js";
+import { flashFx, type FxFlash } from "../systems/battleFx.js";
+import BattleFx from "../components/game/BattleFx";
 import { PRIEST_TRIAL_SECONDS } from "../systems/shrineTargets.js";
 import {
   clearCheckpoint,
@@ -507,6 +508,7 @@ export default function Home(props: object = {}) {
   const [medals, setMedals] = useState(false);
   const [medalToast, setMedalToast] = useState<string[]>([]);
   // Enemy turn: the foes pounce and the hero takes red damage numbers.
+  const [fxFlashes, setFxFlashes] = useState<{ list: FxFlash[]; key: number }>({ list: [], key: 0 });
   const [enemyStrike, setEnemyStrike] = useState<{ amount: number; key: number } | null>(null);
   const [savedRun, setSavedRun] = useState<SaveData | null>(() => readSave());
   const [pity, setPity] = useState(() => readPity());
@@ -1680,6 +1682,12 @@ export default function Home(props: object = {}) {
       setBusy(false);
       // Enemy turn: the foes pounce from the right and the hero takes the hit.
       const taken = hpBefore - next.player.hp;
+      const flashes = flashFx(before, next);
+      if (flashes.length) {
+        const flashKey = Date.now();
+        setFxFlashes({ list: flashes, key: flashKey });
+        setTimeout(() => setFxFlashes(f => (f.key === flashKey ? { list: [], key: 0 } : f)), 1500);
+      }
       if (next.phase !== "won" && taken > 0) {
         const strikeKey = Date.now();
         setEnemyStrike({ amount: taken, key: strikeKey });
@@ -2873,6 +2881,7 @@ export default function Home(props: object = {}) {
                         {player.darkCloud && (
                           <img className="hero-luck is-cloud" src={VFX_AFRICA_CLOUD} alt="印堂發黑：每場首回合點數 -1" data-testid="africa-cloud" />
                         )}
+                        <BattleFx fighter={player} side="hero" flashes={fxFlashes.list.filter(f => f.who === "hero")} />
                       </div>
                       <h3>{player.name}</h3>
                       <div className="hero-health">
@@ -2896,7 +2905,6 @@ export default function Home(props: object = {}) {
                       {combat.enemies.map((e: any, ei: number) => {
                         const rank = e.rank ?? (e.id === "kingguard" || e.id === "kingnapper" ? "boss" : e.id === "elite" ? "elite" : "");
                         const art = monsterArt(e);
-                        const sprite = monsterSprite(art.tile);
                         const tauntSide = combat.enemies.length > 1 && ei > 0 ? "right" : "left";
                         const intent = enemyIntent(e, combat);
                         const taunt = enemyTaunt(e, romanceOf(player), combat.chapter);
@@ -2978,17 +2986,15 @@ export default function Home(props: object = {}) {
                             )}
                             <span
                               className="enemy-art"
-                              data-monster-tile={art.tile}
-                              data-monster-sheet={art.src.split("/").pop()}
+                              data-monster={art.split("/").pop()}
                               style={{
-                                backgroundImage: `url(${art.src})`,
-                                backgroundSize: sprite.size,
-                                backgroundPosition: sprite.position,
+                                backgroundImage: `url(${art})`,
                                 animationDelay: `${-ei * 0.9}s`,
                               }}
                               role="img"
                               aria-label={e.name}
                             />
+                            <BattleFx fighter={e} side="enemy" flashes={fxFlashes.list.filter(f => f.who === e.id)} />
                           </div>
                           <h3>{e.name}</h3>
                           <div className="enemy-health">
