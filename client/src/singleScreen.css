@@ -85,12 +85,6 @@ body,
 .single-screen .status-name > small {
   font-size: max(9px, var(--fs-min));
 }
-.single-screen .evil-tag {
-  font-size: max(9px, var(--fs-min));
-  padding: 0 3px;
-  margin: 1px 0 0;
-  display: inline-block;
-}
 .single-screen .health-area {
   min-width: 130px;
   max-width: 290px;

@@ -204,11 +204,6 @@
   font-size: calc(17px * var(--fs-up));
   font-weight: 900;
 }
-.hero-card h3 em {
-  font-style: normal;
-  color: #ff9fd0;
-  font-size: calc(14px * var(--fs-up));
-}
 .hero-health {
   height: 8px;
   margin: 5px 0 3px;

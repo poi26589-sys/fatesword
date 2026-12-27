@@ -164,6 +164,12 @@
     display: block;
     font-size: max(11px, var(--fs-min, 11px));
   }
+  /* The only sign of 牧師（邪惡）／（聖光）: wrap before the bracket, never cut it. */
+  .single-screen.adventure .status-name h3 {
+    font-size: max(11px, var(--fs-min, 11px));
+    line-height: 1.15;
+    white-space: normal;
+  }
   .single-screen.adventure .gold-stat {
     order: 3;
     display: flex !important;

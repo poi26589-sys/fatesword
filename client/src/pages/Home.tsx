@@ -2092,7 +2092,6 @@ export default function Home(props: object = {}) {
             <div className="status-name">
               <small>{hero}</small>
               <h3 title={bestTitle(readAchievements()) || undefined}>{player.name}</h3>
-              {player.evil && <span className="evil-tag">暗黑覺醒</span>}
             </div>
             <div className="health-area">
               <div>
@@ -2959,10 +2958,7 @@ export default function Home(props: object = {}) {
                           <img className="hero-luck is-cloud" src={VFX_AFRICA_CLOUD} alt="印堂發黑：每場首回合點數 -1" data-testid="africa-cloud" />
                         )}
                       </div>
-                      <h3>
-                        {player.name}
-                        {player.evil && <em>（暗黑覺醒）</em>}
-                      </h3>
+                      <h3>{player.name}</h3>
                       <div className="hero-health">
                         <i style={{ width: `${(Math.max(0, player.hp) / player.maxHp) * 100}%` }} />
                       </div>

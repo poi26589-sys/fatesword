@@ -894,16 +894,6 @@ svg {
   color: #8f7e9d;
   margin-top: 5px;
 }
-.evil-tag {
-  font-family: "Noto Sans TC", sans-serif;
-  color: #d59de7;
-  font-size: max(8px, var(--fs-min));
-  background: #512b613d;
-  border: 1px solid #6c427a;
-  margin-left: 9px;
-  padding: 2px 5px;
-  border-radius: 3px;
-}
 .health-area {
   flex: 1;
   max-width: 390px;
@@ -2797,10 +2787,6 @@ svg {
   .player-status .shield-stat {
     border-left: 0;
   }
-  .evil-tag {
-    margin-left: 5px;
-    font-size: max(7px, var(--fs-min));
-  }
   .skill-card-bottom {
     font-size: max(7px, var(--fs-min));
   }
@@ -3306,11 +3292,6 @@ svg {
   border: 3px solid #1a1a1a;
   width: 66px;
   height: 78px;
-}
-.evil-tag {
-  color: #ffd3ff;
-  background: #762284;
-  border: 2px solid #1a1a1a;
 }
 .health-track {
   background: #1a1a1a;
