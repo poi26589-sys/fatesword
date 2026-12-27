@@ -128,6 +128,8 @@ export const PREMIUM_ITEMS = Object.freeze([
     kind: "premium",
     stashKey: "loadedDie",
     count: 2,
+    // Every good sells once per run (player.bought); this one says so on its card.
+    rare: true,
     effect: "一次收進 2 顆【灌鉛的幸運六面骰】：之後兩次祭壇／事件擲骰強制 11～12。",
   },
 ]);

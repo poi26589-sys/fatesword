@@ -42,6 +42,12 @@ describe("技能卡：等級與女神睡著徽章", () => {
 });
 
 describe("黑市介面", () => {
+  it("頂級純金灌鉛骰組標示本輪限購 1 次，普通版沒有標籤", () => {
+    const view = (id: string) => renderToStaticMarkup(createElement(MerchantShop, shopProps({ shop: { shelf: [id], sold: [], refreshesLeft: 1 } })));
+    expect(view("goldenDie")).toContain("本輪限購 1 次");
+    expect(view("loadedDie")).not.toContain("限購");
+  });
+
   it("買不起的商品按鈕變灰停用，買得起的可以點", () => {
     const html = renderToStaticMarkup(createElement(MerchantShop, shopProps()));
     expect(html).toContain("金幣不足（65）");

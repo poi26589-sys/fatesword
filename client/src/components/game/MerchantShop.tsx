@@ -205,6 +205,7 @@ export default function MerchantShop({
                 <span className="merchant-item-kind">
                   {relic ? "✨ 永久被動遺物" : item.kind === "premium" ? "💎 高級補給" : item.kind === "crystal" ? "🔮 永久 +1 存檔格" : item.kind === "stash" ? "收進背包" : "立即生效"}
                 </span>
+                {item.rare && <span className="merchant-item-limit">⭐ 本輪限購 1 次</span>}
                 <button
                   className="merchant-buy"
                   disabled={sold || !affordable || busy}

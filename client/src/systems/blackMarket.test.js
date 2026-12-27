@@ -17,8 +17,10 @@ import {
   useItem,
 } from "./blackMarket.js";
 import { MERCHANT, MERCHANT_ITEMS, MERCHANT_ITEMS_BY_ID, STASH_BADGES } from "../data/merchantItems.js";
-import { makeSkill } from "./combatEngine.js";
+import { createPlayer, makeSkill } from "./combatEngine.js";
 import { diceResult } from "./diceEngine.js";
+import { startRoute } from "./routeMap.js";
+import { buildSave, parseSave } from "./saveGame.js";
 import { fusionHintsForCandidate } from "./fusionHints.js";
 
 const seq = (...values) => {
@@ -171,6 +173,29 @@ describe("一輪限購一次", () => {
       expect(refreshShop(end, 100, Math.random, items, bought).gold).toBe(100);
       expect(last.shelf.length).toBeLessThanOrEqual(3);
     }
+  });
+  it("頂級純金灌鉛骰組：買過就離開本輪貨池，存檔重讀也記得，新的一輪才會再有", () => {
+    const stalls = (bought, n = 3000) => {
+      const hits = { goldenDie: 0, loadedDie: 0, size: 0 };
+      for (let k = 0; k < n; k++) {
+        const shelf = drawShelf(Math.random, 3, {}, 3, { bought });
+        hits.size += shelf.length;
+        for (const id of ["goldenDie", "loadedDie"]) if (shelf.includes(id)) hits[id]++;
+      }
+      return { goldenDie: hits.goldenDie / n, loadedDie: hits.loadedDie / n, full: hits.size === n * 3 };
+    };
+    const player = { ...createPlayer("swordsman", []), bought: { goldenDie: true } };
+    const save = parseSave(JSON.stringify(buildSave({ player, route: startRoute(1), completed: true, gold: 0 })));
+    expect(save.player.bought).toEqual({ goldenDie: true });
+    const after = stalls(save.player.bought);
+    expect(after.goldenDie).toBe(0);
+    expect(after.full).toBe(true);
+    // 普通版 is a separate good: same even odds, untouched by the gold set.
+    const fresh = stalls(createPlayer("swordsman", []).bought);
+    expect(fresh.goldenDie).toBeGreaterThan(0.1);
+    expect(Math.abs(fresh.loadedDie - fresh.goldenDie)).toBeLessThan(0.05);
+    expect(Math.abs(after.loadedDie - fresh.loadedDie)).toBeLessThan(0.05);
+    expect(stalls({ loadedDie: true }).goldenDie).toBeGreaterThan(0.1);
   });
   it("舊存檔貨架上已買過的商品，讀檔後標成 SOLD", () => {
     const old = { shelf: ["bloodDie", "flyer", "daifuku", "luckyCoin", "whetstone"], sold: [], refreshesLeft: 1, gifts: ["macaron"], specials: [] };

@@ -162,6 +162,15 @@
   border-radius: 3px;
   background: #ffffffaa;
 }
+.merchant-item-limit {
+  padding: 0 8px;
+  border: 1.5px solid var(--ink);
+  border-radius: 3px;
+  background: #d6283b;
+  color: #fff;
+  font-size: max(11px, var(--fs-min));
+  font-weight: 900;
+}
 .merchant-buy,
 .merchant-btn {
   display: inline-flex;

@@ -33,7 +33,8 @@ export interface MerchantItem {
   readonly maxHp?: number;
   readonly count?: number;
   readonly stashKey?: StashKey;
-  /** Can be bought again and again (stacks in the backpack). */
+  /** Shows the 「本輪限購 1 次」 tag (the rule itself covers every good). */
+  readonly rare?: boolean;
   readonly effect: string;
   /** Royal gifts: affinity deltas and an optional heal. */
   readonly affinity?: Readonly<Partial<Record<CastId, number>>>;
