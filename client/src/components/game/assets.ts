@@ -201,6 +201,8 @@ export const VFX_EUROPE_HALO = image("vfx/vfx-europe-halo.webp");
 export const VFX_AFRICA_CLOUD = image("vfx/vfx-africa-cloud.webp");
 /** 《禁忌的跨職秘笈》's 白瓷盤子, balanced on the hero's head in battle. */
 export const VFX_WHITE_PLATE = image("vfx/vfx-white-plate.webp");
+/** 「…」 bubble of the 嘴遁小劇場 (PersuadeScene.tsx); its tail points down-left. */
+export const VFX_PERSUADE_CHAT = image("vfx/vfx-persuade-chat.webp");
 /** Battle status and event pictures by kind (systems/battleFx.js). */
 export const FX_ART: Record<FxKind, string> = {
   shield: image("vfx/vfx-shield.webp"),

@@ -171,6 +171,7 @@ const FX_CUT = {
   },
   "persuade-win": { glow: ALL, glowRed: 150 },
   "persuade-fail": {},
+  "persuade-chat": {},
   "mask-glow": { glow: ALL, glowRed: 200, pockets: [[398, 506], [766, 541], [525, 842]] },
   "egg-splat": {},
 };

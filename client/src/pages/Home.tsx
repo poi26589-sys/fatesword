@@ -48,6 +48,7 @@ import {
   canUseBattleItem,
   persuade,
   persuadeTarget,
+  PERSUADE_AFFINITY,
   monsterTip,
   normaliseRoll,
   useBattleItem,
@@ -144,6 +145,7 @@ import SkillVfx, { SupportAura } from "../components/game/SkillVfx";
 import { VFX_TIMING, planVfx, type VfxPlan } from "../systems/skillVfx.js";
 import { flashFx, type FxFlash } from "../systems/battleFx.js";
 import BattleFx from "../components/game/BattleFx";
+import PersuadeScene from "../components/game/PersuadeScene";
 import { PRIEST_TRIAL_SECONDS } from "../systems/shrineTargets.js";
 import {
   clearCheckpoint,
@@ -296,8 +298,8 @@ const EVENT_ICONS = {
 };
 /** 序章教學靶子 is fought once per browser. */
 const TUTORIAL_SEEN_KEY = "fatesword.tutorialSeen";
-/** 嘴遁檢定: the dice land, then the result stays readable before the fight resumes. */
-const PERSUADE_TIMING = { land: 1000, done: 2500 };
+/** 嘴遁檢定: two rounds of 雞同鴨講 while the dice roll, then the result stays readable. */
+const PERSUADE_TIMING = { land: 2200, done: 4200 };
 /** 考勤表津貼 and 松鼠的分期付款 (v7 SQ-26). */
 const LOAN = { gold: 30, hp: 15 };
 /** 端水大師 (三人好感皆為正數) red envelope; ACH-02 安慰金. */
@@ -548,7 +550,15 @@ export default function Home(props: object = {}) {
   const [vipAsk, setVipAsk] = useState<string | null>(null);
   const [liveRoll, setLiveRoll] = useState<any>(null);
   /** 💬 嘴遁檢定 dialog: its two dice are the only ones on screen meanwhile. */
-  const [persuadeCheck, setPersuadeCheck] = useState<{ roll: any; target: number; rolling: boolean } | null>(null);
+  const [persuadeCheck, setPersuadeCheck] = useState<{
+    roll: any;
+    target: number;
+    rolling: boolean;
+    /** Who the hero is talking to, and how it ends (shown once the dice land). */
+    foe: { name: string; src: string };
+    won: boolean;
+    note: string;
+  } | null>(null);
   const runRecorded = useRef(false);
   // Real trial runs also change the counts; re-read whenever the panel opens.
   useEffect(() => {
@@ -1658,7 +1668,16 @@ export default function Home(props: object = {}) {
       return;
     }
     // Dice tumble in the middle of the dialog, rest there, then the fight goes on.
-    setPersuadeCheck({ roll: normaliseRoll(roll), target: persuadeTarget(combat), rolling: true });
+    const living = combat.enemies.filter((e: any) => e.hp > 0);
+    const foe = living.find((e: any) => e.id === target) ?? living[0];
+    setPersuadeCheck({
+      roll: normaliseRoll(roll),
+      target: persuadeTarget(combat),
+      rolling: true,
+      foe: { name: foe.name, src: monsterArt(foe) },
+      won: Boolean(next.persuaded),
+      note: next.persuadeNote ?? "",
+    });
     setTimeout(() => setPersuadeCheck(c => c && { ...c, rolling: false }), PERSUADE_TIMING.land);
     setTimeout(() => {
       setPersuadeCheck(null);
@@ -3040,8 +3059,13 @@ export default function Home(props: object = {}) {
                                 : "撒旦倒下了。別西卜：「你們先出去一下。」"
                               : isChapterBoss(here)
                                 ? `🎉 ${chapter.short}的關底 Boss 倒下了！`
-                                : "戰鬥勝利"}
+                                : combat.persuaded
+                                  ? "嘴遁成功！不戰而勝"
+                                  : "戰鬥勝利"}
                           </h3>
+                          {combat.persuadeNote && (
+                            <b className="persuade-note" data-testid="persuade-note">👾 {combat.persuadeNote}</b>
+                          )}
                           <p>
                             {isFinal
                               ? player.hardline
@@ -3121,7 +3145,7 @@ export default function Home(props: object = {}) {
                             className="secondary-button compact"
                             onClick={tryPersuade}
                             disabled={busy || modalOpen || combat.persuadeUsed}
-                            title={`每場 1 次：雙骰 ≥ ${persuadeTarget(combat)} 直接說服對手，失敗浪費這回合${talkNote(combat.player, combat.chapter)}`}
+                            title={`每場 1 次：雙骰 ≥ ${persuadeTarget(combat)} 直接說服對手，魔物好感度 +${PERSUADE_AFFINITY.success}（雙六 +${PERSUADE_AFFINITY.doubleSix}），失敗浪費這回合${talkNote(combat.player, combat.chapter)}`}
                             data-testid="persuade"
                           >
                             💬 嘴遁 ≥{persuadeTarget(combat)}
@@ -3337,10 +3361,16 @@ export default function Home(props: object = {}) {
       {persuadeCheck && (
         <Modal
           title="💬 嘴遁檢定"
-          kicker={`每場 1 次 · 雙骰總和 ≥ ${persuadeCheck.target} 就能說服對手${talkNote(player, combat?.chapter ?? route.chapter)}`}
+          kicker={`每場 1 次 · 雙骰總和 ≥ ${persuadeCheck.target} 就能說服對手，魔物好感度 +${PERSUADE_AFFINITY.success}（雙六 +${PERSUADE_AFFINITY.doubleSix}）${talkNote(player, combat?.chapter ?? route.chapter)}`}
           portal
           className="persuade-modal"
         >
+          <PersuadeScene
+            hero={{ name: player.name, src: battleHero(player).src }}
+            foe={persuadeCheck.foe}
+            result={persuadeCheck.rolling ? null : persuadeCheck.won ? "win" : "fail"}
+            note={persuadeCheck.note}
+          />
           <div data-testid="persuade-dice">
             <DiceResult roll={persuadeCheck.roll} rolling={persuadeCheck.rolling} check={{ target: persuadeCheck.target }} />
           </div>

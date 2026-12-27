@@ -7,7 +7,7 @@ import { MONSTER_MOODS, enemyTaunt } from "../data/enemyTaunts.js";
 import { SIDE_QUESTS } from "../data/sideQuests.js";
 import { clearMedals } from "./endings.js";
 import { buildSave, parseSave } from "./saveGame.js";
-import { startRoute } from "./routeMap.js";
+import { CHAPTER_NODES, startRoute } from "./routeMap.js";
 
 const hero = () => ({ ...createPlayer("swordsman", []), romance: newRomance() });
 const liked = (n, chapter = 1) => applyAffinity(hero(), { monsters: n }, chapter).player;
@@ -60,6 +60,36 @@ describe("👾 魔物好感度：三章三組", () => {
   it("never counts towards the 三方端水 medal", () => {
     expect(clearMedals(liked(12))).toEqual([]);
     expect(monsterStage(2).title).toBe("魔物之友");
+  });
+});
+
+describe("💬 嘴遁成功加魔物好感度（三章同一套規則）", () => {
+  const clans = { 1: "魔物(中式)", 2: "魔物(西式)", 3: "魔物(日式)" };
+  const talk = (key, ch, dice, n = 0) => persuade(fight(liked(n, ch), key, ch), diceResult(...dice));
+  it("三章每一種路線戰鬥都會加，而且只加在所在章節", () => {
+    for (const ch of [1, 2, 3])
+      for (const { encounter } of CHAPTER_NODES[ch].filter(n => n.encounter))
+        for (const [dice, gain] of [[[5, 6], 1], [[6, 6], 2]]) {
+          const won = talk(encounter, ch, dice);
+          expect(won.phase, encounter).toBe("won");
+          expect(won.player.romance.monsters, `${ch} ${encounter}`).toEqual({ 1: 0, 2: 0, 3: 0, [ch]: gain });
+          expect(won.log.at(-1)).toContain(`${clans[ch]}好感度 +${gain}（目前 +${gain}）`);
+          expect(won.persuadeNote).toBe(`${clans[ch]}好感度 +${gain}（目前 +${gain}）`);
+          expect(won.comicEvents.at(-1)).toBe(`💬 嘴遁成功!! 魔物好感度 +${gain}`);
+        }
+  });
+  it("剛好達標 +1、11 也是 +1、只有雙六 +2；失敗不加", () => {
+    const value = (dice, key = "goblin") => talk(key, 1, dice).player.romance.monsters[1];
+    expect([[4, 5], [4, 6], [5, 6], [6, 6]].map(d => value(d))).toEqual([1, 1, 1, 2]);
+    const failed = talk("goblin", 1, [4, 4]);
+    expect(failed.player.romance.monsters[1]).toBe(0);
+    expect(failed.persuadeNote).toBeUndefined();
+    expect(failed.log.join()).not.toMatch(/好感度 \+/);
+  });
+  it("負好感會往上回升；到 +12 上限時照實顯示", () => {
+    expect(talk("goblin", 2, [5, 6], -1).persuadeNote).toBe("魔物(西式)好感度 +1（目前 0）");
+    expect(talk("goblin", 3, [6, 6], 11).persuadeNote).toBe("魔物(日式)好感度 +1（目前 +12）");
+    expect(talk("goblin", 3, [6, 6], 12).persuadeNote).toBe("魔物(日式)好感度已達上限 +12");
   });
 });
 

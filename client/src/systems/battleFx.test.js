@@ -43,7 +43,7 @@ describe("戰鬥特效圖", () => {
 
   it("gives each joke its own picture beside the comic word", () => {
     const words = {
-      "神明偏愛!!": "divine-burst", "手滑大失敗!!": "egg-splat", "💬 嘴遁成功!!": "persuade-win", "💬 嘴遁失敗!!": "persuade-fail",
+      "神明偏愛!!": "divine-burst", "手滑大失敗!!": "egg-splat", "💬 嘴遁成功!! 魔物好感度 +1": "persuade-win", "💬 嘴遁失敗!!": "persuade-fail",
       "🥚 水煮蛋肌復活!!": "mask-glow", "🕶️ 墨鏡護送!!": "sunglasses", "💤 機率女神睡著了!! (×2)!!": "goddess-sleep", "不死小強!!": "invincible",
     };
     for (const [text, kind] of Object.entries(words)) {
@@ -56,6 +56,6 @@ describe("戰鬥特效圖", () => {
   it("a failed 嘴遁 says so; 雙零 keeps its own word", () => {
     expect(persuade(fight(), diceResult(1, 1)).comicEvents).toEqual(["💬 嘴遁失敗!!"]);
     expect(persuade(fight(), diceResult(0, 0)).comicEvents).toEqual(["印堂發黑!!"]);
-    expect(persuade(fight(), diceResult(6, 5)).comicEvents).toEqual(["💬 嘴遁成功!!"]);
+    expect(persuade(fight(), diceResult(6, 5)).comicEvents).toEqual(["💬 嘴遁成功!! 魔物好感度 +1"]);
   });
 });

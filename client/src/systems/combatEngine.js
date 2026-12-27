@@ -19,6 +19,7 @@ import {
 } from "../data/balance.js";
 import { MASTERY_QUIPS, MASTERY_RULES } from "../data/masteryQuips.js";
 import { BATTLE_ITEMS } from "../data/battleItems.js";
+import { monsterClan } from "../data/cast.js";
 import {
   GROWTH_FIELDS,
   UTILITY_MULTIPLIER_CAP,
@@ -37,11 +38,13 @@ import {
   MONSTER_RULES,
   ROMANCE_RULES,
   SUNGLASSES_KEY,
+  applyAffinity,
   candyReady,
   cheerleaderReady,
   enemyDamageMultiplier,
   monsterMood,
   monsterTalkBonus,
+  monsterValue,
   romanceOf,
   satanHoldsBack,
   slipperIncoming,
@@ -275,8 +278,10 @@ export const CHEER = Object.freeze({ min: 1, max: 5, points: 2 });
 export const PARITY_BONUS = 0.2;
 /** 咕呱狀態: the frog turn's evasion. */
 export const CROAK_EVASION = 0.5;
-/** 戰鬥嘴遁: total needed on two dice (撒旦 ≥ 11). */
+/** 戰鬥嘴遁: total needed on two dice (撒旦 ≥ 11), the same in all three chapters. */
 export const PERSUADE_TARGETS = Object.freeze({ mob: 9, elite: 10, boss: 11 });
+/** 魔物好感度 a won 嘴遁 earns in the chapter it happens in: any success, or a 雙六. */
+export const PERSUADE_AFFINITY = Object.freeze({ success: 1, doubleSix: 2 });
 const NEGATIVE_STATUS_KEYS = ["burn", "poison", "frozen", "freeze"];
 
 /** Build one four-card skill entry from a dice result. */
@@ -1336,7 +1341,8 @@ export function monsterTip(state, rng = Math.random) {
 
 /**
  * 戰鬥嘴遁: once per fight, two dice against persuadeTarget(). Success ends
- * the fight as a win; failure costs the turn.
+ * the fight as a win and raises this chapter's 魔物好感度 (PERSUADE_AFFINITY);
+ * failure costs the turn.
  */
 export function persuade(state, roll) {
   if (!state?.player || state.phase !== "player" || state.persuadeUsed) return state;
@@ -1356,13 +1362,22 @@ export function persuade(state, roll) {
     // The ending has no 「最後一擊」 when words did it.
     if (satan) next.player.wonByTalk = true;
     next.phase = "won";
-    addComicEvent(next, "💬 嘴遁成功!!");
+    const gain = dice.total === 12 ? PERSUADE_AFFINITY.doubleSix : PERSUADE_AFFINITY.success;
+    const { player, changes } = applyAffinity(next.player, { monsters: gain }, next.chapter);
+    next.player = player;
+    // At the +12 cap the real change may be smaller than the reward, or none.
+    const added = changes[0]?.delta ?? 0;
+    const clan = `${monsterClan(next.chapter).name}好感度`;
+    const now = monsterValue(player.romance, next.chapter);
+    next.persuadeNote = added ? `${clan} +${added}（目前 ${now > 0 ? "+" : ""}${now}）` : `${clan}已達上限 +${now}`;
+    addComicEvent(next, added ? `💬 嘴遁成功!! 魔物好感度 +${added}` : "💬 嘴遁成功!!");
     addLog(
       next,
       satan
         ? "「你守護蜜月的樣子很帥，但逃避公文不是愛情。」撒旦愣住，默默放下了拳頭。"
         : "你用一番社畜人生大道理說得敵人淚流滿面，牠們決定回家好好吃飯。"
     );
+    addLog(next, `👾 ${dice.total === 12 ? "雙六嘴遁大成功" : "嘴遁成功"}！${next.persuadeNote}`);
     return next;
   }
   // 雙零 already has its own 印堂發黑 word.

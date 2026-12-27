@@ -318,7 +318,7 @@ export function monsterStage(value, chapter = 1) {
       `${mark(v >= friendlyAt)} 好感 ≥ ${friendlyAt}：魔物改說友善台詞，打贏時 ${Math.round(tipChance * 100)}% 機率多給 ${tipGold} 金小費`,
       `${mark(v <= angryAt)} 好感 ≤ ${angryAt}：魔物台詞變兇，嘴遁檢定 -${talkPoints}`,
       "只在本章有效：三章的魔物各記各的，換章會換成下一組",
-      "在本章奇遇幫助魔物會提升，欺負或惡整魔物會下降",
+      "嘴遁成功 +1（雙六 +2）；在本章奇遇幫助魔物也會提升，欺負或惡整魔物會下降",
     ],
     max: v >= AFFINITY_MAX_STAGE,
     name: `${monsterClan(chapter).name}好感度`,

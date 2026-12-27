@@ -1,0 +1,115 @@
+/* 嘴遁小劇場 (PersuadeScene.tsx). One turn = 550ms, so the 2.2s roll holds two rounds. */
+.persuade-scene {
+  --turn: 1.1s;
+  margin-top: 10px;
+}
+.persuade-stage {
+  position: relative;
+  height: 168px;
+  overflow: hidden;
+  border-bottom: 3px solid #1a1a1a;
+  border-radius: 12px 12px 0 0;
+  background: radial-gradient(ellipse at 50% 100%, #ffd86b55, transparent 62%), linear-gradient(#3a2358, #56356f);
+}
+.persuade-actor {
+  position: absolute;
+  bottom: 0;
+  height: 112px;
+  width: 36%;
+  object-fit: contain;
+  object-position: bottom;
+}
+.persuade-actor.is-hero { left: 3%; }
+.persuade-actor.is-foe { right: 3%; }
+.persuade-bubble {
+  position: absolute;
+  top: 6px;
+  width: 27%;
+  max-height: 84px;
+  object-fit: contain;
+}
+/* Every bubble's tail points down-left: towards the hero as drawn, mirrored for the foe. */
+.persuade-bubble.is-hero { left: 27%; }
+.persuade-bubble.is-foe { right: 34%; transform: scaleX(-1); }
+.persuade-bubble.is-verdict {
+  left: 30%;
+  width: 36%;
+  max-height: 118px;
+  transform-origin: 0 100%;
+  animation: persuadeVerdict 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.persuade-scene.is-talking .persuade-actor { animation: persuadeHop var(--turn) ease-out infinite; }
+.persuade-scene.is-talking .persuade-bubble { opacity: 0; animation: persuadeTalk var(--turn) linear infinite; }
+.persuade-scene.is-talking .is-foe { animation-delay: calc(var(--turn) / 2); }
+.persuade-scene.is-win .is-foe { animation: persuadeLeave 1.3s ease-in 0.45s both; }
+.persuade-scene.is-win .is-hero { animation: persuadeHop 0.6s ease-out 2; }
+.persuade-scene.is-fail .is-hero { filter: grayscale(0.75) brightness(0.8); animation: persuadeFreeze 0.4s linear 1; }
+.persuade-scene.is-fail .is-foe { transform-origin: 50% 100%; animation: persuadeTilt 0.5s ease-out 0.3s both; }
+
+.persuade-caption {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  margin: 6px 0 0;
+  font-size: max(13px, var(--fs-min));
+  line-height: 1.3;
+  color: #e9dcff;
+}
+.persuade-caption b {
+  padding: 2px 12px;
+  border: 2px solid #1a1a1a;
+  border-radius: 999px;
+  background: #b9f0c4;
+  color: #16351d;
+}
+.persuade-dots { width: 1.6em; font-style: normal; text-align: left; }
+.persuade-dots::after { content: "."; animation: persuadeDots 0.9s steps(1) infinite; }
+/* The settled height from the start, so nothing jumps when the dice land. */
+.persuade-modal .persuade-scene + div .dice-result { min-height: 200px; }
+
+@media (max-width: 480px), (max-height: 720px) {
+  .persuade-stage { height: 138px; }
+  .persuade-actor { height: 92px; }
+  .persuade-bubble { max-height: 66px; }
+  .persuade-bubble.is-verdict { max-height: 94px; }
+}
+
+/* Short laptop windows: no scrollbar beside the dice. */
+@media (max-height: 720px) {
+  .modal-backdrop .game-modal.persuade-modal { padding-block: 8px; }
+}
+
+@keyframes persuadeHop {
+  0%, 24%, 48%, 100% { translate: 0 0; }
+  12%, 36% { translate: 0 -8px; }
+}
+@keyframes persuadeTalk {
+  0% { opacity: 0; scale: 0.6; }
+  8%, 44% { opacity: 1; scale: 1; }
+  54%, 100% { opacity: 0; scale: 0.9; }
+}
+@keyframes persuadeVerdict {
+  from { opacity: 0; scale: 0.3; }
+}
+@keyframes persuadeLeave {
+  20%, 60% { translate: 6% -10px; }
+  40% { translate: 12% 0; opacity: 1; }
+  to { translate: 90% 0; opacity: 0; }
+}
+@keyframes persuadeFreeze {
+  25%, 75% { translate: -3px 0; }
+  50% { translate: 3px 0; }
+}
+@keyframes persuadeTilt {
+  to { rotate: 7deg; }
+}
+@keyframes persuadeDots {
+  33% { content: ".."; }
+  66% { content: "..."; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .persuade-scene *, .persuade-scene *::after { animation: none !important; }
+  .persuade-scene.is-talking .persuade-bubble { opacity: 1; }
+  .persuade-scene.is-win .is-foe { opacity: 0.35; }
+}

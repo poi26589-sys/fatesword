@@ -72,6 +72,7 @@ export function useSkill(
   forced?: DiceRollInput | 0 | 6 | 12 | null
 ): any;
 export const PERSUADE_TARGETS: Readonly<{ mob: number; elite: number; boss: number }>;
+export const PERSUADE_AFFINITY: Readonly<{ success: number; doubleSix: number }>;
 export function enemyIntent(
   enemy: any,
   state: any

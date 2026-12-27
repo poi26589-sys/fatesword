@@ -530,6 +530,22 @@
   filter: drop-shadow(0 2px 4px #0008);
   animation: heroLuckFloat 2.8s ease-in-out infinite;
 }
+/* 嘴遁's 魔物好感度 reward on the victory bar. */
+.persuade-note {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 1px 10px;
+  border: 2px solid #1a1a1a;
+  border-radius: 999px;
+  background: #b9f0c4;
+  color: #16351d;
+  font-size: max(13px, var(--fs-min));
+}
+/* Beside the title, so the bar stays two lines and off the HP bar. */
+.arena-outcome h3:has(+ .persuade-note) {
+  display: inline-block;
+  margin-right: 10px;
+}
 /* Anchored to the crown of the head: --head-x / --head-y (assets.ts battleHero). */
 .hero-luck.is-halo {
   bottom: calc(100% - var(--head-y) - 2%);
