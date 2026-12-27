@@ -36,7 +36,6 @@ import {
 } from "./routeMap.js";
 import {
   MAX_SKILL_LEVEL,
-  chapterLevelCap,
   effectiveCooldown,
   learnInto,
   stackSkill,
@@ -273,21 +272,19 @@ describe("經典支線（v7 數值）", () => {
 
 describe("v0.5 balance", () => {
   const strongSlash = () => makeSkill("slash", diceResult(5, 6));
-  it("caps one skill at Lv.3 per chapter (Lv.5 max) with gentle +4~6 growth", () => {
-    expect([1, 2, 3, 4].map(chapterLevelCap)).toEqual([3, 4, 5, 5]);
+  it("caps one skill at Lv.5 with gentle +4~6 growth", () => {
     expect(MAX_SKILL_LEVEL).toBe(5);
     let skill = strongSlash();
     const steps = [];
-    for (let i = 0; i < 3; i++) {
-      const out = stackSkill(skill, makeSkill("slash", diceResult(3, 4)), null, { cap: 3 });
+    for (let i = 0; i < 5; i++) {
+      const out = stackSkill(skill, makeSkill("slash", diceResult(3, 4)));
       steps.push(out.after - out.before);
       skill = out.skill;
     }
-    expect(steps[0]).toBeCloseTo(5, 9);
-    expect(steps[1]).toBeCloseTo(5, 9);
-    expect(skill.level).toBe(3);
-    expect(steps[2]).toBe(0);
-    const { result } = learnInto([skill], makeSkill("slash", diceResult(3, 4)), null, { cap: 3 });
+    for (const step of steps.slice(0, 4)) expect(step).toBeCloseTo(5, 9);
+    expect(skill.level).toBe(5);
+    expect(steps[4]).toBe(0);
+    const { result } = learnInto([skill], makeSkill("slash", diceResult(3, 4)));
     expect(result.capped).toBe(true);
   });
 

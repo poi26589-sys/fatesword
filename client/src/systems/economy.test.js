@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BATTLE_GOLD, EXPENSE_NOTE_VALUE, NEXT_RUN_BONUS, TIMECARD_GOLD, battleGold } from "../data/economy.js";
+import { BATTLE_GOLD, BATTLE_SUPPLY, MONSTER_TIP_GOLD, EXPENSE_NOTE_VALUE, NEXT_RUN_BONUS, TIMECARD_GOLD, battleGold, supplyFor } from "../data/economy.js";
 import { MASTERY_RULES } from "../data/masteryQuips.js";
 import { DOUBLE_EDGED, MERCHANT_ITEMS, PREMIUM_ITEMS, RELICS, SELL_OFFERS, STASH_BADGES } from "../data/merchantItems.js";
 import { ROAD_EVENTS } from "../data/roadEvents.js";
@@ -12,6 +12,17 @@ describe("金幣產出（半價經濟）", () => {
     expect(BATTLE_GOLD).toEqual({ battle: 15, elite: 35, boss: 50 });
     expect(battleGold("event")).toBe(BATTLE_GOLD.battle);
     expect(MASTERY_RULES.tipGold).toBeLessThanOrEqual(2);
+  });
+  it("三選一補給：熟練度 +2、回復 10～15 HP、小金幣 5～8 金", () => {
+    expect(BATTLE_SUPPLY.exp).toBe(2);
+    for (const kind of ["battle", "event", "elite", "boss"]) {
+      const { heal, gold } = supplyFor(kind);
+      expect(heal).toBeGreaterThanOrEqual(10);
+      expect(heal).toBeLessThanOrEqual(15);
+      expect(gold).toBeGreaterThanOrEqual(5);
+      expect(gold).toBeLessThanOrEqual(8);
+    }
+    expect(MONSTER_TIP_GOLD).toBe(3);
   });
   it("一場 Boss 戰買不起平均三樣商品", () => {
     const pool = [...MERCHANT_ITEMS, ...PREMIUM_ITEMS, ...RELICS];

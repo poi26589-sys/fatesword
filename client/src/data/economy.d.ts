@@ -1,6 +1,10 @@
 export const BATTLE_GOLD: Readonly<Record<"battle" | "elite" | "boss", number>>;
 export function battleGold(kind?: string): number;
 export const START_GOLD: number;
+type FightKind = "battle" | "elite" | "boss";
+export const BATTLE_SUPPLY: Readonly<{ exp: number; heal: Readonly<Record<FightKind, number>>; gold: Readonly<Record<FightKind, number>> }>;
+export function supplyFor(kind?: string): { exp: number; heal: number; gold: number };
+export const MONSTER_TIP_GOLD: number;
 export const CAP_REFUND_GOLD: number;
 export const LILITH_ALLOWANCE: number;
 export const LILITH_MAX_GOLD: number;

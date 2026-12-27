@@ -465,10 +465,30 @@
   }
 }
 /* 👾 keeps its name where the others shrink to an icon: a new face needs a label. */
-@media (min-width: 1280px) {
+@media (min-width: 1360px) {
   .single-screen .topbar .player-status .affinity-chip.is-monsters b {
     display: inline;
     font-size: 15px;
+  }
+  .single-screen .topbar .player-status .affinity-clan {
+    display: none;
+  }
+}
+/* A long stop name must not push the chips into the 存檔 button. */
+@media (min-width: 821px) {
+  .single-screen .topbar .progress-stat small {
+    max-width: 9em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+@media (min-width: 821px) and (max-width: 960px) {
+  .single-screen.adventure .topbar .affinity-bar {
+    gap: 1px;
+  }
+  .single-screen.adventure .topbar .affinity-chip {
+    padding: 3px;
+    gap: 2px;
   }
 }
 /* The desktop bar clips its content; let an open 好感／魔物 card hang below it. */

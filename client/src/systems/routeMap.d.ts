@@ -51,6 +51,8 @@ export function startRoute(chapter?: number, seed?: number): RouteState;
 export function seededRng(seed: number): () => number;
 export function newRouteSeed(rng?: () => number): number;
 export const REQUIRED_ON_EVERY_PATH: readonly RouteNodeType[];
+/** Where the two 營火 of a chapter stand: [layer, lane]. */
+export const CAMP_SLOTS: readonly (readonly [number, number])[];
 export const NODE_BAG: Readonly<Record<string, number>>;
 export const PATH_MINIMUMS: Readonly<Record<string, number>>;
 export function minOnPath(nodes: readonly RouteNode[], kind: RouteNodeType): number;

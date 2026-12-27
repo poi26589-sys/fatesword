@@ -48,6 +48,7 @@ import {
   canUseBattleItem,
   persuade,
   persuadeTarget,
+  monsterTip,
   normaliseRoll,
   useBattleItem,
   useSkill,
@@ -94,6 +95,7 @@ import {
   writeHeroName,
   CAST,
   MONSTERS,
+  monsterClan,
 } from "../data/cast.js";
 import {
   SUNGLASSES_KEY,
@@ -101,6 +103,7 @@ import {
   jealousyRescue,
   chapterStartPerks,
   merchantSurcharge,
+  monsterTalkBonus,
   newRomance,
   romanceOf,
 } from "../systems/affinity.js";
@@ -123,11 +126,11 @@ import {
   takeUnluckyBonus,
   type EndingId,
 } from "../systems/endings.js";
-import { CHAPTER_REST_HEAL } from "../data/balance.js";
+import { CAMP_RULES, CHAPTER_REST_HEAL } from "../data/balance.js";
 import { BATTLE_ITEM_LIST } from "../data/battleItems.js";
 import { takeFate } from "../systems/fate.js";
 import { crossChances, grantForbiddenBook, isCrossClass, rollCrossPlan, spendCross } from "../systems/crossClass.js";
-import { BATTLE_GOLD, CAP_REFUND_GOLD, NEXT_RUN_BONUS, START_GOLD, TIMECARD_GOLD, battleGold } from "../data/economy.js";
+import { BATTLE_GOLD, CAP_REFUND_GOLD, NEXT_RUN_BONUS, START_GOLD, TIMECARD_GOLD, battleGold, supplyFor } from "../data/economy.js";
 import { bankRunBonus, readDeaths, recordDeath, setUndying, takeRunBonus, undyingEnabled } from "../systems/deathLog.js";
 import { noteHiddenChoice } from "../systems/hiddenEnding.js";
 import { bestTitle, withRunPerks } from "../systems/runPerks.js";
@@ -167,10 +170,13 @@ import {
   FLOOR_LINE,
   GODDESS_LINE,
   GROWTH_FLOOR,
+  MASTERY_GOAL,
+  MAX_SKILL_LEVEL,
   formatStack,
-  chapterLevelCap,
+  gainExp,
   goddessNap,
   faceFromRoll,
+  isMaxLevel,
   learnInto,
   withPower,
 } from "../systems/skillStacking.js";
@@ -349,7 +355,7 @@ const CLASS_EXTRA: Record<
   },
 };
 /** 營火休整站: heal share of max HP. */
-const CAMP_HEAL = 0.35;
+const CAMP_HEAL = CAMP_RULES.heal;
 /** 章節間休整 (40% 最大 HP＋安全存檔點). */
 const CHAPTER_HEAL = CHAPTER_REST_HEAL;
 function chapterHealAmount(p: any) {
@@ -357,6 +363,11 @@ function chapterHealAmount(p: any) {
   return Math.max(0, Math.min(p.maxHp - p.hp, Math.round(p.maxHp * CHAPTER_HEAL)));
 }
 /** Post-battle mending: a scratch after normal fights, more after elites / bosses. */
+/** 「（魔物(中式)好感度：檢定 +1）」 when it changes a 嘴遁檢定. */
+function talkNote(player: any, chapter: number) {
+  const bonus = monsterTalkBonus(player, chapter);
+  return bonus ? `（${monsterClan(chapter).name}好感度：檢定 ${bonus > 0 ? "+" : ""}${bonus}，已計入）` : "";
+}
 const BATTLE_HEAL: Record<string, number> = { battle: 6, elite: 15, boss: 15 };
 const FUSION_PAIRS = [
   ["slash", "fireball"],
@@ -471,6 +482,8 @@ export default function Home(props: object = {}) {
   const [reward, setReward] = useState(false);
   const [rewardId, setRewardId] = useState<string | null>(null);
   const [rewardRoll, setRewardRoll] = useState<any>(null);
+  /** 補給「練功筆記」: choosing which skill gets the 熟練度. */
+  const [supplyPick, setSupplyPick] = useState(false);
   const [pendingSkill, setPendingSkill] = useState<any>(null);
   // Road event on the "?" node: which event, and the result once chosen.
   const [eventId, setEventId] = useState<string | null>(null);
@@ -613,7 +626,6 @@ export default function Home(props: object = {}) {
     subtitle: route.chapter === 1 ? "委託的開始" : chapter.tagline,
   };
   const isFinal = isFinalNode(here);
-  const levelCap = chapterLevelCap(route.chapter);
   const step = routeStep(route);
 
   useEffect(() => {
@@ -680,14 +692,14 @@ export default function Home(props: object = {}) {
   }
   /** Affinity shifts → floating chips (AffinityBar), pop-ups and medals. */
   function romanceAftermath(result: {
-    affinity?: { id: string; delta: number }[];
+    affinity?: { id: string; delta: number; chapter?: number }[];
     triggers?: string[];
     achievements?: string[];
   }) {
     if (result.affinity?.length)
       setToast(
         result.affinity
-          .map(c => ({ ...c, who: c.id === MONSTERS.id ? MONSTERS : CAST[c.id as keyof typeof CAST] }))
+          .map(c => ({ ...c, who: c.id === MONSTERS.id ? { ...MONSTERS, ...monsterClan(c.chapter ?? 1) } : CAST[c.id as keyof typeof CAST] }))
           .map(c => `${c.who?.icon ?? ""} ${c.who?.name ?? c.id} ${c.delta > 0 ? "+" : ""}${c.delta}`)
           .join("　")
       );
@@ -704,7 +716,7 @@ export default function Home(props: object = {}) {
   function shiftAffinity(deltas: Record<string, number>) {
     const current = playerRef.current;
     if (!current) return;
-    const applied = applyAffinity(current, deltas);
+    const applied = applyAffinity(current, deltas, route.chapter);
     playerRef.current = applied.player;
     setPlayer(applied.player);
     romanceAftermath({ affinity: applied.changes, triggers: applied.triggers, achievements: applied.achievements });
@@ -1066,7 +1078,7 @@ export default function Home(props: object = {}) {
     setMode("adventure");
     setEventId(s.eventId ?? null);
     const at = routeNode(s.route);
-    if (!s.completed && at?.type === "shrine") {
+    if (!s.completed && !s.combat && at?.type === "shrine") {
       setShrineTarget(null);
       setShrine(s.player.classId);
     }
@@ -1082,13 +1094,13 @@ export default function Home(props: object = {}) {
       }
     }
     runRecorded.current = false;
-    if (!s.completed && at?.type === "camp") setCamp(true);
+    if (!s.completed && !s.combat && at?.type === "camp") setCamp(true);
     // The stall that was open comes back with the same goods (no free restock).
     if (s.shop) {
       setShop(restockChain(s.shop, romanceOf(s.player), s.player?.items ?? {}, s.player?.bought));
       setMerchantPending(s.merchantPending ?? null);
       setMerchantNote("");
-    } else if (!s.completed && at?.type === "merchant") setTimeout(openMerchant, 250);
+    } else if (!s.completed && !s.combat && at?.type === "merchant") setTimeout(openMerchant, 250);
   }
   function openRoadEvent(id: string) {
     setEventId(id);
@@ -1104,6 +1116,7 @@ export default function Home(props: object = {}) {
     const honest = checks && !leadDie && forced == null ? takeFate(playerRef.current, rollDice()) : null;
     const outcome = applyRoadEventChoice(honest?.player ?? player, eventId, choiceId, {
       gold,
+      chapter: route.chapter,
       heroName: hero,
       roll: () => {
         if (leadDie && !leadDieUsed) {
@@ -1536,7 +1549,7 @@ export default function Home(props: object = {}) {
       `💾 章節休整：${healed > 0 ? `回復 ${healed} HP，` : ""}已自動存檔。${notes.length ? ` ${notes.join("；")}` : ""}`
     );
   }
-  /** 營火休整站: heal, or sharpen one skill (Lv+1). */
+  /** 營火休整站: heal, train one skill (熟練度), or just walk on. */
   function campRest() {
     const healed = Math.min(player.maxHp - player.hp, Math.round(player.maxHp * CAMP_HEAL));
     setPlayer((p: any) => ({ ...p, hp: Math.min(p.maxHp, p.hp + healed) }));
@@ -1545,12 +1558,17 @@ export default function Home(props: object = {}) {
     setToast(healed > 0 ? `🔥 烤棉花糖時間：回復 ${healed} HP。` : "🔥 HP 已滿，你只是單純烤了棉花糖。");
   }
   function campTrain(id: string) {
-    const old = player.skills.find((s: any) => s.id === id);
-    if (!old) return;
+    const note = practiseSkill(id, CAMP_RULES.exp);
+    if (!note) return;
     play("dice");
-    learn(makeSkill(id, fateRoll(rollDice(forced)), old.permanentMultiplier || 1));
     setCamp(false);
     setCompleted(true);
+    setToast(`🔥 ${note}`);
+  }
+  function campLeave() {
+    setCamp(false);
+    setCompleted(true);
+    setToast("🔥 你對營火點點頭，繼續往前走。");
   }
   function act(id: string, chosen: string | null = null) {
     if (!combat || combat.phase !== "player" || busy || modalOpen) return;
@@ -1648,7 +1666,8 @@ export default function Home(props: object = {}) {
     settleBattle(useBattleItem(combat, key, target), combat);
   }
   /** Land a finished action: state, damage pop, medals, victory, final ending. */
-  function settleBattle(next: any, before: any) {
+  function settleBattle(result: any, before: any) {
+    const next = isFinal || result.tutorial ? result : monsterTip(result);
     const hpBefore = before.player.hp;
     {
       setCombat(next);
@@ -1687,6 +1706,7 @@ export default function Home(props: object = {}) {
     setReward(true);
     setRewardId(null);
     setRewardRoll(null);
+    setSupplyPick(false);
   }
   function rollReward(id: string) {
     setRewardId(id);
@@ -1700,10 +1720,9 @@ export default function Home(props: object = {}) {
   /**
    * Put a skill into the bar. A copy of a skill already carried stacks onto it
    * (Lv+1, values add up); the goddess may doze off and multiply instead.
-   * `by` "exp" (戰利品) pours 熟練度 in instead of a whole level.
    * Rolled here, outside the state updater, so StrictMode can't roll twice.
    */
-  function learn(skill: any, forceNap: 2 | 3 | null = null, free = false, by: "level" | "exp" = "level") {
+  function learn(skill: any, forceNap: number | null = null, free = false) {
     const current = playerRef.current;
     const stacking =
       !!current?.skills?.some((s: any) => s.id === skill.id) &&
@@ -1713,11 +1732,11 @@ export default function Home(props: object = {}) {
     // 女神睡著 is a once-per-chapter treat (the 安眠藥 still forces it).
     const napReady = current?.napChapter !== route.chapter;
     const owned = current?.skills?.find((s: any) => s.id === skill.id);
-    const capped = stacking && (Number(owned?.level) || 1) >= levelCap;
+    const capped = stacking && isMaxLevel(owned);
     const nap = capped
       ? null
       : forceNap ?? (pill ? goddessNap(Math.random, { forced: true }) : stacking && napReady ? goddessNap(Math.random) : null);
-    const { skills, result } = learnInto(current.skills, skill, nap, { cap: levelCap, by });
+    const { skills, result } = learnInto(current.skills, skill, nap);
     const known = !!owned;
     const next = {
       ...(free ? current : spendCross(current, skill.id, known)),
@@ -1738,7 +1757,7 @@ export default function Home(props: object = {}) {
     if (result?.capped) {
       setGold(g => g + CAP_REFUND_GOLD);
       setToast(
-        `📏 【${SKILLS[skill.id]?.name}】已達本章上限 Lv.${levelCap}，改換成 ${CAP_REFUND_GOLD} 金幣。`
+        `📏 【${SKILLS[skill.id]?.name}】已經滿級 Lv.${MAX_SKILL_LEVEL}，改換成 ${CAP_REFUND_GOLD} 金幣。`
       );
     } else if (nap && result) {
       // ComicImpact plays the gold chord for 女神睡著 lines.
@@ -1746,8 +1765,6 @@ export default function Home(props: object = {}) {
       setToast(
         `💤 機率女神睡著了！【${SKILLS[skill.id]?.name}】${formatStack(skill.id, result.before)} ➔ ${formatStack(skill.id, result.after)}（×${nap}）`
       );
-    } else if (result?.gained) {
-      if (result.levels) emitComicImpact(`熟練 Lv.${result.skill.level}!!`);
     } else if (result?.floored) {
       emitComicImpact(`保底 +${GROWTH_FLOOR} 威力!!`);
       setToast(
@@ -1761,9 +1778,9 @@ export default function Home(props: object = {}) {
     }
     return result;
   }
-  function finishReward(extra = "") {
-    const mend = BATTLE_HEAL[active.type] ?? BATTLE_HEAL.battle;
-    const earned = lootGold();
+  function finishReward(extra = "", bonus: { heal?: number; gold?: number } = {}) {
+    const mend = (BATTLE_HEAL[active.type] ?? BATTLE_HEAL.battle) + (bonus.heal ?? 0);
+    const earned = lootGold() + (bonus.gold ?? 0);
     setPlayer((p: any) => ({ ...p, hp: Math.min(p.maxHp, p.hp + mend), pendingLoot: null }));
     setGold(g => g + earned);
     setReward(false);
@@ -1777,6 +1794,24 @@ export default function Home(props: object = {}) {
     const loot = playerRef.current?.pendingLoot ?? {};
     return Math.round(battleGold(active.type) * (1 + (Number(loot.pct) || 0))) + (Number(loot.flat) || 0);
   }
+  /** 熟練度 for one carried skill (補給①, 營火); a full bar levels up at once. Returns the toast line. */
+  function practiseSkill(id: string, exp: number) {
+    const current = playerRef.current;
+    const entry = current.skills.find((s: any) => s.id === id);
+    if (!entry) return "";
+    const { skill, gained, levels, mastered } = gainExp(entry, exp);
+    const next = { ...current, skills: current.skills.map((s: any) => (s.id === id ? skill : s)) };
+    playerRef.current = next;
+    setPlayer(next);
+    if (levels) emitComicImpact(`熟練 Lv.${skill.level}!!`);
+    if (mastered) emitComicImpact("✨ 熟練被動解鎖!!");
+    const progress = levels ? `升到 Lv.${skill.level}` : skill.maxExp ? `${skill.exp} / ${skill.maxExp}` : mastered ? "熟練被動解鎖" : `奧義 ${skill.masteryExp} / ${MASTERY_GOAL}`;
+    return `【${SKILLS[id]?.name}】熟練度 +${gained}（${progress}）。`;
+  }
+  function trainSkill(id: string) {
+    const note = practiseSkill(id, supplyFor(active.type).exp);
+    if (note) finishReward(`📘 ${note}`);
+  }
   function takeReward() {
     const old = player.skills.find((s: any) => s.id === rewardId);
     const skill = makeSkill(
@@ -1788,12 +1823,8 @@ export default function Home(props: object = {}) {
       setPendingSkill(skill);
       return;
     }
-    const result: any = learn(skill, null, false, "exp");
-    finishReward(
-      result?.gained
-        ? `📘 【${SKILLS[skill.id]?.name}】熟練度 +${result.gained}${result.levels ? `，升到 Lv.${result.skill.level}` : `（${result.skill.exp} / ${result.skill.maxExp}）`}。`
-        : ""
-    );
+    learn(skill);
+    finishReward(`🎲 學會【${SKILLS[skill.id]?.name}】！`);
   }
   function finishShrine() {
     setShrine(null);
@@ -2057,6 +2088,12 @@ export default function Home(props: object = {}) {
     setSelected(cls);
     begin();
   }
+  /** Battle reward: this fight's supplies, and the class skills not carried yet. */
+  const supply = supplyFor(active.type);
+  const newSkills = player
+    ? ((player.evil ? ["shadowlash", "siphon"] : character.skills) as string[]).filter(id => !player.skills.some((s: any) => s.id === id))
+    : [];
+  const canTrain = (s: any) => !s.masteryUnlocked && !isLocked(s);
   const isLocked = (s: any) =>
     player?.evil && SKILLS[s.id]?.tags?.some((t: string) => t.includes("神聖"));
 
@@ -2149,7 +2186,7 @@ export default function Home(props: object = {}) {
               <small>金幣</small>
             </div>
             <div className="status-cluster">
-              <AffinityBar romance={romance} />
+              <AffinityBar romance={romance} chapter={route.chapter} />
               <div className="status-extras">
                 <RomanceModeTag romance={romance} />
                 {STASH_BADGES.some(b => itemCount(player.items, b.key) > 0) && (
@@ -2804,7 +2841,7 @@ export default function Home(props: object = {}) {
                         const sprite = monsterSprite(art.tile);
                         const tauntSide = combat.enemies.length > 1 && ei === 0 ? "left" : "right";
                         const intent = enemyIntent(e, combat);
-                        const taunt = enemyTaunt(e, romanceOf(player));
+                        const taunt = enemyTaunt(e, romanceOf(player), combat.chapter);
                         return (
                         <button
                           key={e.id}
@@ -3004,7 +3041,7 @@ export default function Home(props: object = {}) {
                                 : combat.persuaded
                                   ? "一拳都不用，靠嘴巴就打贏了最終戰。接下來，看看大家的結局。"
                                   : "寢宮的門關上了。接下來，看看大家的結局。"
-                              : `拾取戰利品，獲得或升級一招技能並恢復 ${BATTLE_HEAL[active.type] ?? BATTLE_HEAL.battle} HP。`}
+                              : `拾取戰利品，挑一份補給或學一招新技能，並恢復 ${BATTLE_HEAL[active.type] ?? BATTLE_HEAL.battle} HP。`}
                           </p>
                         </div>
                         {isFinal ? (
@@ -3076,7 +3113,7 @@ export default function Home(props: object = {}) {
                             className="secondary-button compact"
                             onClick={tryPersuade}
                             disabled={busy || modalOpen || combat.persuadeUsed}
-                            title={`每場 1 次：雙骰 ≥ ${persuadeTarget(combat)} 直接說服對手，失敗浪費這回合`}
+                            title={`每場 1 次：雙骰 ≥ ${persuadeTarget(combat)} 直接說服對手，失敗浪費這回合${talkNote(combat.player, combat.chapter)}`}
                             data-testid="persuade"
                           >
                             💬 嘴遁 ≥{persuadeTarget(combat)}
@@ -3292,7 +3329,7 @@ export default function Home(props: object = {}) {
       {persuadeCheck && (
         <Modal
           title="💬 嘴遁檢定"
-          kicker={`每場 1 次 · 雙骰總和 ≥ ${persuadeCheck.target} 就能說服對手`}
+          kicker={`每場 1 次 · 雙骰總和 ≥ ${persuadeCheck.target} 就能說服對手${talkNote(player, combat?.chapter ?? route.chapter)}`}
           portal
           className="persuade-modal"
         >
@@ -3304,31 +3341,38 @@ export default function Home(props: object = {}) {
       {camp && player && (
         <Modal title={`🔥 ${here?.name ?? "營火"}`} kicker="CAMPFIRE · 別西卜留下的野餐墊">
           <p className="modal-intro">
-            營火旁還有別西卜吃剩的棉花糖。休息一下，或把一招技能磨得更鋒利（Lv+1，擲骰決定增加多少）。
+            營火旁還有別西卜吃剩的棉花糖。休息一下，或把一招技能磨得更熟（熟練度 +{CAMP_RULES.exp}，集滿立刻升級）。
           </p>
           <div className="camp-options">
             <button className="event-choice" onClick={campRest} data-testid="camp-rest">
-              <span className="event-choice-key">A</span>
-              <b>烤棉花糖休息</b>
+              <b>A · 烤棉花糖休息</b>
               <span>
                 回復 {Math.round(CAMP_HEAL * 100)}% 最大 HP（{Math.min(player.maxHp - player.hp, Math.round(player.maxHp * CAMP_HEAL))} HP）
               </span>
             </button>
           </div>
-          <p className="modal-intro camp-train-title">B · 磨技能：選一招升級（本章上限 Lv.{levelCap}）</p>
-          <div className="replace-grid">
+          <p className="modal-intro camp-train-title">
+            B · 磨技能熟練度：選一招 +{CAMP_RULES.exp}（最高 Lv.{MAX_SKILL_LEVEL}，滿級後累積熟練被動）
+          </p>
+          <div className="replace-grid" data-testid="camp-skills">
             {player.skills.map((s: any) => (
               <SkillCard
                 key={s.id}
                 skill={{ ...s, cooldownLeft: 0 }}
                 compact
                 player={player}
-                actionLabel={(Number(s.level) || 1) >= levelCap ? `已達 Lv.${levelCap} 上限` : "升級"}
-                disabled={(Number(s.level) || 1) >= levelCap}
+                actionLabel={s.masteryUnlocked ? "已完全熟練" : `熟練度 +${CAMP_RULES.exp}`}
+                disabled={!canTrain(s)}
                 locked={isLocked(s)}
                 onClick={() => campTrain(s.id)}
               />
             ))}
+          </div>
+          <div className="camp-options">
+            <button className="event-choice" onClick={campLeave} data-testid="camp-leave">
+              <b>C · 繼續前進</b>
+              <span>不休息，直接離開營火前往下一站</span>
+            </button>
           </div>
         </Modal>
       )}
@@ -3650,7 +3694,7 @@ export default function Home(props: object = {}) {
           <div className="quality-legend">
             <span className="weak">1～5 弱 ×0.7（0 打空）</span>
             <span className="normal">6～8 一般 ×1</span>
-            <span className="strong">9～10 強 ×1.5・11 ×2.2・12 ×2.5</span>
+            <span className="strong">9～10 強 ×1.5・11 ×1.8・12 ×2</span>
           </div>
         </Modal>
       )}
@@ -3659,7 +3703,9 @@ export default function Home(props: object = {}) {
           title={
             pendingSkill
               ? "技能欄已滿"
-              : rewardRoll
+              : supplyPick
+                ? "練功筆記：選一招技能"
+                : rewardRoll
                 ? "這份戰利品的命運"
                 : "勝利的獎勵"
           }
@@ -3693,10 +3739,7 @@ export default function Home(props: object = {}) {
           ) : rewardRoll ? (
             <>
               <p className="modal-intro">
-                {SKILLS[rewardId!]?.name} ·{" "}
-                {player.skills.some((s: any) => s.id === rewardId)
-                  ? "重擲升級，取代原品質"
-                  : "全新技能"}
+                {SKILLS[rewardId!]?.name} · 全新技能
               </p>
               <DiceResult roll={rewardRoll} rolling={diceBusy} odds />
               <button
@@ -3707,50 +3750,71 @@ export default function Home(props: object = {}) {
                 收下技能與戰利品 <ArrowRight size={17} />
               </button>
             </>
+          ) : supplyPick ? (
+            <>
+              <p className="modal-intro">
+                選一招已裝備的技能，熟練度 +{supply.exp}，集滿立刻升級。
+              </p>
+              <div className="replace-grid" data-testid="supply-skills">
+                {player.skills.map((s: any) => (
+                  <SkillCard
+                    key={s.id}
+                    skill={{ ...s, cooldownLeft: 0 }}
+                    compact
+                    player={player}
+                    actionLabel={s.masteryUnlocked ? "已完全熟練" : `熟練度 +${supply.exp}`}
+                    disabled={!canTrain(s)}
+                    locked={isLocked(s)}
+                    onClick={() => trainSkill(s.id)}
+                  />
+                ))}
+              </div>
+              <button className="secondary-button centered" onClick={() => setSupplyPick(false)}>
+                返回重選
+              </button>
+            </>
           ) : (
             <>
               <p className="modal-intro">
-                選擇一招本職技能學習；已會的招式依骰面灌入熟練度 +3～5。另獲得 {lootGold()}{" "}
-                金幣，恢復 {BATTLE_HEAL[active.type] ?? BATTLE_HEAL.battle} HP。同招技能本章最多 Lv.{levelCap}。
+                獲得 {lootGold()} 金幣，恢復 {BATTLE_HEAL[active.type] ?? BATTLE_HEAL.battle} HP。
+                {newSkills.length ? "再從下面挑一樣：一份補給，或一招新技能。" : "再挑一份補給。"}
               </p>
-              <div className="replace-grid">
-                {(player.evil
-                  ? ["shadowlash", "siphon"]
-                  : character.skills
-                ).map((id: string) => {
-                  const owned = player.skills.find((s: any) => s.id === id);
-                  const capped = !!owned && (Number(owned.level) || 1) >= levelCap;
-                  return (
-                    <div className="reward-pick" key={id}>
+              <h3 className="supply-title">🎁 三選一補給</h3>
+              <div className="supply-options" data-testid="supplies">
+                <button className="event-choice" onClick={() => setSupplyPick(true)} disabled={!player.skills.some(canTrain)} data-testid="supply-exp">
+                  <b>📘 練功筆記</b>
+                  <span>{player.skills.some(canTrain) ? `自選 1 招技能，熟練度 +${supply.exp}` : "所有技能都已完全熟練"}</span>
+                </button>
+                <button className="event-choice" onClick={() => finishReward("🍙 熱飯糰下肚！", { heal: supply.heal })} disabled={player.hp >= player.maxHp} data-testid="supply-heal">
+                  <b>🍙 熱飯糰</b>
+                  <span>{player.hp >= player.maxHp ? "HP 已滿" : `額外回復 ${supply.heal} HP`}</span>
+                </button>
+                <button className="event-choice" onClick={() => finishReward("🪙 摸到零錢包！", { gold: supply.gold })} data-testid="supply-gold">
+                  <b>🪙 零錢包</b>
+                  <span>額外 +{supply.gold} 金幣</span>
+                </button>
+              </div>
+              {newSkills.length > 0 && (
+                <>
+                  <h3 className="supply-title">🎲 或學一招新技能</h3>
+                  <div className="replace-grid">
+                    {newSkills.map((id: string) => (
                       <SkillCard
+                        key={id}
                         player={player}
                         planning
                         skill={{
-                          // Owned: preview the real card (quality multiplier,
-                          // Lv bonus). New: the 一般品質 (×1) baseline.
-                          ...(owned ?? makeSkill(id, diceResult(2, 4))),
-                          cooldownLeft: 0,
-                          level: owned?.level ?? 1,
-                          rollHint: owned
-                            ? "🎲 點擊擲骰 → 熟練度 +3～5"
-                            : "🎲 點擊擲骰，決定這招的品質",
+                          // The 一般品質 (×1) baseline.
+                          ...makeSkill(id, diceResult(2, 4)),
+                          level: 1,
+                          rollHint: "🎲 點擊擲骰，決定這招的品質",
                         }}
                         onClick={() => rollReward(id)}
-                        disabled={capped}
                       />
-                      {capped && (
-                        <span className="reward-capped">📏 已達本章上限 Lv.{levelCap}</span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-              <button
-                className="secondary-button centered"
-                onClick={() => finishReward()}
-              >
-                跳過技能，收下其他戰利品
-              </button>
+                    ))}
+                  </div>
+                </>
+              )}
             </>
           )}
         </Modal>

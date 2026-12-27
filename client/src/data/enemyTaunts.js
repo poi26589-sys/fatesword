@@ -1,3 +1,4 @@
+import { monsterMood } from "../systems/affinity.js";
 /**
  * Enemy trash talk for the taunt bubble on each enemy card, by HP:
  * `open` above 60%, `hurt` down to 30%, `low` below that.
@@ -130,7 +131,33 @@ const SATAN_MOODS = Object.freeze([
   { max: -3, open: "就是你！整天在別西卜旁邊轉來轉去，今天算總帳！", hurt: "情敵就只有這點本事？！", low: "可惡…別西卜只能看本王…" },
 ]);
 
-function linesFor(enemy, romance) {
+/**
+ * 魔物好感度 ≥ 3 (friendly) / ≤ -1 (angry) replaces the ordinary monsters' lines.
+ * Bosses, debt collectors and the foes an event sent after you keep their own.
+ */
+export const MONSTER_MOODS = Object.freeze({
+  friendly: [
+    { open: "啊，是你！上次多謝啦～不過打卡還是要打一下喔！", hurt: "欸欸，自己人輕一點啦！", low: "好啦算你贏，下次來玩記得帶點心！" },
+    { open: "大家都說你人很好耶！…那我可以放水一點點嗎？", hurt: "好痛！但是看在交情上，我忍！", low: "我先躺下囉，你快過去，別讓主管看到！" },
+    { open: "噓，假裝很認真地打，城堡裡有監視器。", hurt: "演技不錯喔！這下有點真了啦！", low: "這場算你的業績，祝你旅途平安～" },
+  ],
+  angry: [
+    { open: "就是你！欺負我們同事的那個人類！", hurt: "可惡，這筆帳我要記在牆上！", low: "你給我等著…全魔界都會知道你的名字！" },
+    { open: "公告欄上貼著你的照片，寫著『見到就咬』！", hurt: "嘎啊！我要替大家討回公道！", low: "我們工會…不會放過你的…" },
+    { open: "聽說你專挑老實魔物欺負？今天換你倒楣！", hurt: "敢還手？！罪加一等！", low: "哼…你的風評已經沒救了…" },
+  ],
+});
+/** 猴妖復仇隊, 被看光光的憤怒史萊姆, 怒火溫泉衛兵, 皇家討債刺客: they came for you personally. */
+const GRUDGE = /復仇|憤怒|怒火|討債/;
+
+function moodLines(enemy, id, romance, chapter) {
+  if (enemy?.rank === "boss" || GRUDGE.test(enemy?.name ?? "")) return null;
+  const set = MONSTER_MOODS[monsterMood(romance, chapter)];
+  // The same monster always picks the same set, so the bubble does not flicker.
+  return set && set[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % set.length];
+}
+
+function linesFor(enemy, romance, chapter) {
   const id = String(enemy?.id ?? "");
   const liking = Number(romance?.affinity?.satan) || 0;
   const mood =
@@ -138,15 +165,15 @@ function linesFor(enemy, romance) {
     (romance?.jealous && !romance?.heartMode
       ? SATAN_MOODS[2]
       : SATAN_MOODS.find(m => (m.min != null ? liking >= m.min : liking <= m.max)));
-  return mood || ENEMY_TAUNTS[id] || ENEMY_TAUNTS[id.replace(/-[ab]$/, "")] || FALLBACK;
+  return mood || moodLines(enemy, id, romance, chapter) || ENEMY_TAUNTS[id] || ENEMY_TAUNTS[id.replace(/-[ab]$/, "")] || FALLBACK;
 }
 
 /**
  * Pick the taunt for an enemy at its current HP. A boss that already entered
  * its second phase uses the last line, whatever the exact percentage.
  */
-export function enemyTaunt(enemy, romance = null) {
-  const lines = linesFor(enemy, romance);
+export function enemyTaunt(enemy, romance = null, chapter = 1) {
+  const lines = linesFor(enemy, romance, chapter);
   const max = Number(enemy?.maxHp) || 1;
   const ratio = Math.max(0, Number(enemy?.hp) || 0) / max;
   if (enemy?.phase2Done || ratio <= 0.3) return lines.low;

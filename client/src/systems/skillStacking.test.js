@@ -41,20 +41,37 @@ describe("同名技能疊加強化", () => {
     expect(skill.level).toBe(2);
   });
 
-  it("女神睡著：不是相加，而是當前總值 ×2 / ×3", () => {
+  it("女神睡著：不是相加，而是當前總值 ×1.5 / ×2", () => {
     const lv2 = stackSkill(strong(), normal()).skill; // 23
+    expect(stackSkill(lv2, weak(), 1.5).after).toBeCloseTo(34.5);
     const x2 = stackSkill(lv2, weak(), 2);
-    expect(x2.after).toBe(46);
+    expect(x2.after).toBe(12 * 3 + 5); // 46 → 封頂：基礎 12 的 ×3，加 1 級成長
     expect(x2.skill.level).toBe(3);
     expect(x2.skill.napMultiplier).toBe(2);
-    expect(stackSkill(lv2, weak(), 3).after).toBe(69);
   });
 
-  it("goddessNap：12% 睡著，睡著時 80% ×2、20% ×3；安眠藥強制", () => {
+  it("雙六 ×2 與女神 ×2 同時觸發：合計最多基礎值的 ×3，次數再多也不超過", () => {
+    const six = makeSkill("slash", diceResult(6, 6));
+    expect(stackValue(six)).toBe(24);
+    expect(stackSkill(six, weak(), 2).after).toBe(36);
+    expect(stackSkill(six, weak(), 1.5).after).toBe(36);
+    expect(learnInto([], six, 2).result.after).toBe(36);
+    let entry = six;
+    for (let i = 0; i < 4; i++) entry = stackSkill(entry, weak(), 2).skill;
+    expect(entry.level).toBe(5);
+    expect(stackValue(entry)).toBeLessThanOrEqual(12 * 3 + 4 * 6);
+  });
+
+  it("女神睡著不會比普通疊加差", () => {
+    const low = weak(); // 8.4
+    expect(stackSkill(low, normal(), 1.5).after).toBeGreaterThanOrEqual(stackSkill(low, normal()).after);
+  });
+
+  it("goddessNap：12% 睡著，睡著時 80% ×1.5、20% ×2；安眠藥強制", () => {
     expect(goddessNap(seq(0.5))).toBeNull();
-    expect(goddessNap(seq(0.11, 0.5))).toBe(2);
-    expect(goddessNap(seq(0.11, 0.1))).toBe(3);
-    expect(goddessNap(seq(0.99, 0.5), { forced: true })).toBe(2);
+    expect(goddessNap(seq(0.11, 0.5))).toBe(1.5);
+    expect(goddessNap(seq(0.11, 0.1))).toBe(2);
+    expect(goddessNap(seq(0.99, 0.5), { forced: true })).toBe(1.5);
     expect(GODDESS_LINE(2)).toContain("機率女神睡著了");
   });
 

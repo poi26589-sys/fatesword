@@ -9,6 +9,7 @@ import { mergeRunStats, newRunStats } from "./endings.js";
 import { newRomance } from "./affinity.js";
 import { drawChapterEvent } from "./roadEventEngine.js";
 import {
+  CAMP_SLOTS,
   NODE_BAG,
   chapterNodes,
   hasBackToBack,
@@ -114,7 +115,12 @@ describe("P1 #1 / #6 / P2 #6 地圖比例", () => {
         expect(count("battle")).toBe(NODE_BAG.battle + 1);
         expect(count("event")).toBe(NODE_BAG.event);
         expect(count("shrine")).toBe(NODE_BAG.shrine);
-        expect(count("camp")).toBe(NODE_BAG.camp);
+        expect(count("merchant")).toBe(NODE_BAG.merchant);
+        // 營火只固定在精英戰前一步與 Boss 戰前一步。
+        const camps = nodes.filter(n => n.type === "camp");
+        expect(camps.map(n => [n.layer, n.lane])).toEqual(CAMP_SLOTS);
+        for (const camp of camps)
+          for (const id of camp.links) expect(["elite", "boss"]).toContain(nodes.find(n => n.id === id).type);
         // 「決戰前營火」「最後一攤」 only near the end of a chapter.
         for (const n of nodes)
           if (/決戰前|最後一/.test(`${n.name}${n.subtitle}`)) expect(n.layer).toBeGreaterThanOrEqual(8);

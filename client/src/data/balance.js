@@ -17,8 +17,8 @@ export const DICE_TIERS = Object.freeze([
   Object.freeze({ min: 1, max: 5, multiplier: 0.7, name: "失手擦傷" }),
   Object.freeze({ min: 6, max: 8, multiplier: 1, name: "一般命中" }),
   Object.freeze({ min: 9, max: 10, multiplier: 1.5, name: "強力重擊" }),
-  Object.freeze({ min: 11, max: 11, multiplier: 2.2, name: "神技" }),
-  Object.freeze({ min: 12, max: 12, multiplier: 2.5, name: "雙六神技" }),
+  Object.freeze({ min: 11, max: 11, multiplier: 1.8, name: "神技" }),
+  Object.freeze({ min: 12, max: 12, multiplier: 2, name: "雙六神技" }),
 ]);
 export function diceMultiplier(total) {
   const t = Math.max(0, Math.min(12, Math.floor(Number(total) || 0)));
@@ -39,9 +39,9 @@ export const CROSS_PENALTY = Object.freeze({
   }),
 });
 export const FUSION_TIERS = Object.freeze({ duo: 1.8, trio: 2.5 });
-/** 頭頂白瓷盤子: all damage +10% (×2.5 → ×2.75). */
+/** 頭頂白瓷盤子: all damage +10% (×2 → ×2.2). */
 export const PLATE_BONUS = 0.1;
-/** 黑化被動: dark-path damage +15% (×2.75 → ×3.1625). */
+/** 黑化被動: dark-path damage +15% (×2.2 → ×2.53). */
 export const DARK_BONUS = 0.15;
 /** ACH-07 對子之神: pairs hit 10% harder. */
 export const PAIR_BONUS = 0.1;
@@ -97,6 +97,15 @@ export const TUTORIAL_STATS = Object.freeze({ hp: 30, attack: 4 });
 /** Two foes at once share one foe's budget (each gets this much of it). */
 export const PAIR_SHARE = 0.6;
 
+/** 機率女神睡著（💤）: the usual and the rare multiplier. */
+export const NAP_MULTIPLIERS = Object.freeze({ usual: 1.5, rare: 2 });
+/**
+ * 雙六 ×2 and a 💤 ×2 would be ×4 together. A nap may lift a skill to at most
+ * this many times its printed base; ordinary level growth comes on top.
+ */
+export const COMBINED_MULTIPLIER_CAP = 3;
+/** 蜜月營火休整站: A heal (share of max HP) or B 熟練度 for one carried skill. */
+export const CAMP_RULES = Object.freeze({ heal: 0.35, exp: 4 });
 /** 休整: 40% max HP between chapters (sheet says 30% and 50%; settled on 40%). */
 export const CHAPTER_REST_HEAL = 0.4;
 /** 歐非守恆定律: 撒旦 −15% attack, +15% crit for the player. */

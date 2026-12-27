@@ -32,6 +32,22 @@ function grownSlash() {
   return skills;
 }
 
+describe("地圖與倍率改版後的舊存檔", () => {
+  const save = extra => ({ player: createPlayer("mage", [makeSkill("fireball", diceResult(6, 6))]), route: { chapter: 1, at: "c1-4-1", visited: ["c1-4-1"] }, completed: false, gold: 5, ...extra });
+  it("停在營火、但那一步已改成戰鬥：視為走完，不會卡住", () => {
+    expect(parseSave(JSON.stringify(buildSave(save())))).toMatchObject({ completed: true, combat: null });
+  });
+  it("真的打到一半的戰鬥不受影響", () => {
+    const combat = createCombat(save().player, "slime");
+    expect(parseSave(JSON.stringify(buildSave(save({ combat })))).completed).toBe(false);
+  });
+  it("舊的 ×2.5／×2.2 卡片讀檔後改用新倍率", () => {
+    const raw = buildSave(save());
+    const load = multiplier => parseSave(JSON.stringify({ ...raw, player: { ...raw.player, skills: [{ ...raw.player.skills[0], multiplier }] } })).player.skills[0].multiplier;
+    expect([2.5, 2.2, 1.5].map(load)).toEqual([2, 1.8, 1.5]);
+  });
+});
+
 describe("技能成長欄位：疊加、事件、祭壇都不會被洗掉", () => {
   it("Lv.1 疊到 Lv.3 並觸發女神乘法，成長欄位齊全", () => {
     const [slash] = grownSlash();

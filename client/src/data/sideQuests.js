@@ -19,6 +19,9 @@
  *   whenFull   replaces the outcome (and waives the cost) at full HP
  *   cleanse, revealHint, wedding
  *
+ * `affinity.monsters` moves the 魔物好感度 of the chapter the event is met in
+ * (中式／西式／日式), so the 限定 events and the three weddings hit their own.
+ *
  * Affinity: the sheet's 「重要支線建議改為 +2～+3」 (MAX = 12 row) is applied to
  * the quests that the affinity sheet names as a character's main source; every
  * other quest keeps the number printed on the event sheet.
@@ -60,12 +63,12 @@ export const SIDE_QUESTS = Object.freeze([
     choices: [
       {
         id: "a", label: "花 15 金幣幫魔物代購抗閃光墨鏡", cost: 15,
-        effect: "跳過下一場小怪戰鬥（照領 15 金）＋護盾 15・魔物 +2",
+        effect: "跳過下一場小怪戰鬥（照領 15 金）＋護盾 15・本章魔物 +2",
         outcome: { flags: { escort: true }, buffs: { shield: 15 }, affinity: { monsters: 2 }, achievements: ["monsterSaviour"], message: "魔物們戴上墨鏡酷到不行，答應護送你：下一場小怪戰鬥直接放行（戰利品照領），再送你 15 點護盾！" },
       },
       {
         id: "b", label: "大喝一聲嚇跑魔物並摸走零錢", risky: true,
-        effect: "+13 金幣，但被丟石頭 -8 HP・魔物 -1",
+        effect: "+13 金幣，但被丟石頭 -8 HP・本章魔物 -1",
         outcome: { gold: 13, hurt: 8, affinity: { monsters: -1 }, message: "「哈！」魔物們尖叫著逃走，掉了 13 金幣——但逃跑前朝你丟石頭，-8 HP。" },
       },
     ],
@@ -100,8 +103,8 @@ export const SIDE_QUESTS = Object.freeze([
     choices: [
       {
         id: "a", label: "秒答「C(5,3) = 10 種組合！」",
-        effect: "回復 25 HP・下場戰鬥第一招 ×2 強效・機率女神 +2",
-        outcome: { hp: 25, buffs: { empowerFirst: 1 }, affinity: { goddess: 2 }, achievements: ["mathWhiz"], message: "「5×4×3 ÷ 3! = 10！」史萊姆崇拜地跳起應援舞：回復 25 HP，下一場戰鬥第一招技能 ×2 強效！" },
+        effect: "回復 25 HP・下場戰鬥第一招 ×2 強效・機率女神 +2・魔物(中式) +1",
+        outcome: { hp: 25, buffs: { empowerFirst: 1 }, affinity: { monsters: 1, goddess: 2 }, achievements: ["mathWhiz"], message: "「5×4×3 ÷ 3! = 10！」史萊姆崇拜地跳起應援舞：回復 25 HP，下一場戰鬥第一招技能 ×2 強效！" },
       },
       {
         id: "b", label: "隨便亂猜「5 × 3 = 15 種！」",
@@ -140,13 +143,13 @@ export const SIDE_QUESTS = Object.freeze([
     choices: [
       {
         id: "a", label: "幫忙拍美照並上傳王國社群",
-        effect: "+8 金幣・別西卜 +2・撒旦 +1",
-        outcome: { gold: 8, affinity: { beelzebub: 2, satan: 1 }, message: "照片一小時破萬讚！別西卜與撒旦都把 {hero} 當成優秀旅遊部落客，+8 金幣業配費。" },
+        effect: "+8 金幣・別西卜 +2・撒旦 +1・本章魔物 +1",
+        outcome: { gold: 8, affinity: { monsters: 1, beelzebub: 2, satan: 1 }, message: "照片一小時破萬讚！別西卜與撒旦都把 {hero} 當成優秀旅遊部落客，+8 金幣業配費。" },
       },
       {
         id: "b", label: "趁大家吃三明治時偷拿豪華野餐籃", risky: true,
-        effect: "回復 25 HP · 下場戰鬥首回合攻擊 -20%",
-        outcome: { hp: 25, buffs: { firstTurnDamage: -0.2 }, message: "整籃吃光，回復 25 HP！只是吃太飽・行動遲緩：下場戰鬥首回合攻擊 -20%。" },
+        effect: "回復 25 HP · 下場戰鬥首回合攻擊 -20%・本章魔物 -1",
+        outcome: { affinity: { monsters: -1 }, hp: 25, buffs: { firstTurnDamage: -0.2 }, message: "整籃吃光，回復 25 HP！只是吃太飽・行動遲緩：下場戰鬥首回合攻擊 -20%。" },
       },
     ],
   }),
@@ -198,8 +201,8 @@ export const SIDE_QUESTS = Object.freeze([
     choices: [
       {
         id: "a", label: "好心指路並幫他貼正郵票",
-        effect: "撒旦 +2・【迷你灌鉛骰】（下場戰鬥首回合點數 +2）",
-        outcome: { affinity: { satan: 2 }, buffs: { firstTurnPoints: 2 }, message: "小惡魔感激涕零，塞給你一顆【迷你灌鉛骰】：下場戰鬥首回合點數 +2。" },
+        effect: "撒旦 +2・【迷你灌鉛骰】（下場戰鬥首回合點數 +2）・本章魔物 +1",
+        outcome: { affinity: { monsters: 1, satan: 2 }, buffs: { firstTurnPoints: 2 }, message: "小惡魔感激涕零，塞給你一顆【迷你灌鉛骰】：下場戰鬥首回合點數 +2。" },
       },
       {
         id: "b", label: "趁小惡魔喝水時偷看包裹內容",
@@ -258,8 +261,8 @@ export const SIDE_QUESTS = Object.freeze([
     choices: [
       {
         id: "a", label: "幫忙一起撿骰子做環保",
-        effect: "「好人好報」：下場戰鬥首次擲出 ≤ 3 時自動 +2",
-        outcome: { buffs: { goodDeed: 1 }, message: "地板亮得能照鏡子！獲得「好人好報」：下場戰鬥首次擲出 3 點以下會自動 +2。" },
+        effect: "「好人好報」：下場戰鬥首次擲出 ≤ 3 時自動 +2・本章魔物 +1",
+        outcome: { affinity: { monsters: 1 }, buffs: { goodDeed: 1 }, message: "地板亮得能照鏡子！獲得「好人好報」：下場戰鬥首次擲出 3 點以下會自動 +2。" },
       },
       {
         id: "b", label: "偷偷撿一顆看起來比較亮的骰子",
@@ -349,13 +352,13 @@ export const SIDE_QUESTS = Object.freeze([
     choices: [
       {
         id: "a", label: "細心摘掉左邊多餘的 3 朵香菇",
-        effect: "【森林祝福護符】：永久最大 HP +10",
-        outcome: { maxHp: 10, message: "7 − 3 = 4！樹妖滿意到開花，送你【森林祝福護符】：永久最大 HP +10。" },
+        effect: "【森林祝福護符】：永久最大 HP +10・魔物(中式) +1",
+        outcome: { affinity: { monsters: 1 }, maxHp: 10, message: "7 − 3 = 4！樹妖滿意到開花，送你【森林祝福護符】：永久最大 HP +10。" },
       },
       {
         id: "b", label: "全部搖下來塞進背包當晚餐", risky: true,
-        effect: "+10 金幣・回復 15 HP，但扣 8 HP",
-        outcome: { gold: 10, hp: 15, hurt: 8, message: "香菇大豐收！+10 金幣、回復 15 HP，不過屁股被樹枝狠狠打了一下，-8 HP。" },
+        effect: "+10 金幣・回復 15 HP，但扣 8 HP・魔物(中式) -1",
+        outcome: { affinity: { monsters: -1 }, gold: 10, hp: 15, hurt: 8, message: "香菇大豐收！+10 金幣、回復 15 HP，不過屁股被樹枝狠狠打了一下，-8 HP。" },
       },
     ],
   }),
@@ -449,7 +452,7 @@ export const SIDE_QUESTS = Object.freeze([
       },
       {
         id: "b", label: "直接掀翻三個木桶搶小鴨", risky: true,
-        effect: "【尖叫黃色小鴨】· 下場遭溫泉猴妖復仇隊圍毆・魔物 -1",
+        effect: "【尖叫黃色小鴨】· 下場遭溫泉猴妖復仇隊圍毆・魔物(西式) -1",
         outcome: { items: { screamDuck: 1 }, affinity: { monsters: -1 }, flags: { nextEncounter: "revengemonkeys" }, message: "獲得【尖叫黃色小鴨】！身後傳來「吱————！」，猴妖復仇隊已經在集合了。" },
       },
     ],
@@ -524,12 +527,12 @@ export const SIDE_QUESTS = Object.freeze([
     choices: [
       {
         id: "a", label: "幫忙重新掛正並畫上可愛圖示",
-        effect: "+10 金幣・【乾淨浴衣】（下場戰鬥護盾 +15）",
-        outcome: { gold: 10, buffs: { shield: 15 }, message: "秩序恢復！+10 金幣小費，還拿到一件【乾淨浴衣】：下場戰鬥護盾 +15。" },
+        effect: "+10 金幣・【乾淨浴衣】（下場戰鬥護盾 +15）・魔物(西式) +1",
+        outcome: { affinity: { monsters: 1 }, gold: 10, buffs: { shield: 15 }, message: "秩序恢復！+10 金幣小費，還拿到一件【乾淨浴衣】：下場戰鬥護盾 +15。" },
       },
       {
         id: "b", label: "惡作劇把牌子轉向魔王專屬 VIP 池", risky: true,
-        effect: "+18 金幣 · 下場遭遇「被看光光的憤怒史萊姆」・魔物 -1",
+        effect: "+18 金幣 · 下場遭遇「被看光光的憤怒史萊姆」・魔物(西式) -1",
         outcome: { gold: 18, affinity: { monsters: -1 }, flags: { nextEncounter: "peepedslime" }, message: "溫泉鄉大混亂！你趁亂摸走 18 金幣，身後有一隻史萊姆氣到發紫。" },
       },
     ],
@@ -560,8 +563,8 @@ export const SIDE_QUESTS = Object.freeze([
     choices: [
       {
         id: "a", label: "幫他數好最後 10 片",
-        effect: "撒旦 +1・+13 金幣",
-        outcome: { gold: 13, affinity: { satan: 1 }, message: "1009，單數！小惡魔感激地塞給你 13 金幣封口費。" },
+        effect: "撒旦 +1・+13 金幣・魔物(西式) +1",
+        outcome: { gold: 13, affinity: { monsters: 1, satan: 1 }, message: "1009，單數！小惡魔感激地塞給你 13 金幣封口費。" },
       },
       {
         id: "b", label: "教他「直接抓兩大把丟進去就好」",
@@ -615,13 +618,13 @@ export const SIDE_QUESTS = Object.freeze([
     choices: [
       {
         id: "a", label: "幫她用排列組合算好安全座位表",
-        effect: "【VIP 員工秘密通道鑰匙】（可跳過下一場精英戰）・撒旦 +2",
-        outcome: { affinity: { satan: 2 }, items: { vipKey: 1 }, message: "零衝突座位表完成！女僕長感激涕零，送你【VIP 員工秘密通道鑰匙】：下一場精英戰可以選擇跳過。" },
+        effect: "【VIP 員工秘密通道鑰匙】（可跳過下一場精英戰）・撒旦 +2・魔物(日式) +1",
+        outcome: { affinity: { monsters: 1, satan: 2 }, items: { vipKey: 1 }, message: "零衝突座位表完成！女僕長感激涕零，送你【VIP 員工秘密通道鑰匙】：下一場精英戰可以選擇跳過。" },
       },
       {
         id: "b", label: "故意把莉莉絲排在撒旦正對面", risky: true,
-        effect: "+20 金幣 · 下場戰鬥敵人攻擊 +20%",
-        outcome: { gold: 20, buffs: { enemyAttack: 0.2 }, message: "+20 金幣看熱鬧賞金！但修羅場的氣氛傳染給全體魔物：下場戰鬥敵人攻擊 +20%。" },
+        effect: "+20 金幣 · 下場戰鬥敵人攻擊 +20%・魔物(日式) -1",
+        outcome: { affinity: { monsters: -1 }, gold: 20, buffs: { enemyAttack: 0.2 }, message: "+20 金幣看熱鬧賞金！但修羅場的氣氛傳染給全體魔物：下場戰鬥敵人攻擊 +20%。" },
       },
     ],
   }),
@@ -687,10 +690,10 @@ export const SIDE_QUESTS = Object.freeze([
     choices: [
       {
         id: "a", label: "屏住呼吸挑戰手穩檢定（雙骰 ≥ 6）", risky: true,
-        effect: "成功：「尊榮貴賓」（最終戰前回復 50% HP）／失敗：-5 HP",
+        effect: "成功：「尊榮貴賓」（最終戰前回復 50% HP）／失敗：-5 HP・成功時 魔物(日式) +1",
         check: {
           target: 6,
-          pass: { flags: { honoredGuest: true }, message: "蛋糕大成功！全場魔物鼓掌，你獲得「尊榮貴賓」祝福：最終戰前回復 50% HP。" },
+          pass: { affinity: { monsters: 1 }, flags: { honoredGuest: true }, message: "蛋糕大成功！全場魔物鼓掌，你獲得「尊榮貴賓」祝福：最終戰前回復 50% HP。" },
           fail: { hurt: 5, message: "櫻桃滾呀滾……滾進排水孔。尷尬離場，-5 HP。" },
         },
       },
@@ -709,7 +712,7 @@ export const SIDE_QUESTS = Object.freeze([
     choices: [
       {
         id: "a", label: "拿出三根肉乾同時安撫三顆頭", cost: 15,
-        effect: "【門禁 VIP 通行證】：跳過下一場小怪戰・魔物 +2",
+        effect: "【門禁 VIP 通行證】：跳過下一場小怪戰・魔物(日式) +2",
         outcome: { flags: { escort: true }, affinity: { monsters: 2 }, message: "三頭犬開心到翻肚皮，直接送你【門禁 VIP 通行證】：跳過下一場小怪戰。" },
       },
       {
@@ -728,13 +731,13 @@ export const SIDE_QUESTS = Object.freeze([
     choices: [
       {
         id: "a", label: "協助張羅紅包與放鞭炮（鬧場）", risky: true,
-        effect: "+10 金幣・莉莉絲／別西卜／撒旦各 +1",
-        outcome: { gold: 10, wedding: "A", affinity: { lilith: 1, beelzebub: 1, satan: 1 }, message: "劈哩啪啦！鞭炮把洞房門炸開，全場笑成一團。你撿到 10 金幣的紅包，連遠端視訊的莉莉絲都笑了。" },
+        effect: "+10 金幣・莉莉絲／別西卜／撒旦各 +1・魔物(中式) -1",
+        outcome: { gold: 10, wedding: "A", affinity: { monsters: -1, lilith: 1, beelzebub: 1, satan: 1 }, message: "劈哩啪啦！鞭炮把洞房門炸開，全場笑成一團。你撿到 10 金幣的紅包，連遠端視訊的莉莉絲都笑了。" },
       },
       {
         id: "b", label: "配合傳統流程幫忙主持",
-        effect: "回復 15 HP・別西卜 +2・撒旦 +2・莉莉絲 -1",
-        outcome: { hp: 15, wedding: "B", affinity: { beelzebub: 2, satan: 2, lilith: -1 }, message: "「送入洞房！」流程完美。撒旦偷偷擦眼淚，請你喝了一碗甜湯圓，回復 15 HP。" },
+        effect: "回復 15 HP・別西卜 +2・撒旦 +2・莉莉絲 -1・魔物(中式) +2",
+        outcome: { hp: 15, wedding: "B", affinity: { monsters: 2, beelzebub: 2, satan: 2, lilith: -1 }, message: "「送入洞房！」流程完美。撒旦偷偷擦眼淚，請你喝了一碗甜湯圓，回復 15 HP。" },
       },
     ],
   }),
@@ -746,13 +749,13 @@ export const SIDE_QUESTS = Object.freeze([
     choices: [
       {
         id: "a", label: "把捧花往天空高高一拋製造混亂", risky: true,
-        effect: "+13 金幣・莉莉絲／別西卜／撒旦各 +1",
-        outcome: { gold: 13, wedding: "A", affinity: { lilith: 1, beelzebub: 1, satan: 1 }, message: "捧花飛上吊燈！莉莉絲踩著骷髏神父跳起來攔截，全場大亂。你趁亂撿到 13 金幣。" },
+        effect: "+13 金幣・莉莉絲／別西卜／撒旦各 +1・魔物(西式) -1",
+        outcome: { gold: 13, wedding: "A", affinity: { monsters: -1, lilith: 1, beelzebub: 1, satan: 1 }, message: "捧花飛上吊燈！莉莉絲踩著骷髏神父跳起來攔截，全場大亂。你趁亂撿到 13 金幣。" },
       },
       {
         id: "b", label: "認真幫忙唸完誓詞",
-        effect: "回復 20 HP・別西卜 +2・撒旦 +2・莉莉絲 -1",
-        outcome: { hp: 20, wedding: "B", affinity: { beelzebub: 2, satan: 2, lilith: -1 }, message: "「我願意。」「我也願意。」連骷髏神父都哭了。你被塞了一大塊蛋糕，回復 20 HP。" },
+        effect: "回復 20 HP・別西卜 +2・撒旦 +2・莉莉絲 -1・魔物(西式) +2",
+        outcome: { hp: 20, wedding: "B", affinity: { monsters: 2, beelzebub: 2, satan: 2, lilith: -1 }, message: "「我願意。」「我也願意。」連骷髏神父都哭了。你被塞了一大塊蛋糕，回復 20 HP。" },
       },
     ],
   }),
@@ -764,13 +767,13 @@ export const SIDE_QUESTS = Object.freeze([
     choices: [
       {
         id: "a", label: "惡作劇偷換成超級大凶籤", risky: true,
-        effect: "+15 金幣・莉莉絲／別西卜／撒旦各 +1",
-        outcome: { gold: 15, wedding: "A", affinity: { lilith: 1, beelzebub: 1, satan: 1 }, message: "「超、超級大凶？！」撒旦當場要拆了神社，別西卜笑到從蒲團上滾下來。你撿到 15 金幣香油錢。" },
+        effect: "+15 金幣・莉莉絲／別西卜／撒旦各 +1・魔物(日式) -1",
+        outcome: { gold: 15, wedding: "A", affinity: { monsters: -1, lilith: 1, beelzebub: 1, satan: 1 }, message: "「超、超級大凶？！」撒旦當場要拆了神社，別西卜笑到從蒲團上滾下來。你撿到 15 金幣香油錢。" },
       },
       {
         id: "b", label: "誠心祈福完成儀式",
-        effect: "回復 25 HP・別西卜 +2・撒旦 +2・莉莉絲 -1",
-        outcome: { hp: 25, wedding: "B", affinity: { beelzebub: 2, satan: 2, lilith: -1 }, message: "大吉！櫻花瓣剛好飄落，氣氛完美。你分到一杯甘酒，回復 25 HP。" },
+        effect: "回復 25 HP・別西卜 +2・撒旦 +2・莉莉絲 -1・魔物(日式) +2",
+        outcome: { hp: 25, wedding: "B", affinity: { monsters: 2, beelzebub: 2, satan: 2, lilith: -1 }, message: "大吉！櫻花瓣剛好飄落，氣氛完美。你分到一杯甘酒，回復 25 HP。" },
       },
     ],
   }),

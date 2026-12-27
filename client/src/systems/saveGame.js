@@ -7,9 +7,10 @@
  * trial pity counters, plus the battle in progress.
  */
 import { CLASSES, FUSIONS } from "../data/skills.js";
+import { diceMultiplier } from "../data/balance.js";
 import { diceResult } from "./diceEngine.js";
 import { getAvailableFusions } from "./combatEngine.js";
-import { GROWTH_FIELDS, withPower } from "./skillStacking.js";
+import { GROWTH_FIELDS, gainExp, withPower } from "./skillStacking.js";
 import {
   chapterInfo,
   chapterSteps,
@@ -103,7 +104,11 @@ function restoreSkill(skill) {
   const keep = {};
   for (const key of ["quality", "multiplier", ...GROWTH_FIELDS])
     if (skill?.[key] != null) keep[key] = skill[key];
-  return withPower({ ...skill, ...face, ...keep });
+  // Cards rolled before 11 / 12 points were toned down (×2.2 / ×2.5).
+  if (keep.multiplier === 2.2) keep.multiplier = diceMultiplier(11);
+  if (keep.multiplier > diceMultiplier(12)) keep.multiplier = diceMultiplier(12);
+  // A bar left full by the old per-chapter level cap levels up here.
+  return gainExp({ ...skill, ...face, ...keep }, 0).skill;
 }
 
 function restorePlayer(player) {
@@ -122,6 +127,16 @@ function migrateSave(s) {
     combat: null,
     eventId: null,
   };
+}
+
+/**
+ * The maps were redealt when 營火 moved to the 精英 / Boss steps, so a save that
+ * was still inside a 營火／奇遇／祭壇 may now stand on a fight that never started.
+ * Such a step counts as done (a real unfinished fight always carries `combat`).
+ */
+function settleRemappedStep(s) {
+  const lost = !s.completed && !s.combat && !s.shop && routeNode(s.route)?.type === "battle";
+  return lost ? { ...s, completed: true, eventId: null } : s;
 }
 
 /** The final boss is down but the ending was not recorded: resume there. */
@@ -151,7 +166,7 @@ export function parseSave(raw) {
     !Array.isArray(s.player.skills)
   )
     return null;
-  const save = { ...s, player: restorePlayer(s.player) };
+  const save = { ...settleRemappedStep(s), player: restorePlayer(s.player) };
   if (s.combat?.player && Array.isArray(s.combat.player.skills))
     save.combat = { ...s.combat, player: restorePlayer(s.combat.player) };
   return isFinishedRun(save) ? null : save;

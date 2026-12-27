@@ -10,7 +10,22 @@ export const BATTLE_GOLD = Object.freeze({ battle: 15, elite: 35, boss: 50 });
 export function battleGold(kind) {
   return BATTLE_GOLD[kind] ?? BATTLE_GOLD.battle;
 }
-/** Paid instead of a skill copy that would pass the chapter's level cap. */
+/**
+ * 三選一補給: one of these on top of every won fight's gold and small heal —
+ * 熟練度 for one carried skill, HP, or a little extra gold. Harder fights give more.
+ */
+export const BATTLE_SUPPLY = Object.freeze({
+  exp: 2,
+  heal: Object.freeze({ battle: 10, elite: 12, boss: 15 }),
+  gold: Object.freeze({ battle: 5, elite: 7, boss: 8 }),
+});
+export function supplyFor(kind) {
+  const { exp, heal, gold } = BATTLE_SUPPLY;
+  return { exp, heal: heal[kind] ?? heal.battle, gold: gold[kind] ?? gold.battle };
+}
+/** 魔物好感度 ≥ 3: now and then a won fight tips this much. */
+export const MONSTER_TIP_GOLD = 3;
+/** Paid instead of a copy of a skill that is already Lv.5. */
 export const CAP_REFUND_GOLD = 5;
 /** 莉莉絲's allowance at a new chapter, and the MAX extra. */
 export const LILITH_ALLOWANCE = 5;

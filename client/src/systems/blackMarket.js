@@ -248,15 +248,18 @@ export function relicRoll(roll, items = {}) {
 
 /**
  * Natural roll for a player: relics first, then the 牧師（聖光） blessing —
- * a non-pair may become a pair of the higher die (never 0+0).
+ * a non-pair may become a pair of the higher die, at most 4+4 (never 0+0). It
+ * favours ordinary pairs only: 5+5 and 雙六 keep their natural odds, and a roll
+ * that is already strong (9+) is left alone, so the blessing never hurts.
  */
 export function blessedRoll(roll, player, rng = Math.random) {
   const r = relicRoll(roll, player?.items ?? {});
   if (!r || !player?.holy) return r;
   const [a, b] = r.dice ?? [];
   if (a === b || rng() >= HOLY_RULES.pairChance) return r;
-  const high = Math.max(a, b);
-  return diceResult(high, high);
+  const high = Math.min(HOLY_RULES.pairFaceMax, Math.max(a, b));
+  const pair = diceResult(high, high);
+  return pair.multiplier < r.multiplier ? r : pair;
 }
 
 /** What this run may no longer buy: the run's record plus this visit's sales. */

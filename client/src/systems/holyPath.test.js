@@ -99,10 +99,26 @@ describe("聖光加成 +25% 治療與護盾", () => {
 });
 
 describe("聖光祝福：對子機率提升", () => {
-  it("turns a non-pair into a pair of the higher die when the blessing lands", () => {
+  it("turns a non-pair into a pair of the higher die, at most 4+4", () => {
     const r = blessedRoll(diceResult(2, 5), { holy: true }, () => 0);
-    expect(r.dice).toEqual([5, 5]);
+    expect(r.dice).toEqual([4, 4]);
+    expect(blessedRoll(diceResult(2, 3), { holy: true }, () => 0).dice).toEqual([3, 3]);
     expect(r.anomaly).toBe("doublecast");
+  });
+
+  it("祝福不會變出雙六或 5+5：聖光的雙六機率和一般狀態一樣是 1/49", () => {
+    let sixes = 0;
+    for (let a = 0; a <= 6; a++)
+      for (let b = 0; b <= 6; b++) if (blessedRoll(diceResult(a, b), { holy: true }, () => 0).total === 12) sixes += 1;
+    expect(sixes).toBe(1);
+  });
+
+  it("已經是強效的點數（9 以上）不會被改成較弱的對子", () => {
+    for (let a = 0; a <= 6; a++)
+      for (let b = 0; b <= 6; b++) {
+        const roll = diceResult(a, b);
+        expect(blessedRoll(roll, { holy: true }, () => 0).multiplier).toBeGreaterThanOrEqual(roll.multiplier);
+      }
   });
 
   it("never blesses into 0+0, and leaves rolls alone when it misses", () => {

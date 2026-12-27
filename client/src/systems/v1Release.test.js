@@ -240,13 +240,15 @@ describe("模組三：動態隨機路線", () => {
     }
   });
 
-  it("every path of every seeded map has a 祭壇 and a 營火; 奇遇/黑市 stay reachable (防呆)", () => {
-    expect(REQUIRED_ON_EVERY_PATH).toEqual(["shrine", "camp"]);
+  it("every path of every seeded map has a 祭壇 and can still turn to the 營火 before the Boss; 奇遇/黑市 stay reachable (防呆)", () => {
+    expect(REQUIRED_ON_EVERY_PATH).toEqual(["shrine"]);
     for (let seed = 1; seed <= 60; seed++)
       for (const ch of [1, 2, 3]) {
         const nodes = chapterNodes(ch, seed);
         expect(validLayout(nodes)).toBe(true);
         for (const kind of REQUIRED_ON_EVERY_PATH) expect(everyPathHas(nodes, kind)).toBe(true);
+        const camp = nodes.find(n => n.layer === 11 && n.type === "camp");
+        for (const n of nodes.filter(m => m.layer === 10)) expect(n.links).toContain(camp.id);
       }
   });
 

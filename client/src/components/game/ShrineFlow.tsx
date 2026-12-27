@@ -805,7 +805,7 @@ export default function ShrineFlow({
             <div className="shrine-stage-copy">
               <strong>女神的贈禮【神聖審判】，品質一樣交給骰子。</strong>
               <span>
-                聖光加護：治療與護盾 +25%，擲出對子（雙重施法／神蹟）的機率提升。收下後還能照常擲骰學習牧師技能。
+                聖光加護：治療與護盾 +25%，擲出一般對子（1+1～4+4，雙重施法）的機率提升。收下後還能照常擲骰學習牧師技能。
               </span>
             </div>
             <div className="shrine-stage-columns">

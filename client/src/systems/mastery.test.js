@@ -6,7 +6,7 @@ import { MASTERY_QUIPS, MASTERY_RULES } from "../data/masteryQuips.js";
 import { SkillCard } from "../components/game/GameUI";
 import { createCombat, createPlayer, makeSkill, useSkill } from "./combatEngine.js";
 import { diceResult } from "./diceEngine.js";
-import { MASTERY_GOAL, chapterLevelCap, gainExp, infuseSkill, learnInto, rerollKeepingGrowth, stackSkill, stackValue, upgradeSkill, withPower } from "./skillStacking.js";
+import { MASTERY_GOAL, gainExp, learnInto, rerollKeepingGrowth, stackSkill, stackValue, upgradeSkill, withPower } from "./skillStacking.js";
 import { buildSave, parseSave } from "./saveGame.js";
 import { startRoute } from "./routeMap.js";
 
@@ -36,30 +36,29 @@ describe("技能熟練度 EXP", () => {
     // Practice alone = the table's four middle steps.
     expect(stackValue(skill)).toBe(12 + 4 * 5);
   });
-  it("Lv.5 之後，重擲、升級、疊加、灌注、女神加倍都不再加傷害", () => {
+  it("Lv.5 之後，重擲、升級、疊加、女神加倍都不再加傷害", () => {
     const top = lv5();
     const best = card("slash", [6, 6]);
-    for (const skill of [upgradeSkill(top, best).skill, rerollKeepingGrowth(top, best), stackSkill(top, best, 3).skill, infuseSkill(top, best).skill])
+    for (const skill of [upgradeSkill(top, best).skill, rerollKeepingGrowth(top, best), stackSkill(top, best, 3).skill])
       expect(stackValue(skill)).toBe(stackValue(top));
   });
-  it("章節上限：滿格先存著，下一章施放 1 次就升級", () => {
-    let skill = withPower({ ...card(), level: 3, bonusFlat: 10 });
-    skill = gainExp(skill, 40, { cap: chapterLevelCap(1) }).skill;
-    expect(skill).toMatchObject({ level: 3, exp: 10, maxExp: 10 });
-    expect(gainExp(skill, 1, { cap: chapterLevelCap(2) }).skill).toMatchObject({ level: 4, exp: 1 });
+  it("沒有章節上限：第一章就能一路練到 Lv.5", () => {
+    let entry = withPower({ ...card(), level: 4, bonusFlat: 15, exp: 14 });
+    entry = cast(entry, { chapter: 1 }).player.skills[0];
+    expect(entry).toMatchObject({ level: 5, exp: 0 });
   });
-  it("戰利品灌入 +3／+4／+5；一次最多換一次骰面，數值只升不降", () => {
-    const rolls = { weak: [1, 2], normal: [3, 4], strong: [5, 6] };
-    for (const [q, n] of [["weak", 3], ["normal", 4], ["strong", 5]]) {
-      const r = infuseSkill(card(), card("slash", rolls[q]));
-      expect(r.gained).toBe(n);
-      expect(r.levels).toBe(1);
-      expect(r.after).toBeGreaterThan(r.before);
-    }
-    const kept = infuseSkill(withPower({ ...card(), level: 2 }), card("slash", [5, 6]));
-    expect(kept).toMatchObject({ levels: 0, before: 12, after: 12 });
-    expect(learnInto([card()], card(), null, { by: "exp" }).result.gained).toBe(4);
+  it("一次加很多點會連升，多的點數留著", () => {
+    expect(gainExp(card(), 10)).toMatchObject({ levels: 2, skill: { level: 3, exp: 1 } });
+    expect(gainExp(withPower({ ...card(), exp: 2 }), 2)).toMatchObject({ levels: 1, skill: { level: 2, exp: 1 } });
+  });
+  it("同名技能（祭壇、營火、卷軸）直接 +1 級，滿級回報 capped", () => {
     expect(learnInto([card()], card()).result.skill.level).toBe(2);
+    expect(learnInto([lv5()], card()).result.capped).toBe(true);
+  });
+  it("舊存檔被章節上限卡住的滿格，讀檔就升級", () => {
+    const player = createPlayer("swordsman", [withPower({ ...card(), level: 3, bonusFlat: 10, exp: 10 })]);
+    const save = parseSave(JSON.stringify(buildSave({ player, route: startRoute(1, 1), completed: true, gold: 0 })));
+    expect(save.player.skills[0]).toMatchObject({ level: 4, exp: 0, maxExp: 15 });
   });
   it("施放技能 +1；普通攻擊不加", () => {
     expect(cast(card()).player.skills[0].exp).toBe(1);

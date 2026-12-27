@@ -25,7 +25,6 @@ import {
   effectiveCooldown,
   rerollKeepingGrowth,
   stackSkill,
-  chapterLevelCap,
   gainExp,
   masteryPassive,
   stackValue,
@@ -35,11 +34,14 @@ import {
 } from "./skillStacking.js";
 import {
   AFFINITY_CLOSE,
+  MONSTER_RULES,
   ROMANCE_RULES,
   SUNGLASSES_KEY,
   candyReady,
   cheerleaderReady,
   enemyDamageMultiplier,
+  monsterMood,
+  monsterTalkBonus,
   romanceOf,
   satanHoldsBack,
   slipperIncoming,
@@ -787,7 +789,7 @@ export function corruptPriest(player, rolls = []) {
 }
 
 /** 聖光路線 tuning: +25% healing/shields; 15% of non-pair rolls become a pair. */
-export const HOLY_RULES = Object.freeze({ healBonus: 0.25, pairChance: 0.15, dualityBonus: 0.1 });
+export const HOLY_RULES = Object.freeze({ healBonus: 0.25, pairChance: 0.15, pairFaceMax: 4, dualityBonus: 0.1 });
 
 function baseTitle(name) {
   return String(name || "牧師").replace(/（(邪惡|聖光)）$/, "");
@@ -954,7 +956,7 @@ function practise(state, index, cast, crit) {
       }
     }
   }
-  const { skill, levels, mastered } = gainExp(entry, 1, { cap: chapterLevelCap(state.chapter) });
+  const { skill, levels, mastered } = gainExp(entry, 1);
   player.skills[index] = skill;
   if (levels) {
     addLog(state, `📈 熟能生巧！【${name}】升到 Lv.${skill.level}。`);
@@ -1316,12 +1318,20 @@ function endPlayerTurn(state) {
   return state;
 }
 
-/** Points 嘴遁 needs against this group. */
+/** Points 嘴遁 needs on the dice against this group, this chapter's 魔物好感度 already counted. */
 export function persuadeTarget(state) {
   const living = aliveEnemies(state);
-  if (living.some(enemy => enemy.rank === "boss")) return PERSUADE_TARGETS.boss;
-  if (living.some(enemy => enemy.rank === "elite")) return PERSUADE_TARGETS.elite;
-  return PERSUADE_TARGETS.mob;
+  const rank = ["boss", "elite"].find(r => living.some(enemy => enemy.rank === r)) ?? "mob";
+  return PERSUADE_TARGETS[rank] - monsterTalkBonus(state.player, state.chapter);
+}
+
+/** 魔物好感度 ≥ 3: a won fight sometimes adds a small tip to its loot. */
+export function monsterTip(state, rng = Math.random) {
+  if (state?.phase !== "won" || monsterMood(state.player?.romance, state.chapter) !== "friendly" || rng() >= MONSTER_RULES.tipChance) return state;
+  const next = clone(state);
+  const loot = next.player.pendingLoot ?? {};
+  next.player.pendingLoot = { ...loot, flat: (Number(loot.flat) || 0) + MONSTER_RULES.tipGold };
+  return addLog(next, `👾 魔物好感度：對手起身拍拍灰塵，塞給你 ${MONSTER_RULES.tipGold} 金小費，戰利品 +${MONSTER_RULES.tipGold} 金幣。`);
 }
 
 /**
@@ -1336,9 +1346,10 @@ export function persuade(state, roll) {
   next.persuadeUsed = true;
   const dice = normaliseRoll(roll);
   const target = persuadeTarget(next);
+  const mood = monsterTalkBonus(next.player, next.chapter);
   const satan = aliveEnemies(next).some(enemy => enemy.final);
   noteCastDice(next, { ...dice, id: "persuade" }, { fresh: true });
-  addLog(next, `💬 發動嘴遁：擲出 ${dice.dice.join("+")}=${dice.total}（需要 ≥ ${target}）。`);
+  addLog(next, `💬 發動嘴遁：擲出 ${dice.dice.join("+")}=${dice.total}（需要 ≥ ${target}${mood ? `，魔物好感度 ${mood > 0 ? "+" : ""}${mood} 已計入` : ""}）。`);
   if (dice.total >= target) {
     next.enemies.forEach(enemy => (enemy.hp = 0));
     next.persuaded = true;

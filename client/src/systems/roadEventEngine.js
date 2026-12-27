@@ -190,7 +190,7 @@ export function applyRoadEventChoice(
   inputPlayer,
   eventId,
   choiceId,
-  { rng = Math.random, roll = () => rollDice(), gold = Infinity, heroName = "" } = {}
+  { rng = Math.random, roll = () => rollDice(), gold = Infinity, heroName = "", chapter = 1 } = {}
 ) {
   const event = ROAD_EVENTS_BY_ID[eventId];
   const choice = event?.choices.find(c => c.id === choiceId);
@@ -238,7 +238,12 @@ export function applyRoadEventChoice(
       player.weddings = { ...(player.weddings ?? {}), [event.wedding]: outcome.wedding };
     achievements.push(...(outcome.achievements ?? []));
     if (outcome.affinity) {
-      const applied = applyAffinity(player, outcome.affinity);
+      const applied = applyAffinity(
+        player,
+        outcome.affinity,
+        // A 限定 event always counts for its own chapter's monsters.
+        event.chapters.length === 1 ? event.chapters[0] : chapter
+      );
       player = applied.player;
       affinity = applied.changes;
       triggers.push(...applied.triggers);

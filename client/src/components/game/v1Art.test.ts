@@ -56,7 +56,14 @@ describe("v1.0 新圖資源", () => {
   });
 
   it("renders the affinity chips and the codex", () => {
-    const bar = renderToStaticMarkup(createElement(AffinityBar, { romance: newRomance() }));
+    const romance = { ...newRomance(), monsters: { 1: 2, 2: 0, 3: -1 } };
+    const bar = renderToStaticMarkup(createElement(AffinityBar, { romance, chapter: 1 }));
+    // 上方列只有目前章節的那一組魔物。
+    [["魔物(中式)", "+2"], ["魔物(西式)", "0"], ["魔物(日式)", "-1"]].forEach(([name, value], i) => {
+      const html = renderToStaticMarkup(createElement(AffinityBar, { romance, chapter: i + 1 }));
+      expect(html.match(/data-affinity="monsters"/g)).toHaveLength(1);
+      expect(html).toContain(`title="${name}好感度 ${value}"`);
+    });
     for (const name of ["莉莉絲", "別西卜", "撒旦"]) expect(bar).toContain(name);
     const codex = renderToStaticMarkup(createElement(RoyalCodex, { onClose: () => {}, cgUnlocked: false }));
     expect(codex).toContain("王室與魔界機密檔案");

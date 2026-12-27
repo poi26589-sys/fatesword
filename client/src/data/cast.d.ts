@@ -11,6 +11,9 @@ type Store = Pick<Storage, "getItem" | "setItem"> | null | undefined;
 export const CAST: Readonly<Record<CastId, CastMember>>;
 export const CAST_IDS: readonly CastId[];
 export const MONSTERS: Readonly<{ id: "monsters"; name: string; icon: string; role: string }>;
+export interface MonsterClan { readonly name: string; readonly short: string; readonly role: string }
+export const MONSTER_CLANS: Readonly<Record<number, MonsterClan>>;
+export function monsterClan(chapter: number): MonsterClan;
 export const FACTION_IDS: readonly CastId[];
 export const HERO_NAME_KEY: string;
 export const HERO_NAME_MIN: number;

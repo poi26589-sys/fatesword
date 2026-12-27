@@ -38,7 +38,16 @@ export const CAST = Object.freeze({
 });
 export const CAST_IDS = Object.freeze(["lilith", "beelzebub", "satan", "goddess"]);
 /** 👾 魔物軍團: friendliness lives on `romance.monsters`, not in the 好感 table. */
-export const MONSTERS = Object.freeze({ id: "monsters", name: "魔物", icon: "👾", role: "魔物軍團・友善度" });
+export const MONSTERS = Object.freeze({ id: "monsters", name: "魔物", icon: "👾", role: "魔物軍團" });
+/** One 魔物好感度 per chapter: 中式 (迷霧森林) / 西式 (溫泉鄉) / 日式 (魔王城). */
+export const MONSTER_CLANS = Object.freeze({
+  1: Object.freeze({ name: "魔物(中式)", short: "中", role: "第一章・迷霧森林的魔物" }),
+  2: Object.freeze({ name: "魔物(西式)", short: "西", role: "第二章・古代遺蹟溫泉鄉的魔物" }),
+  3: Object.freeze({ name: "魔物(日式)", short: "日", role: "第三章・魔王城甜蜜寢宮的魔物" }),
+});
+export function monsterClan(chapter) {
+  return MONSTER_CLANS[chapter] ?? MONSTER_CLANS[1];
+}
 /** 三陣營: the ones that ACH-13 and ending E look at. */
 export const FACTION_IDS = Object.freeze(["lilith", "beelzebub", "satan"]);
 

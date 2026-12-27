@@ -2,8 +2,8 @@ import type { CastId } from "../data/cast.js";
 export type Affinity = Record<CastId, number>;
 export interface Romance {
   affinity: Affinity;
-  /** 👾 魔物軍團友善度 (display only). */
-  monsters: number;
+  /** 👾 魔物好感度 per chapter: 中式 / 西式 / 日式 (see MONSTER_RULES). */
+  monsters: Record<number, number>;
   jealous: boolean;
   heartMode: boolean;
   bookDelivered: boolean;
@@ -38,10 +38,11 @@ export function newRomance(): Romance;
 export function romanceOf(player: any): Romance;
 export function applyAffinity(
   player: any,
-  deltas?: Partial<Affinity> & { monsters?: number }
+  deltas?: Partial<Affinity> & { monsters?: number },
+  chapter?: number
 ): {
   player: any;
-  changes: { id: CastId | "monsters"; from: number; to: number; delta: number }[];
+  changes: { id: CastId | "monsters"; chapter?: number; from: number; to: number; delta: number }[];
   triggers: ("lilithMax" | "jealousy" | "cheerleader" | "goddessAngry")[];
   achievements: string[];
 };
@@ -59,4 +60,8 @@ export function candyReady(romance: Partial<Romance> | null | undefined, chapter
 export function satanHoldsBack(romance: Partial<Romance> | null | undefined): boolean;
 export function slipperIncoming(romance: Partial<Romance> | null | undefined): boolean;
 export function affinityStage(id: CastId, value: number): { title: string; perks: string[]; max: boolean; name: string };
-export function monsterStage(value: number): { title: string; perks: string[]; max: boolean; name: string };
+export const MONSTER_RULES: Readonly<{ talkAt: number; friendlyAt: number; angryAt: number; talkPoints: number; tipChance: number; tipGold: number }>;
+export function monsterTalkBonus(player: any, chapter?: number): number;
+export function monsterValue(romance: { monsters?: any } | null | undefined, chapter?: number): number;
+export function monsterMood(romance: { monsters?: any } | null | undefined, chapter?: number): "friendly" | "angry" | null;
+export function monsterStage(value: number, chapter?: number): { title: string; perks: string[]; max: boolean; name: string };

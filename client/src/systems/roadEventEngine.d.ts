@@ -44,5 +44,5 @@ export function applyRoadEventChoice(
   player: PlayerState,
   eventId: string,
   choiceId: string,
-  options?: { rng?: () => number; roll?: () => DiceRoll; gold?: number; heroName?: string }
+  options?: { rng?: () => number; roll?: () => DiceRoll; gold?: number; heroName?: string; chapter?: number }
 ): RoadEventOutcome;

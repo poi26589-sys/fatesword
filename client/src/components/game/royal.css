@@ -44,6 +44,12 @@
 .affinity-chip b {
   font-weight: 900;
 }
+/* 魔物 chip: 中／西／日 stands in for the name where names are hidden. */
+.affinity-clan {
+  display: none;
+  font-size: max(12px, var(--fs-min, 12px));
+  font-weight: 900;
+}
 .affinity-chip em {
   min-width: 22px;
   font-style: normal;
@@ -548,10 +554,14 @@
 .affinity-chip {
   white-space: nowrap;
 }
-/* Narrower top bars: icon + value only (names stay in the tooltip / popover). */
-@media (max-width: 1500px) {
+/* Narrower top bars: icon + value only (names stay in the tooltip / popover).
+   All five names plus a long stop name only fit from 1800px up. */
+@media (max-width: 1799px) {
   .affinity-chip b {
     display: none;
+  }
+  .affinity-clan {
+    display: inline;
   }
   .affinity-chip {
     padding: 3px 6px;

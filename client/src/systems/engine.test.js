@@ -72,7 +72,7 @@ describe("dice engine", () => {
       dice: [6, 6],
       total: 12,
       quality: "strong",
-      multiplier: 2.5,
+      multiplier: 2,
       anomaly: "divine",
     });
     expect(anomalyFor([0, 0])).toBe("egg");
@@ -382,7 +382,7 @@ describe("v0.2 anomaly and copy regressions", () => {
     expect(skill.dice).toEqual([6, 6]);
     expect(skill.total).toBe(12);
     expect(skill.quality).toBe("strong");
-    expect(skill.multiplier).toBe(2.5);
+    expect(skill.multiplier).toBe(2);
     expect(skill.anomaly).toBe("divine");
     expect(skill.id).toBe("slash");
   });
@@ -569,13 +569,13 @@ function expectGrowth(id, before, after) {
 }
 
 describe("只升不降：疊加與升級保底正向成長", () => {
-  it("任何疊加（含女神 ×2/×3）後 newPower > oldPower，品質外框絕不倒退", () => {
+  it("任何疊加（含女神 ×1.5/×2）後 newPower > oldPower，品質外框絕不倒退", () => {
     let checked = 0;
     for (const id of GROWING_SKILLS)
       for (const base of BY_TOTAL)
         for (const bonus of [0, 7])
           for (const incoming of ALL_ROLLS)
-            for (const nap of [null, 2, 3]) {
+            for (const nap of [null, 1.5, 2]) {
               const old = owned(id, base, stackStat(id).kind === "pct" ? {} : { level: 2, bonusFlat: bonus });
               const { skill, before, after } = stackSkill(old, makeSkill(id, incoming), nap);
               expect(before).toBe(stackValue(old));
@@ -600,12 +600,12 @@ describe("只升不降：疊加與升級保底正向成長", () => {
         }
   });
 
-  it("金色強效 ×2.2 骰到 0+1 弱：保留強效外框，保底 +4 並 Lv+1", () => {
+  it("金色強效 ×1.8 骰到 0+1 弱：保留強效外框，保底 +4 並 Lv+1", () => {
     const old = owned("slash", diceResult(6, 5));
     const up = upgradeSkill(old, diceResult(0, 1));
     expect(up.keptQuality).toBe(true);
     expect(up.skill.quality).toBe("strong");
-    expect(up.skill.multiplier).toBe(2.2);
+    expect(up.skill.multiplier).toBe(1.8);
     expect(up.floored).toBe(true);
     expect(up.after).toBeCloseTo(up.before + GROWTH_FLOOR, 9);
     expect(up.skill.level).toBe(2);
@@ -615,7 +615,7 @@ describe("只升不降：疊加與升級保底正向成長", () => {
     const old = owned("fireball", diceResult(6, 6));
     const { skill } = stackSkill(old, makeSkill("fireball", diceResult(0, 2)));
     expect(skill.quality).toBe("strong");
-    expect(skill.multiplier).toBe(2.5);
+    expect(skill.multiplier).toBe(2);
   });
 
   it("learnInto 疊加回傳 floored 旗標；提示台詞符合劇本", () => {

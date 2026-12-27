@@ -77,6 +77,7 @@ export function enemyIntent(
   state: any
 ): { amount: number | null; skip: boolean; label: string; notes: string[] };
 export function persuadeTarget(state: any): number;
+export function monsterTip(state: any, rng?: () => number): any;
 export function persuade(state: any, roll?: DiceRollInput | 0 | 6 | 12 | null): any;
 export function canUseBattleItem(state: any, key: string): boolean;
 export function useBattleItem(state: any, key: string, targetId?: string | null, rng?: () => number): any;
@@ -99,7 +100,7 @@ export function sanctifyPriest(
   roll?: DiceRollInput | 0 | 6 | 12 | null
 ): PlayerState;
 export const LUCKY_COIN_BONUS: number;
-export const HOLY_RULES: { readonly healBonus: number; readonly pairChance: number };
+export const HOLY_RULES: { readonly healBonus: number; readonly pairChance: number; readonly pairFaceMax: number };
 export function holyAmount(player: { holy?: boolean } | null | undefined, amount: number): number;
 export function resetForBattle(player: PlayerState): PlayerState;
 export type { DiceRoll, DiceQuality };

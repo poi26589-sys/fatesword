@@ -11,13 +11,15 @@
  *   bobaTreated — she was treated to 珍奶 this run (SQ-20): only then does a
  *                 雙六 earn her thank-you 小沙必利
  *   goddessAngry — her 「數學白教了」 penalty roll was already handed out
- *   monsters    — 👾 魔物軍團友善度 (ACH-23), -12..12; shown in the top bar only.
+ *   monsters    — 👾 魔物好感度, one value per chapter { 1: 中式, 2: 西式,
+ *                 3: 日式 }, -12..12; only the current chapter's counts
+ *                 (MONSTER_RULES). Older saves (none, or one number) start at 0.
  *                 Kept out of `affinity` so no combat or ending rule reads it.
  *   bookDelivered, lilithMaxSeen, candyChapter, debtChapter, heraldSeen
  * Pure helpers only; Home.tsx and combatEngine.js call them.
  */
-import { CAST, MONSTERS } from "../data/cast.js";
-import { LILITH_ALLOWANCE, LILITH_MAX_GOLD } from "../data/economy.js";
+import { CAST, MONSTERS, monsterClan } from "../data/cast.js";
+import { LILITH_ALLOWANCE, LILITH_MAX_GOLD, MONSTER_TIP_GOLD } from "../data/economy.js";
 
 export const AFFINITY_MIN = -12;
 export const AFFINITY_MAX = 12;
@@ -47,7 +49,7 @@ export const SUNGLASSES_KEY = "sunglasses";
 export function newRomance() {
   return {
     affinity: { lilith: 0, beelzebub: 0, satan: 0, goddess: 0 },
-    monsters: 0,
+    monsters: { 1: 0, 2: 0, 3: 0 },
     cheerleader: false,
     bobaTreated: false,
     goddessAngry: false,
@@ -69,28 +71,36 @@ export function romanceOf(player) {
     ...base,
     ...r,
     affinity: { ...base.affinity, ...(r.affinity ?? {}) },
+    monsters: { ...base.monsters, ...(r.monsters && typeof r.monsters === "object" ? r.monsters : {}) },
   };
+}
+
+/** 魔物好感度 of one chapter (0 for anything an older save held). */
+export function monsterValue(romance, chapter = 1) {
+  return clamp(romance?.monsters?.[chapter]);
 }
 
 const clamp = v => Math.max(AFFINITY_MIN, Math.min(AFFINITY_MAX, Math.round(Number(v) || 0)));
 
 /**
  * Add affinity deltas ({ lilith: +2, beelzebub: -1 }). Never mutates.
+ * `monsters` moves the 魔物好感度 of `chapter`.
  * Returns { player, changes: [{ id, from, to, delta }], triggers, achievements }.
  * triggers: "lilithMax" (first time 莉莉絲 MAX), "jealousy" (別西卜 MAX, the
  * 醋罈子 alarm), "cheerleader" (女神 ≥ +6), "goddessAngry" (女神 ≤ -3: the next
  * roll is forced low). "heart" never comes from here (see deliverBook).
  */
-export function applyAffinity(player, deltas = {}) {
+export function applyAffinity(player, deltas = {}, chapter = 1) {
   const romance = romanceOf(player);
   const affinity = { ...romance.affinity };
   const changes = [];
-  let monsters = clamp(romance.monsters);
+  let monsters = romance.monsters;
   for (const [id, raw] of Object.entries(deltas ?? {})) {
     if (id === MONSTERS.id && raw) {
-      const from = monsters;
-      monsters = clamp(from + raw);
-      if (monsters !== from) changes.push({ id, from, to: monsters, delta: monsters - from });
+      const from = monsterValue(romance, chapter);
+      const to = clamp(from + raw);
+      monsters = { ...monsters, [chapter]: to };
+      if (to !== from) changes.push({ id, chapter, from, to, delta: to - from });
       continue;
     }
     if (!(id in affinity) || !raw) continue;
@@ -271,15 +281,47 @@ const STAGES = {
   ],
 };
 
-/** 👾 魔物友善度: title and what moves it (no combat effect). */
-export function monsterStage(value) {
+/** 👾 魔物好感度 thresholds, read from the current chapter: 嘴遁 ±1, friendlier or nastier lines, small tips. */
+export const MONSTER_RULES = Object.freeze({
+  talkAt: 2,
+  friendlyAt: 3,
+  angryAt: -1,
+  talkPoints: 1,
+  tipChance: 0.3,
+  tipGold: MONSTER_TIP_GOLD,
+});
+
+/** What 魔物好感度 adds to a 嘴遁檢定: +1, 0 or -1. */
+export function monsterTalkBonus(player, chapter = 1) {
+  const v = monsterValue(player?.romance, chapter);
+  if (v >= MONSTER_RULES.talkAt) return MONSTER_RULES.talkPoints;
+  return v <= MONSTER_RULES.angryAt ? -MONSTER_RULES.talkPoints : 0;
+}
+
+/** Which taunts the monsters use: "friendly", "angry" or null (their usual ones). */
+export function monsterMood(romance, chapter = 1) {
+  const v = monsterValue(romance, chapter);
+  if (v >= MONSTER_RULES.friendlyAt) return "friendly";
+  return v <= MONSTER_RULES.angryAt ? "angry" : null;
+}
+
+/** Title and effects of a chapter's 魔物好感度 value; ✅ marks what is active now. */
+export function monsterStage(value, chapter = 1) {
   const v = clamp(value);
-  const title = v <= -3 ? "魔物公敵" : v < 0 ? "有點顧人怨" : v === 0 ? "路過的冒險者" : v < 3 ? "魔物之友" : "魔物軍團榮譽團員";
+  const { talkAt, friendlyAt, angryAt, talkPoints, tipChance, tipGold } = MONSTER_RULES;
+  const title = v <= -3 ? "魔物公敵" : v <= angryAt ? "有點顧人怨" : v < talkAt ? "路過的冒險者" : v < friendlyAt ? "魔物之友" : "魔物軍團榮譽團員";
+  const mark = on => (on ? "✅" : "⬜");
   return {
     title,
-    perks: ["在奇遇中幫助魔物會提升，欺負或惡整魔物會下降", "只是紀錄魔物對你的印象，不影響戰鬥與結局"],
+    perks: [
+      `${mark(v >= talkAt)} 好感 ≥ ${talkAt}：嘴遁檢定 +${talkPoints}，更容易說服對手`,
+      `${mark(v >= friendlyAt)} 好感 ≥ ${friendlyAt}：魔物改說友善台詞，打贏時 ${Math.round(tipChance * 100)}% 機率多給 ${tipGold} 金小費`,
+      `${mark(v <= angryAt)} 好感 ≤ ${angryAt}：魔物台詞變兇，嘴遁檢定 -${talkPoints}`,
+      "只在本章有效：三章的魔物各記各的，換章會換成下一組",
+      "在本章奇遇幫助魔物會提升，欺負或惡整魔物會下降",
+    ],
     max: v >= AFFINITY_MAX_STAGE,
-    name: MONSTERS.name,
+    name: `${monsterClan(chapter).name}好感度`,
   };
 }
 

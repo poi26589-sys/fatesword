@@ -65,12 +65,12 @@ export default function ComicImpact() {
     <>
     {/* Outside the rotated burst, so position: fixed covers the viewport. */}
     <span className="fx-flash is-fixed" key={`flash-${burst.id}`} aria-hidden="true" />
-    {/* 女神睡著 (×2 / ×3): the smug goddess sneaks in, pressing ×. */}
+    {/* 女神睡著 (×1.5 / ×2): the smug goddess sneaks in, pressing ×. */}
     {burst.text.includes("女神睡著") && (
       <GoddessArt
         key={`goddess-${burst.id}`}
         prop="calc"
-        mult={burst.text.includes("×3") ? 3 : 2}
+        mult={burst.text.includes("×1.5") ? 1.5 : 2}
         className="comic-impact-goddess"
       />
     )}

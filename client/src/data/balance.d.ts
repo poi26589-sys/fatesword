@@ -17,3 +17,6 @@ export const TUTORIAL_STATS: Readonly<{ hp: number; attack: number }>;
 export const PAIR_SHARE: number;
 export const CHAPTER_REST_HEAL: number;
 export const BALANCE_LAW: Readonly<{ satanAttack: number; crit: number }>;
+export const NAP_MULTIPLIERS: Readonly<{ usual: number; rare: number }>;
+export const COMBINED_MULTIPLIER_CAP: number;
+export const CAMP_RULES: Readonly<{ heal: number; exp: number }>;

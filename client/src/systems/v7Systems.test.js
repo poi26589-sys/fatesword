@@ -48,8 +48,8 @@ const hero = (over = {}) => ({
 });
 
 describe("6_戰鬥與數值平衡表：骰子倍率", () => {
-  it("0 → ×0, 1～5 → ×0.7, 6～8 → ×1, 9～10 → ×1.5, 11 → ×2.2, 12 → ×2.5", () => {
-    expect(Array.from({ length: 13 }, (_, t) => diceResult(Math.min(6, t), t - Math.min(6, t)).multiplier)).toEqual([0, 0.7, 0.7, 0.7, 0.7, 0.7, 1, 1, 1, 1.5, 1.5, 2.2, 2.5]);
+  it("0 → ×0, 1～5 → ×0.7, 6～8 → ×1, 9～10 → ×1.5, 11 → ×1.8, 12 → ×2", () => {
+    expect(Array.from({ length: 13 }, (_, t) => diceResult(Math.min(6, t), t - Math.min(6, t)).multiplier)).toEqual([0, 0.7, 0.7, 0.7, 0.7, 0.7, 1, 1, 1, 1.5, 1.5, 1.8, 2]);
   });
 });
 
@@ -186,9 +186,9 @@ describe("存檔點與存檔搬移", () => {
     expect(old.route).toMatchObject({ chapter: 3, at: null, visited: [] });
     expect(isFinishedRun({ ...state, route: { chapter: 3, at: "c3-12-1", visited: [] } })).toBe(true);
   });
-  it("chapter 3 is shuffled too and always offers a shrine, a camp and two events", () => {
+  it("chapter 3 is shuffled too and always offers a shrine and two events", () => {
     for (let seed = 1; seed <= 40; seed++)
-      for (const kind of ["shrine", "camp", "event"]) expect(everyPathHas(chapterNodes(3, seed), kind)).toBe(true);
+      for (const kind of ["shrine", "event"]) expect(everyPathHas(chapterNodes(3, seed), kind)).toBe(true);
   });
 });
 

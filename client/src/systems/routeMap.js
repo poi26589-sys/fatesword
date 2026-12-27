@@ -39,7 +39,7 @@ const CH1 = [
     ["merchant", "黑市商人・阿財", "黑市哥布林擺攤中"],
   ],
   [
-    ["camp", "蜜月營火休整站", "烤棉花糖、回血、磨技能"],
+    ["battle", "蜂蜜小徑", "史萊姆偷吃蜜月蜂蜜", "slime"],
     ["event", "迷霧岔路", "路標被情侶塗成愛心"],
     ["battle", "骸骨小徑", "不死系加班中", "skeleton"],
   ],
@@ -51,12 +51,12 @@ const CH1 = [
   [
     ["battle", "史萊姆大家族", "整窩果凍一起出動", "slimes"],
     ["merchant", "黑市商人・阿財", "阿財換了一批新貨"],
-    ["camp", "林間營火", "別西卜留下的野餐墊"],
+    ["event", "林間野餐墊", "別西卜留下的野餐墊"],
   ],
   [
     ["event", "粉紅聖光地帶", "閃光彈級的戀愛氣息"],
+    ["camp", "精英戰前營火", "烤棉花糖、回血、磨技能"],
     ["battle", "骸骨與魔狼", "加班骷髏帶狗上工", "boneandwolf"],
-    ["event", "飛鴿驛站", "莉莉絲的信鴿在這轉機"],
   ],
   [
     // Both forks are elite fights: no painless detour before the boss.
@@ -64,7 +64,7 @@ const CH1 = [
     ["elite", "高難度精英事件：怨靈抗議團長", "精英：怨靈們的反蜜月抗議團", "wraithlord"],
   ],
   [
-    ["camp", "營火・星空露營", "休息一下，養足精神"],
+    ["battle", "星空夜市", "怨靈在攤位前冷笑", "wraith"],
     ["event", "怪叔叔的攤位", "賣的東西好像跟數學有關"],
   ],
   [
@@ -98,7 +98,7 @@ const CH2 = [
   ],
   [
     ["battle", "溫泉蛋火山口", "破殼而出的溫泉蛋火球", "eggslime"],
-    ["camp", "足湯休息站", "泡腳回血"],
+    ["battle", "足湯搶位戰", "饅頭猴雙人組先占位", "monkeys"],
     ["event", "浴衣攤販", "別西卜與撒旦訂了情侶浴衣"],
   ],
   [
@@ -107,13 +107,13 @@ const CH2 = [
     ["battle", "搓澡赤鬼", "強制搓澡服務，不收錢", "oni"],
   ],
   [
-    ["camp", "露天營火", "烤溫泉饅頭"],
+    ["event", "露天烤架", "有人在烤溫泉饅頭"],
     ["battle", "饅頭猴雙人組", "猴子們組團搶饅頭", "monkeys"],
     ["merchant", "黑市商人・阿財", "阿財推出蜜月套票"],
   ],
   [
-    ["event", "粉紅泡泡湯", "閃光指數爆表"],
     ["battle", "竹筒水鹿", "水鹿嫌你泡太久", "deer"],
+    ["camp", "精英戰前足湯", "泡腳、回血、磨技能"],
     ["shrine", "古代命運祭壇", "古代版灌鉛骰？"],
   ],
   [
@@ -147,7 +147,7 @@ const CH3 = [
     ["shrine", "魔王城祭壇", "連骰子都繫上了蝴蝶結"],
   ],
   [
-    ["camp", "城內營火", "一邊烤馬卡龍一邊回血"],
+    ["battle", "抱枕走廊", "抱枕幽靈在巡邏", "pillowghost"],
     ["event", "婚禮排練廳", "骷髏樂隊正在練進行曲"],
     ["battle", "愛心黑騎士", "以愛之名，此路不通", "heartknight"],
   ],
@@ -158,12 +158,12 @@ const CH3 = [
   ],
   [
     ["battle", "魔王秘書室", "秘書官在整理婚禮名單", "secretary"],
-    ["camp", "御花園營火", "玫瑰花叢旁的野餐墊"],
+    ["event", "御花園", "玫瑰花叢旁的野餐墊"],
     ["shrine", "寢宮玫瑰祭壇", "花瓣占卜其實也是機率"],
   ],
   [
-    ["event", "馬卡龍廚房", "撒旦親手烤的那一種"],
     ["battle", "情書收發室", "女僕長與蝙蝠在分類情書", "maidbat"],
+    ["camp", "精英戰前營火", "一邊烤馬卡龍一邊磨技能"],
     ["event", "密道", "聽說通往頸枕收藏室"],
   ],
   [
@@ -171,7 +171,7 @@ const CH3 = [
     ["elite", "精英：傲嬌龍人總司令", "「才、才不是為了保護蜜月！」", "general"],
   ],
   [
-    ["camp", "甜蜜寢宮前營火", "養足精神再上"],
+    ["battle", "紅毯衛兵", "愛心黑騎士守著紅毯", "heartknight"],
     ["event", "紅毯盡頭", "賓客名單上有你的名字"],
   ],
   [
@@ -313,14 +313,20 @@ export function newRouteSeed(rng = Math.random) {
 /** Layers (1-based) that keep their hand-made content: entrance, 精英 gate, boss. */
 const FIXED_LAYERS = Object.freeze({ 1: [1, 8, 12], 2: [1, 8, 12], 3: [1, 8, 12] });
 /**
- * v1.1 黃金比例: the 23 shuffled steps of a 12-step chapter are dealt from
- * this exact bag (≈ the hand-made maps): with the fixed entrance fight that is
- * 8 normal battles, 6 奇遇, 4 營火, 3 祭壇 and 2 黑市 per chapter.
+ * 營火 never wander: one stands on the step before the 精英 gate, one on the step
+ * before the Boss (where every road can turn to it). [layer (1-based), lane].
  */
-export const NODE_BAG = Object.freeze({ battle: 7, event: 6, camp: 4, shrine: 3, merchant: 3 });
+export const CAMP_SLOTS = Object.freeze([Object.freeze([7, 1]), Object.freeze([11, 0])]);
+const isCampSlot = (li, lane) => CAMP_SLOTS.some(([layer, at]) => layer === li + 1 && at === lane);
+/**
+ * v1.1 黃金比例: the other 21 shuffled steps of a 12-step chapter are dealt from
+ * this exact bag: with the fixed entrance fight that is 9 normal battles,
+ * 7 奇遇, 3 祭壇 and 3 黑市 per chapter (plus the 2 fixed 營火).
+ */
+export const NODE_BAG = Object.freeze({ battle: 8, event: 7, shrine: 3, merchant: 3 });
 /** Every walk from step 1 to the boss meets at least this many of each. */
-export const PATH_MINIMUMS = Object.freeze({ shrine: 1, camp: 1, battle: 3, event: 2 });
-/** Never two of these in a row along a path (no 營火接營火). */
+export const PATH_MINIMUMS = Object.freeze({ shrine: 1, battle: 3, event: 2 });
+/** Never two of these in a row along a path. */
 const NO_REPEAT = Object.freeze(["camp", "shrine", "merchant"]);
 
 /** Fewest nodes of `kind` on any walk from step 1 to the boss. */
@@ -342,7 +348,7 @@ export function everyPathHas(nodes, kind) {
   return minOnPath(nodes, kind) >= 1;
 }
 
-/** Two linked steps of the same rest/shop kind (營火接營火…)? */
+/** Two linked steps of the same rest/shop kind (祭壇接祭壇…)? */
 export function hasBackToBack(nodes) {
   const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
   return nodes.some(
@@ -350,7 +356,7 @@ export function hasBackToBack(nodes) {
   );
 }
 
-export const REQUIRED_ON_EVERY_PATH = Object.freeze(["shrine", "camp"]);
+export const REQUIRED_ON_EVERY_PATH = Object.freeze(["shrine"]);
 
 export function validLayout(nodes) {
   return (
@@ -367,7 +373,7 @@ function band(layer) {
 
 /**
  * Flavour entries of the hand-made layout, by kind, tagged with the part of
- * the chapter they were written for (「決戰前營火」 is a late-chapter name).
+ * the chapter they were written for (「決戰前…」 is a late-chapter name).
  */
 function poolsFor(chapter) {
   const pools = {};
@@ -401,6 +407,10 @@ function dealKinds(chapter, rng) {
     }
     const row = [];
     for (let lane = 0; lane < layer.length; lane++) {
+      if (isCampSlot(li, lane)) {
+        row.push("camp");
+        continue;
+      }
       let at = bag.findIndex(k => !row.includes(k));
       if (at < 0) at = 0;
       row.push(bag.splice(at, 1)[0]);
@@ -417,7 +427,8 @@ function dressLayers(chapter, kinds, rng) {
   return chapter.layers.map((layer, li) => {
     if (!kinds[li]) return layer;
     const here = band(li + 1);
-    return kinds[li].map(kind => {
+    return kinds[li].map((kind, lane) => {
+      if (isCampSlot(li, lane)) return layer[lane]; // its own 營火 entry
       const pool = pools[kind] ?? [{ entry: [kind, kind, ""], band: here }];
       const fresh = pool.filter(p => !used.has(p.entry));
       // 「最後一次」「決戰前」 names never leave the end of the chapter.
@@ -454,7 +465,7 @@ function violations(nodes) {
  */
 function searchKinds(chapter, start, probe, rng) {
   const slots = [];
-  start.forEach((row, li) => row?.forEach((_, lane) => slots.push([li, lane])));
+  start.forEach((row, li) => row?.forEach((_, lane) => !isCampSlot(li, lane) && slots.push([li, lane])));
   let kinds = start.map(row => (row ? [...row] : row));
   let score = violations(probe(kinds));
   let polish = 0;
@@ -479,8 +490,8 @@ const layoutCache = new Map();
 /**
  * Chapter nodes for a route seed. Chapters are reshuffled per seed (node
  * kinds, names, encounters; the fork shape, entrance, 第 8 步精英 gate and the
- * boss stay), dealt from NODE_BAG and retried until every path has a 祭壇 and
- * a 營火, at least 3 normal battles and 2 奇遇, with no 營火接營火.
+ * boss stay, and so do the two 營火), dealt from NODE_BAG and retried until
+ * every path has a 祭壇, at least 3 normal battles and 2 奇遇.
  * Seedless routes use the hand-made layout.
  */
 export function chapterNodes(chapterId, seed) {

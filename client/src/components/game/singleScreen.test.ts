@@ -74,7 +74,7 @@ describe("一屏技能操作列", () => {
     expect(ready).toContain("is-ready");
     expect(ready).toContain('data-art="sheet:fireball"'); // painted 2x2 sheet icon
     expect(ready).toContain("skills-mage.webp");
-    expect(ready).toContain("6+6 · ×2.5");
+    expect(ready).toContain("6+6 · ×2");
     expect(ready).toContain("[1]");
     expect(ready).toContain('aria-label="施放：火球術"');
     expect(ready).not.toContain("dock-card-mask");

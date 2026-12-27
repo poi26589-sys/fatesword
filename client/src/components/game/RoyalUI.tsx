@@ -3,8 +3,8 @@
  * 📜 皇家設定集 codex, branch endings and a fail-safe <img>.
  */
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CAST, CAST_IDS, MONSTERS, withHero, type CastId } from "../../data/cast.js";
-import { affinityStage, monsterStage, type Romance } from "../../systems/affinity.js";
+import { CAST, CAST_IDS, MONSTERS, monsterClan, withHero, type CastId } from "../../data/cast.js";
+import { affinityStage, monsterStage, monsterValue, type Romance } from "../../systems/affinity.js";
 import { ENDINGS, endingLines, type EndingId } from "../../systems/endings.js";
 import { CODEX_CHARACTERS, CODEX_HONEYMOON_CG, VFX_HEART_ATTACK, endingCg } from "./assets";
 import { Modal } from "./GameUI";
@@ -41,24 +41,27 @@ export function SafeImage({
 type ChipId = CastId | "monsters";
 /** Top-bar order: the four cast members, then 👾 魔物軍團. */
 const CHIP_IDS: readonly ChipId[] = [...CAST_IDS, MONSTERS.id];
-const chipInfo = (id: ChipId) => (id === "monsters" ? MONSTERS : CAST[id]);
-const chipStage = (id: ChipId, value: number) => (id === "monsters" ? monsterStage(value) : affinityStage(id, value));
+const chipInfo = (id: ChipId, chapter: number) => (id === "monsters" ? { ...MONSTERS, ...monsterClan(chapter) } : CAST[id]);
+const chipStage = (id: ChipId, value: number, chapter: number) =>
+  id === "monsters" ? monsterStage(value, chapter) : affinityStage(id, value);
 
 type Float = { id: ChipId; delta: number; key: number };
 
-/** 👑 莉莉絲 / 🐱 別西卜 / 😈 撒旦 / 🎲 機率女神 / 👾 魔物 chips with floating ±N and a detail popover. */
-export function AffinityBar({ romance }: { romance: Romance }) {
+/** 👑 莉莉絲 / 🐱 別西卜 / 😈 撒旦 / 🎲 機率女神 / 👾 魔物 chips with floating ±N and a
+ *  detail popover. 魔物 always shows the current chapter's own value (中式／西式／日式). */
+export function AffinityBar({ romance, chapter }: { romance: Romance; chapter: number }) {
   const [open, setOpen] = useState<ChipId | null>(null);
   const [floats, setFloats] = useState<Float[]>([]);
   const values = useMemo<Record<ChipId, number>>(
-    () => ({ ...romance.affinity, monsters: romance.monsters }),
-    [romance.affinity, romance.monsters]
+    () => ({ ...romance.affinity, monsters: monsterValue(romance, chapter) }),
+    [romance, chapter]
   );
-  const prev = useRef(values);
+  const prev = useRef({ values, chapter });
   useEffect(() => {
-    const before = prev.current;
-    prev.current = values;
-    const fresh = CHIP_IDS.filter(id => before[id] !== values[id]).map((id, i) => ({
+    const { values: before, chapter: from } = prev.current;
+    prev.current = { values, chapter };
+    // A new chapter swaps in another 魔物 value: that is not a gain or a loss.
+    const fresh = CHIP_IDS.filter(id => before[id] !== values[id] && !(id === "monsters" && from !== chapter)).map((id, i) => ({
       id,
       delta: values[id] - before[id],
       key: Date.now() + i,
@@ -67,16 +70,16 @@ export function AffinityBar({ romance }: { romance: Romance }) {
     setFloats(list => [...list, ...fresh]);
     // Safety net per float (not cleared by the next change, so none get stuck).
     for (const f of fresh) timers.current.push(window.setTimeout(() => dropFloat(f.key), 1600));
-  }, [values]);
+  }, [values, chapter]);
   const timers = useRef<number[]>([]);
   useEffect(() => () => timers.current.forEach(t => window.clearTimeout(t)), []);
   const dropFloat = (key: number) => setFloats(list => list.filter(f => f.key !== key));
-  const stage = open ? chipStage(open, values[open]) : null;
+  const stage = open ? chipStage(open, values[open], chapter) : null;
   return (
     <div className="affinity-bar" aria-label="好感度：莉莉絲、別西卜、撒旦、機率女神、魔物" data-testid="affinity-bar">
       {CHIP_IDS.map(id => {
         const value = values[id];
-        const max = chipStage(id, value).max;
+        const max = chipStage(id, value, chapter).max;
         return (
           <button
             key={id}
@@ -85,10 +88,11 @@ export function AffinityBar({ romance }: { romance: Romance }) {
             onClick={() => setOpen(o => (o === id ? null : id))}
             aria-expanded={open === id}
             data-affinity={id}
-            title={`${chipInfo(id).name} ${id === "monsters" ? "友善度" : "好感"} ${value > 0 ? "+" : ""}${value}`}
+            title={`${chipInfo(id, chapter).name}好感度 ${value > 0 ? "+" : ""}${value}`}
           >
-            <span aria-hidden="true">{chipInfo(id).icon}</span>
-            <b>{chipInfo(id).name}</b>
+            <span aria-hidden="true">{chipInfo(id, chapter).icon}</span>
+            <b>{chipInfo(id, chapter).name}</b>
+            {id === "monsters" && <small className="affinity-clan">{monsterClan(chapter).short}</small>}
             <em data-testid={`affinity-${id}`}>{value > 0 ? `+${value}` : value}</em>
             {floats
               .filter(f => f.id === id)
@@ -106,11 +110,11 @@ export function AffinityBar({ romance }: { romance: Romance }) {
         );
       })}
       {open && stage && (
-        <div className="affinity-pop" role="dialog" aria-label={`${stage.name} 好感度階段`}>
+        <div className="affinity-pop" role="dialog" aria-label={`${chipInfo(open, chapter).name}好感度階段`}>
           <header>
-            <span aria-hidden="true">{chipInfo(open).icon}</span>
+            <span aria-hidden="true">{chipInfo(open, chapter).icon}</span>
             <div>
-              <small>{chipInfo(open).role}</small>
+              <small>{chipInfo(open, chapter).role}</small>
               <b>
                 {stage.name}：{values[open] > 0 ? "+" : ""}
                 {values[open]} 【{stage.title}】

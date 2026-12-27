@@ -34,7 +34,7 @@ export const MERCHANT_ITEMS = Object.freeze([
     price: 65,
     kind: "stash",
     stashKey: "sleepPill",
-    effect: "下一次獲得或疊加技能時，強制觸發女神睡著乘法 (×2)！",
+    effect: "下一次獲得或疊加技能時，強制觸發女神睡著乘法（×1.5，偶爾 ×2）！",
   },
   {
     id: "copyScroll",

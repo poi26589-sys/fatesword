@@ -19,6 +19,6 @@ export const ANOMALIES = Object.freeze({
   divine: Object.freeze({
     id: "divine",
     name: "神明偏愛",
-    description: `雙六神技 ×2.5；每次施放回復最大生命 ${ANOMALY_RULES.maxHpHeal * 100}%，${ANOMALY_RULES.cooldownResetChance * 100}% 機率重置所有技能冷卻。`,
+    description: `雙六神技 ×2；每次施放回復最大生命 ${ANOMALY_RULES.maxHpHeal * 100}%，${ANOMALY_RULES.cooldownResetChance * 100}% 機率重置所有技能冷卻。`,
   }),
 });

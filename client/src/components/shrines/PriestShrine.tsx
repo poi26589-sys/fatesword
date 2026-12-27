@@ -96,7 +96,7 @@ const HOLY_RESULT: ShrineResult = {
   success: true,
   holy: true,
   message:
-    "你把骷髏遞來的邪惡祈禱書退了回去。湖面亮起白光，女神親手淨化你的雙骰樣本空間：你成為【牧師（聖光）】，治療與護盾 +25%，擲出對子的機率提升，並獲得【神聖審判】。",
+    "你把骷髏遞來的邪惡祈禱書退了回去。湖面亮起白光，女神親手淨化你的雙骰樣本空間：你成為【牧師（聖光）】，治療與護盾 +25%，擲出一般對子（最高 4+4）的機率提升，並獲得【神聖審判】。",
 };
 
 export default function PriestShrine({ onComplete, faithChoice = false }: ShrineProps) {
@@ -398,7 +398,7 @@ export default function PriestShrine({ onComplete, faithChoice = false }: Shrine
                 >
                   <img src={ASSETS.priest} alt="" />
                   <strong>【堅守聖光・大聖女覺醒】</strong>
-                  <span>不黑化・保留神聖技能｜治療與護盾 +25%｜對子機率提升｜獲得【神聖審判】→ 牧師（聖光）</span>
+                  <span>不黑化・保留神聖技能｜治療與護盾 +25%｜一般對子機率提升｜獲得【神聖審判】→ 牧師（聖光）</span>
                 </button>
                 <button
                   className="faith-choice is-dark"

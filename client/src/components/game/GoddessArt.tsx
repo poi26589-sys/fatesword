@@ -3,7 +3,7 @@
  * `story/goddess-smug` illustration (hands on hips, smug grin, two giant dice).
  * A small comic badge adds what each scene needs:
  * - "dice": nothing extra, she already juggles dice (prologue act 3)
- * - "calc": a calculator showing ×2 / ×3 (goddess nap)
+ * - "calc": a calculator showing ×1.5 / ×2 (goddess nap)
  * - "bone": the perfectly ordinary bone of the lake trial
  * Same props and class names as the old SVG, so every caller keeps working.
  * No imports from GameUI so ComicImpact can use it without a cycle.
