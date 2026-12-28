@@ -11,7 +11,7 @@ import { badgeFor } from "./badges";
 /** Badge art when it was supplied, otherwise the medal's emoji. */
 export function MedalBadge({ medal }: { medal: Achievement }) {
   const [broken, setBroken] = useState(false);
-  const src = badgeFor(medal.code);
+  const src = badgeFor(medal.code ?? medal.badge);
   if (!src || broken) return <>{medal.icon}</>;
   return (
     <img
@@ -19,7 +19,7 @@ export function MedalBadge({ medal }: { medal: Achievement }) {
       src={src}
       alt=""
       loading="lazy"
-      data-badge={medal.code}
+      data-badge={medal.code ?? medal.badge}
       onError={() => setBroken(true)}
     />
   );
@@ -62,7 +62,7 @@ export function MedalWall({
                 >
                   {a.code && <span className="medal-code">{a.code}</span>}
                   <span className="medal-icon">
-                    {got ? <MedalBadge medal={a} /> : secret ? "❓" : badgeFor(a.code) ? <MedalBadge medal={a} /> : "🔒"}
+                    {got ? <MedalBadge medal={a} /> : secret ? "❓" : badgeFor(a.code ?? a.badge) ? <MedalBadge medal={a} /> : "🔒"}
                   </span>
                   <b>【{secret ? "？？？" : a.title}】</b>
                   <em>{secret ? "隱藏成就" : a.formula}</em>

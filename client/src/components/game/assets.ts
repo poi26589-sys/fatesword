@@ -53,8 +53,8 @@ export function portraitFor(player: {
 export const endingCg = (file: string) => image(`story/${file}`);
 
 export const STORY_ART: Record<string, { src: string; position: string; alt: string }> = {
-  // 破窗而入登場：月光、玻璃碎片、伸手的撒旦，兩旁嚇跑的衛兵
-  demon: { src: image("story/intro-1a-breakin.webp"), position: "52% 0%", alt: "撒旦踢破彩繪玻璃窗登場，兩旁的衛兵嚇得拔腿就跑" },
+  // 破窗而入登場：月光、玻璃碎片、甩披風伸手的撒旦
+  demon: { src: image("story/intro-1a-breakin.webp"), position: "52% 0%", alt: "撒旦踢破寢宮的彩繪玻璃窗登場，披風一甩，笑著伸出手" },
   carry: { src: image("story/intro-1b-carry.webp"), position: "47% 8%", alt: "撒旦公主抱起穿睡衣、抱著貓咪頸枕的別西卜" },
   princess: { src: image("story/intro-2a-fakecry.webp"), position: "58% 0%", alt: "莉莉絲用蕾絲手帕擦假眼淚" },
   scroll: { src: image("story/intro-2b-slam.webp"), position: "56% 50%", alt: "莉莉絲把王位放棄契約書拍在桌上" },

@@ -15,6 +15,7 @@ export const ACHIEVEMENT_GROUPS = Object.freeze([
   { id: "economy", title: "💰 經濟與跨職系列" },
   { id: "death", title: "🪦 死亡與輪迴系列" },
   { id: "boss", title: "👊 Boss 死法圖鑑系列" },
+  { id: "persuade", title: "💬 嘴遁系列（不列入 44 枚）" },
   { id: "legend", title: "🌟 傳說級隱藏結局" },
   { id: "souvenir", title: "🎖️ 冒險紀念章（不列入 44 枚）" },
 ]);
@@ -23,7 +24,7 @@ export const ACHIEVEMENT_GROUPS = Object.freeze([
  * v7「3_皇家成就大全(44枚)」. `code` is the sheet's number; entries without a
  * code are souvenirs from earlier versions and endings, kept so nobody loses a
  * medal. `hidden` medals show 「？？？」 and only their riddle until unlocked;
- * `legend` marks the 傳說 medals. Badge art: components/game/badges.ts.
+ * `legend` marks the 傳說 medals; `badge` names the art of one without a code. Badge art: components/game/badges.ts.
  */
 export const ACHIEVEMENTS = Object.freeze(
   [
@@ -80,6 +81,12 @@ export const ACHIEVEMENTS = Object.freeze(
     { code: "ACH-42", id: "deathFox", group: "boss", icon: "🦊", title: "拜倒在九尾的溫泉巾下", formula: "死因：太熱", hint: "被第二章 Boss 九尾狐娘擊敗", reward: "「溫泉常客」：免疫九尾的魅惑霧氣" },
     { code: "ACH-43", id: "deathSatan", group: "boss", icon: "💘", title: "閃瞎眼也是種死法", formula: "死因：打擾蜜月", hint: "被第三章 Boss 完全體撒旦擊敗", reward: "「拆 CP 失敗者」稱號" },
     { code: "ACH-44", id: "deathAll", group: "boss", icon: "🏅", title: "魔王城死法全圖鑑", formula: "3 / 3 簽名死法", hint: "分別敗在公雞、九尾狐、撒旦手下各至少 1 次", reward: "「全 Boss 認證沙包」趣味外框", hidden: true, riddle: "三位主人的簽名，都蓋在你臉上了。" },
+    // ---- 嘴遁系列 (不列入 44 枚皇家成就) ----
+    { id: "ch1_persuade", group: "persuade", icon: "📣", badge: "badge-ch1-persuade", title: "迷霧森林・里長伯", formula: "第一章嘴遁 ≥ 1", hint: "在第一章成功嘴遁說服魔物" },
+    { id: "ch2_persuade", group: "persuade", icon: "🐤", badge: "badge-ch2-persuade", title: "溫泉鄉・心靈導師", formula: "第二章嘴遁 ≥ 1", hint: "在第二章成功嘴遁說服魔物" },
+    { id: "ch3_persuade", group: "persuade", icon: "🎤", badge: "badge-ch3-persuade", title: "魔王城・首席談判官", formula: "第三章嘴遁 ≥ 1", hint: "在第三章成功嘴遁說服魔物" },
+    { id: "all_persuade_clear", group: "persuade", icon: "👑", badge: "badge-all-persuade-clear", title: "靠一張嘴打天下", formula: "嘴遁勝場 = 全部勝場", hint: "整輪冒險的每一場戰鬥都靠嘴遁獲勝，並成功通關" },
+    { id: "zero_persuade_clear", group: "persuade", icon: "🗡️", badge: "badge-zero-persuade-clear", title: "能動手絕不吵吵", formula: "嘴遁次數 = 0", hint: "整輪冒險一次都沒有使用嘴遁（失敗也算用過），並成功通關" },
     // ---- 冒險紀念章 (不列入 44 枚皇家成就) ----
     { id: "mathWhiz", group: "souvenir", icon: "📐", title: "高中數學學霸", formula: "C(5,3) = 10", hint: "答對史萊姆的組合題、抓出老千或聽懂雙面硬幣" },
     { id: "loveAdvisor", group: "souvenir", icon: "💌", title: "皇家首席戀愛顧問", formula: "P(變心) = 0", hint: "早期版本的紀念章" },
@@ -121,7 +128,7 @@ export const PROGRESS_ACHIEVEMENTS = Object.freeze([
   "unlucky",
   "explorer",
   "maskCollector",
-  ...ACHIEVEMENTS.filter(a => a.group === "death" || a.group === "boss").map(a => a.id),
+  ...ACHIEVEMENTS.filter(a => ["death", "boss", "persuade"].includes(a.group)).map(a => a.id),
 ]);
 
 /** Medals earned from a set of others (checked on every unlock). */

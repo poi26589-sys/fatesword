@@ -315,7 +315,7 @@ export default function MageShrine({ onComplete, onDamage, perks, onUseItem }: S
             <p className="shrine-eyebrow">MAGE TRIAL · 02</p>
             <h2 className="shrine-title">空手道雞反擊戰</h2>
             <p className="shrine-subtitle">
-              你只會火球，牠卻有黑帶。滑鼠是唯一的手電筒。
+              你只會火球，牠卻有黑帶。滑鼠（或手指）是唯一的手電筒。
             </p>
           </div>
           <Moon size={34} color="var(--shrine-purple-hi)" />

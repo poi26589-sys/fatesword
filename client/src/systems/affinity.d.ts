@@ -60,7 +60,9 @@ export function candyReady(romance: Partial<Romance> | null | undefined, chapter
 export function satanHoldsBack(romance: Partial<Romance> | null | undefined): boolean;
 export function slipperIncoming(romance: Partial<Romance> | null | undefined): boolean;
 export function affinityStage(id: CastId, value: number): { title: string; perks: string[]; max: boolean; name: string };
-export const MONSTER_RULES: Readonly<{ talkAt: number; friendlyAt: number; angryAt: number; talkPoints: number; tipChance: number; tipGold: number }>;
+export const MONSTER_RULES: Readonly<{ talkSteps: readonly (readonly [number, number])[]; friendlyAt: number; angryAt: number; angryPoints: number; tipChance: number; tipGold: number }>;
+export const PERSUADE_TARGETS: Readonly<{ mob: number; elite: number; boss: number; floor: number }>;
+export function talkTarget(rank: "mob" | "elite" | "boss", player: any, chapter?: number): { base: number; target: number };
 export function monsterTalkBonus(player: any, chapter?: number): number;
 export function monsterValue(romance: { monsters?: any } | null | undefined, chapter?: number): number;
 export function monsterMood(romance: { monsters?: any } | null | undefined, chapter?: number): "friendly" | "angry" | null;

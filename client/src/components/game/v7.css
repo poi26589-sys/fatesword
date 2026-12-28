@@ -582,3 +582,8 @@
 @media (prefers-reduced-motion: reduce) {
   .hero-luck { animation: none; }
 }
+
+/* A long title (牧師（邪惡）) used to push the last chip under the 存檔 button. */
+@media (min-width: 821px) and (max-width: 1500px) {
+  .single-screen.adventure .topbar .player-status:has(> img[src*="priest"]) .affinity-chip { padding-inline: 4px; }
+}

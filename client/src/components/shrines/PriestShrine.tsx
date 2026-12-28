@@ -13,6 +13,7 @@ import { playSfx } from "../../systems/soundEngine.js";
 import { PRIEST_TRIAL_SECONDS } from "../../systems/shrineTargets.js";
 import GoddessArt from "../game/GoddessArt";
 import { InputGate, TRIAL_SETTLE_MS, useInputLock } from "../game/InputLock";
+import { DARK_BONUS } from "../../data/balance.js";
 import "./shrines.css";
 
 export type ShrineResult = {
@@ -407,7 +408,7 @@ export default function PriestShrine({ onComplete, faithChoice = false }: Shrine
                 >
                   <img src={ASSETS.priestevil} alt="" />
                   <strong>【擁抱暗影・腹黑墮落】</strong>
-                  <span>神聖技能鎖定｜獲得【暗影鞭笞】【靈魂虹吸】｜攻擊 +30%｜不限職業黑化贈禮 → 牧師（邪惡）</span>
+                  <span>神聖技能鎖定｜獲得【暗影鞭笞】【靈魂虹吸】｜攻擊 +{Math.round(DARK_BONUS * 100)}%｜不限職業黑化贈禮 → 牧師（邪惡）</span>
                 </button>
               </div>
             </div>

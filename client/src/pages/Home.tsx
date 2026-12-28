@@ -29,7 +29,7 @@ import {
   VolumeX,
   X,
 } from "lucide-react";
-import { CLASSES, SKILLS, FUSIONS } from "../data/skills.js";
+import { CLASSES, SKILLS } from "../data/skills.js";
 import {
   LIFT_LABEL,
   diceResult,
@@ -37,6 +37,7 @@ import {
   rollDice as rawRollDice,
 } from "../systems/diceEngine.js";
 import { battleRolls } from "../systems/rollEngine.js";
+import { rollChance } from "../systems/persuadeOdds.js";
 import {
   createCombat,
   enemyIntent,
@@ -47,7 +48,7 @@ import {
   makeSkill,
   canUseBattleItem,
   persuade,
-  persuadeTarget,
+  persuadeGoal,
   PERSUADE_AFFINITY,
   monsterTip,
   normaliseRoll,
@@ -101,7 +102,6 @@ import {
   jealousyRescue,
   chapterStartPerks,
   merchantSurcharge,
-  monsterTalkBonus,
   newRomance,
   romanceOf,
 } from "../systems/affinity.js";
@@ -136,6 +136,7 @@ import { bestTitle, withRunPerks } from "../systems/runPerks.js";
 import ChapterOpening from "../components/game/ChapterOpening";
 import { useInputLock } from "../components/game/InputLock";
 import DefeatDialog, { type DeathReport } from "../components/game/DefeatDialog";
+import { persuadeWinMedals, trackPersuasion } from "../systems/persuadeMedals.js";
 import { MedalBadge, MedalWall, medalCount } from "../components/game/MedalWall";
 import { enemyTaunt } from "../data/enemyTaunts.js";
 import { statusPills } from "../data/statusLabels.js";
@@ -146,6 +147,8 @@ import { VFX_TIMING, planVfx, type VfxPlan } from "../systems/skillVfx.js";
 import { flashFx, type FxFlash } from "../systems/battleFx.js";
 import BattleFx from "../components/game/BattleFx";
 import PersuadeScene from "../components/game/PersuadeScene";
+import PersuadeButton from "../components/game/PersuadeButton";
+import FusionBook from "../components/game/FusionBook";
 import { PRIEST_TRIAL_SECONDS } from "../systems/shrineTargets.js";
 import {
   clearCheckpoint,
@@ -365,10 +368,10 @@ function chapterHealAmount(p: any) {
   return Math.max(0, Math.min(p.maxHp - p.hp, Math.round(p.maxHp * CHAPTER_HEAL)));
 }
 /** Post-battle mending: a scratch after normal fights, more after elites / bosses. */
-/** 「（魔物(中式)好感度：檢定 +1）」 when it changes a 嘴遁檢定. */
-function talkNote(player: any, chapter: number) {
-  const bonus = monsterTalkBonus(player, chapter);
-  return bonus ? `（${monsterClan(chapter).name}好感度：檢定 ${bonus > 0 ? "+" : ""}${bonus}，已計入）` : "";
+/** 「因魔物(中式)好感降低難度：原 ≥ 10 → 現 ≥ 8」, or "" when it changes nothing. */
+function talkNote({ base, target }: { base: number; target: number }, chapter: number) {
+  if (base === target) return "";
+  return `因${monsterClan(chapter).name}好感${target < base ? "降低" : "太低而提高"}難度：原 ≥ ${base} → 現 ≥ ${target}`;
 }
 const BATTLE_HEAL: Record<string, number> = { battle: 6, elite: 15, boss: 15 };
 const FUSION_PAIRS = [
@@ -378,15 +381,6 @@ const FUSION_PAIRS = [
   ["fireball", "judgment"],
   ["frost", "poison"],
   ["smite", "clones"],
-];
-/** Same order as the 3x2 sheet skills-fusion (row 1 left→right, then row 2). */
-const FUSION_ICON_ORDER = [
-  "flameblade",
-  "templecross",
-  "iaisatsujin",
-  "chaoscannon",
-  "poisonelementalarray",
-  "shadowrequiem",
 ];
 const FUSION_NAMES = [
   "烈焰魔劍",
@@ -552,7 +546,7 @@ export default function Home(props: object = {}) {
   /** 💬 嘴遁檢定 dialog: its two dice are the only ones on screen meanwhile. */
   const [persuadeCheck, setPersuadeCheck] = useState<{
     roll: any;
-    target: number;
+    goal: { base: number; target: number };
     rolling: boolean;
     /** Who the hero is talking to, and how it ends (shown once the dice land). */
     foe: { name: string; src: string };
@@ -1672,7 +1666,7 @@ export default function Home(props: object = {}) {
     const foe = living.find((e: any) => e.id === target) ?? living[0];
     setPersuadeCheck({
       roll: normaliseRoll(roll),
-      target: persuadeTarget(combat),
+      goal: persuadeGoal(combat),
       rolling: true,
       foe: { name: foe.name, src: monsterArt(foe) },
       won: Boolean(next.persuaded),
@@ -1692,7 +1686,7 @@ export default function Home(props: object = {}) {
   }
   /** Land a finished action: state, damage pop, medals, victory, final ending. */
   function settleBattle(result: any, before: any) {
-    const next = isFinal || result.tutorial ? result : monsterTip(result);
+    const next = trackPersuasion(before, isFinal || result.tutorial ? result : monsterTip(result));
     const hpBefore = before.player.hp;
     {
       setCombat(next);
@@ -1717,7 +1711,7 @@ export default function Home(props: object = {}) {
       if (earned.length) setTimeout(() => award(earned), 500);
       if (next.phase === "won") {
         play("win");
-        const won: string[] = [];
+        const won: string[] = persuadeWinMedals(before, next);
         const boss = next.enemies.find((e: any) => e.rank === "boss");
         if (boss && next.player.hp === 1) won.push("oneHp");
         const shades = Number(next.player.items?.[SUNGLASSES_KEY]) > 0;
@@ -3141,15 +3135,13 @@ export default function Home(props: object = {}) {
                           </button>
                         ))}
                         {!combat.tutorial && (
-                          <button
-                            className="secondary-button compact"
-                            onClick={tryPersuade}
+                          <PersuadeButton
+                            goal={persuadeGoal(combat)}
+                            chance={rollChance(persuadeGoal(combat).target, combat.player, battleRolls.fumbleCount)}
+                            note={talkNote(persuadeGoal(combat), combat.chapter)}
                             disabled={busy || modalOpen || combat.persuadeUsed}
-                            title={`每場 1 次：雙骰 ≥ ${persuadeTarget(combat)} 直接說服對手，魔物好感度 +${PERSUADE_AFFINITY.success}（雙六 +${PERSUADE_AFFINITY.doubleSix}），失敗浪費這回合${talkNote(combat.player, combat.chapter)}`}
-                            data-testid="persuade"
-                          >
-                            💬 嘴遁 ≥{persuadeTarget(combat)}
-                          </button>
+                            onClick={tryPersuade}
+                          />
                         )}
                         <button
                           className="secondary-button compact"
@@ -3361,7 +3353,7 @@ export default function Home(props: object = {}) {
       {persuadeCheck && (
         <Modal
           title="💬 嘴遁檢定"
-          kicker={`每場 1 次 · 雙骰總和 ≥ ${persuadeCheck.target} 就能說服對手，魔物好感度 +${PERSUADE_AFFINITY.success}（雙六 +${PERSUADE_AFFINITY.doubleSix}）${talkNote(player, combat?.chapter ?? route.chapter)}`}
+          kicker={talkNote(persuadeCheck.goal, combat?.chapter ?? route.chapter) || `每場 1 次 · 雙骰總和 ≥ ${persuadeCheck.goal.target} 就能說服對手，魔物好感度 +${PERSUADE_AFFINITY.success}（雙六 +${PERSUADE_AFFINITY.doubleSix}）`}
           portal
           className="persuade-modal"
         >
@@ -3372,7 +3364,7 @@ export default function Home(props: object = {}) {
             note={persuadeCheck.note}
           />
           <div data-testid="persuade-dice">
-            <DiceResult roll={persuadeCheck.roll} rolling={persuadeCheck.rolling} check={{ target: persuadeCheck.target }} />
+            <DiceResult roll={persuadeCheck.roll} rolling={persuadeCheck.rolling} check={{ target: persuadeCheck.goal.target }} />
           </div>
         </Modal>
       )}
@@ -3962,60 +3954,7 @@ export default function Home(props: object = {}) {
           </Modal>
         );
       })()}
-      {fusionBook && (
-        <Modal
-          title="混合終極技圖鑑"
-          kicker="FORBIDDEN RECIPES"
-          wide
-          onClose={() => setFusionBook(false)}
-        >
-          <p className="modal-intro">
-            同時裝備兩招材料技能，自動解鎖。不需要轉職，也不佔技能欄。每招冷卻 3
-            回合。
-          </p>
-          <div className="recipe-list">
-            {FUSION_PAIRS.map((p, i) => (
-              <article key={i}>
-                <span className="recipe-number">0{i + 1}</span>
-                <div>
-                  <h3>{FUSION_NAMES[i]}</h3>
-                  <p>
-                    {p.map(id => SKILLS[id]?.name).join(" ＋ ")}
-                    {i === 3
-                      ? "（或靈魂虹吸）"
-                      : i === 5
-                        ? "（或暗影鞭笞）"
-                        : ""}
-                  </p>
-                  <small>
-                    {Object.values(FUSIONS).find(
-                      (f: any) => f.name === FUSION_NAMES[i]
-                    )?.description ||
-                      [
-                        "全體 24 傷害並燃燒。",
-                        "22 神聖物理傷害，50% 轉護盾；邪惡牧師改為吸血。",
-                        "無視防禦護盾，4 × 7 連斬。",
-                        "全體 26 傷害，重新擲骰刷新全部技能品質。",
-                        "每層劇毒引爆 8 傷害並凍結。",
-                        "5 × 6 靈魂穿刺，擊殺回復25%最大生命。",
-                      ][i]}
-                  </small>
-                </div>
-                <SkillArt
-                  id={
-                    (
-                      Object.values(FUSIONS).find(
-                        (f: any) => f.name === FUSION_NAMES[i]
-                      ) as any
-                    )?.id ?? FUSION_ICON_ORDER[i]
-                  }
-                  className="recipe-art"
-                />
-              </article>
-            ))}
-          </div>
-        </Modal>
-      )}
+      {fusionBook && <FusionBook player={player} onClose={() => setFusionBook(false)} />}
       {resetConfirm && (
         <Modal
           title="讓命運重新洗牌？"

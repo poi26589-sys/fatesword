@@ -4,7 +4,8 @@
  * neighbouring stickers dropped, one even white sticker edge, one visual size.
  *
  * ACH-sheet-1.png and ACH-sheet-2.png hold four medals each; every other file
- * holds the medal it is named after.
+ * holds the medal it is named after (badge-*.png: the 嘴遁系列, no number).
+ * Names after the command cut only those files: node scripts/cut-badges.mjs badge-ch1-persuade
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -130,6 +131,8 @@ async function cut(file, names) {
   }
 }
 
-for (const file of fs.readdirSync(SOURCE).filter(f => /^ACH-.*\.png$/.test(f)).sort()) {
+const only = process.argv.slice(2);
+const wanted = f => /^(ACH|badge)-.*\.png$/.test(f) && (!only.length || only.includes(f.replace(/\.png$/, "")));
+for (const file of fs.readdirSync(SOURCE).filter(wanted).sort()) {
   await cut(file, SHEETS[file] ?? [file.replace(/\.png$/, "").toLowerCase()]);
 }

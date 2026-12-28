@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { BADGE_CODES } from "./badges";
+import { BADGE_CODES, EXTRA_BADGES } from "./badges";
 
 const SRC = resolve(__dirname, "../..");
 const IMAGES = resolve(SRC, "../public/images");
@@ -37,7 +37,7 @@ describe("網站圖片：只有用得到的 WebP", () => {
     expect(published.filter(f => !f.endsWith(".webp"))).toEqual([]);
   });
   it("uses every published picture", () => {
-    const badges = new Set(BADGE_CODES.map(c => `${c.toLowerCase()}.webp`));
+    const badges = new Set([...BADGE_CODES, ...EXTRA_BADGES].map(c => `${c.toLowerCase()}.webp`));
     expect(published.filter(f => !badges.has(f) && !code.includes(f))).toEqual([]);
   });
   it("has a file (same upper/lower case) for every picture the code names", () => {

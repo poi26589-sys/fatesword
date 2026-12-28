@@ -13,6 +13,8 @@ type Owned = ReadonlyArray<string | { id: string; locked?: boolean }> | Set<stri
 type Opts = { evil?: boolean };
 
 export function fusionSlots(fusion: any): string[][];
+export function learnable(slot: string[]): string[];
+export function relatedFusions(player: any): string[];
 export function skillName(id: string): string;
 export function fusionDisplayName(fusion: any, evil?: boolean): string;
 export function fusionHintsForSkill(skillId: string, owned: Owned, opts?: Opts): FusionHint[];

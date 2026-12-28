@@ -63,6 +63,11 @@ export interface RunStats {
   loadedUses?: number;
   learned?: number;
   fused?: number;
+  /** 嘴遁系列成就 (persuadeMedals.js); runs saved earlier lack them. */
+  persuadeWins?: Record<number, number>;
+  usedPersuade?: boolean;
+  allBattlesPersuaded?: boolean;
+  battlesWon?: number;
   [extra: string]: unknown;
 }
 export function newRunStats(rng?: () => number): RunStats;

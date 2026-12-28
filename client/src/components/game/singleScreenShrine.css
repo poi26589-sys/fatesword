@@ -1483,3 +1483,50 @@
   white-space: nowrap;
   font-size: max(11px, var(--fs-min));
 }
+
+/* Phones: the altar needs the whole height. With the dock underneath, the trial
+   buttons (開始試煉, the lake egg, the maze doors) were cut off and out of reach;
+   no skill can be cast here anyway. Anything still too tall scrolls. */
+@media (max-width: 620px) {
+  .fate-app.single-screen:has(.shrine-stage) { --dock-height: 0px; }
+  .fate-app.single-screen:has(.shrine-stage) .loadout-section { display: none; }
+  .single-screen .shrine-stage .shrine-content { overflow-y: auto; overscroll-behavior: contain; }
+  .single-screen .shrine-stage .shrine-content > * { flex-shrink: 0; }
+  .single-screen .shrine-stage .shrine-header-row > svg { display: none; }
+  .single-screen .shrine-stage .shrine-start-card { flex: 1 0 auto; }
+  .single-screen .shrine-stage .shrine-start-card > div { min-height: auto; }
+  .single-screen .shrine-stage .shrine-mage-arena,
+  .single-screen .shrine-stage .shrine-priest-arena { flex: 1 1 200px; min-height: 160px; }
+  .single-screen .shrine-stage .shrine-egg { width: 52px; height: 60px; }
+  /* The rules were read on the start card; the timed part gets the room. */
+  .single-screen .shrine-stage .shrine-content:has(.shrine-mage-arena, .shrine-priest-arena) .shrine-subtitle,
+  .single-screen .shrine-stage .shrine-content:has(.party-arena) .party-keys { display: none; }
+  .single-screen .shrine-stage .sword-maze { flex: 1 0 auto; }
+  .single-screen .shrine-stage .sword-doors { flex: 1 0 auto; min-height: 0; }
+  .single-screen .shrine-stage .sword-doors .shrine-choice { height: auto; min-height: 60px; padding: 6px 10px; }
+  .sword-door-answer { margin-top: 4px; font-size: 20px; }
+  /* Settlement: results on top, the cheat desk under them. */
+  .single-screen .shrine-settlement-layout { flex-direction: column; overflow-y: auto; padding: 4px 4px 6px; }
+  .single-screen .shrine-settlement-results { flex: 1 0 150px; min-height: 150px; }
+  .single-screen .shrine-settlement-cheat { flex: 0 0 auto; }
+  .single-screen .shrine-settlement-cheat .shrine-cheat-panel { height: auto; width: 100%; }
+  /* Skill picks and swaps: two by two. */
+  .single-screen .shrine-stage .shrine-learn-grid,
+  .single-screen .shrine-stage .shrine-replace-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: none;
+    grid-auto-rows: minmax(210px, 1fr);
+    overflow-y: auto;
+  }
+  .single-screen .shrine-stage .skill-card.dock-card { --art: 64px; }
+  /* Dice: the altar on top at full width, or both dice fall outside its frame. */
+  .single-screen .shrine-stage .shrine-stage-columns { flex-direction: column; }
+  .single-screen .shrine-stage .shrine-dice-result-zone { flex: 1 1 170px; min-height: 150px; }
+  .single-screen .shrine-stage .shrine-stage-columns > .shrine-stage-actions { flex: 0 0 auto; }
+  .single-screen .shrine-stage .shrine-dice-history-zone { flex: 0 0 auto; }
+  /* The roll page scrolls as a whole; 擲骰／收手 stay in reach at the bottom. */
+  .single-screen .shrine-stage .shrine-dice-panel { overflow-y: auto; }
+  .single-screen .shrine-stage .shrine-dice-panel > * { flex-shrink: 0; }
+  .single-screen .shrine-stage .shrine-dice-panel > .shrine-stage-columns { flex: 1 0 auto; }
+  .single-screen .shrine-stage .shrine-dice-panel > .shrine-dice-actions { position: sticky; bottom: 0; z-index: 4; padding: 4px 0; background: #2a193d; }
+}

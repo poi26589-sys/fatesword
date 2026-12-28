@@ -12,6 +12,7 @@
  *
  * Plus 跨局通關紀錄 and 路線彩蛋紀錄.
  */
+import { mergePersuadeStats, newPersuadeStats, persuadeClearMedals } from "./persuadeMedals.js";
 import { CLASSES } from "../data/skills.js";
 import { FACTION_IDS } from "../data/cast.js";
 import { NEXT_RUN_BONUS } from "../data/economy.js";
@@ -246,12 +247,13 @@ export function needsWeddingStyle(player, opts) {
   return !player?.weddingStyle && /^B/.test(determineEnding(player, opts));
 }
 
-/** Medals a clear earns from the run itself (ACH-13 / ACH-15). */
+/** Medals a clear earns from the run itself (ACH-13 / ACH-15 / 嘴遁系列). */
 export function clearMedals(player) {
   const affinity = romanceOf(player).affinity;
   const out = [];
   if (FACTION_IDS.every(id => affinity[id] > 0)) out.push("lightbulb");
   if (player?.classId === "priest" && player.holy) out.push("holySaint");
+  out.push(...persuadeClearMedals(player?.runStats));
   return out;
 }
 
@@ -317,6 +319,7 @@ export function newRunStats(rng = Math.random) {
     loadedUses: 0,
     learned: 0,
     fused: 0,
+    ...newPersuadeStats(),
   };
 }
 
@@ -341,6 +344,7 @@ export function mergeRunStats(older, newer) {
     loadedUses: most("loadedUses"),
     learned: most("learned"),
     fused: most("fused"),
+    ...mergePersuadeStats(older, newer),
   };
 }
 

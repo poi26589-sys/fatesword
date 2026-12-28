@@ -6,7 +6,7 @@
  * A recipe's `materials` is an AND list of slots; a slot is a skill id or an
  * array of alternative ids (OR), e.g. [["fireball"], ["judgment", "siphon"]].
  */
-import { FUSIONS, SKILLS } from "../data/skills.js";
+import { CLASSES_BY_ID, FUSIONS, SKILLS } from "../data/skills.js";
 
 /** Normalise a recipe to slots of alternative ids. */
 export function fusionSlots(fusion) {
@@ -25,7 +25,7 @@ function ownedSet(owned) {
 }
 
 /** Alternatives worth advertising: exclusive gifts (神聖審判) can't be picked up. */
-function learnable(slot) {
+export function learnable(slot) {
   const open = slot.filter(id => !SKILLS[id]?.exclusive);
   return open.length ? open : slot;
 }
@@ -60,6 +60,19 @@ export function fusionHintsForSkill(skillId, owned, { evil = false } = {}) {
       },
     ];
   });
+}
+
+/**
+ * Fusion ids this hero can work towards, in book order: any recipe that uses a
+ * skill of their own class (黑化牧師: the dark skills too) or a card carried now.
+ */
+export function relatedFusions(player) {
+  const own = new Set([
+    ...(CLASSES_BY_ID[player?.classId]?.skills ?? []),
+    ...(player?.evil ? Object.values(SKILLS).filter(skill => skill.classId === "dark").map(skill => skill.id) : []),
+    ...(player?.skills ?? []).map(skill => skill.id),
+  ]);
+  return FUSIONS.filter(fusion => fusionSlots(fusion).flat().some(id => own.has(id))).map(fusion => fusion.id);
 }
 
 /** Short label like "+重劈斬 ➔ 烈焰魔劍" or "+審判之光/靈魂虹吸 ➔ 光暗混沌炮". */

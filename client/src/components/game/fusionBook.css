@@ -1,0 +1,28 @@
+/* 混合終極技圖鑑: 本職相關 / 全部 switch under the title. */
+.recipe-filter {
+  display: flex;
+  width: min(100%, 360px);
+  margin: 12px auto 0;
+  border: 3px solid #1a1a1a;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.recipe-filter button {
+  flex: 1;
+  min-height: 40px;
+  padding: 6px 8px;
+  background: #3a2a4d;
+  color: #d9c8ee;
+  font-size: max(14px, var(--fs-min));
+  font-weight: 900;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.recipe-filter button[aria-pressed="true"] {
+  background: linear-gradient(120deg, #fff3a8, #ffce42);
+  color: #2a1600;
+}
+.recipe-filter button:focus-visible {
+  outline: 3px solid #b57bff;
+  outline-offset: -5px;
+}

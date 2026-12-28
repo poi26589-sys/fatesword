@@ -8,7 +8,7 @@ import { diceResult } from "./diceEngine.js";
 
 const faces = [0, 1, 2, 3, 4, 5, 6];
 const pairs = faces.flatMap(a => faces.map(b => [a, b]));
-const POOLS = {
+export const FATE_POOLS = {
   high: pairs.filter(([a, b]) => a + b >= 10),
   low: pairs.filter(([a, b]) => a + b >= 1 && a + b <= 5),
   zero: [[0, 0]],
@@ -16,7 +16,7 @@ const POOLS = {
 };
 
 export function pendingFate(player) {
-  return Array.isArray(player?.fate) ? player.fate.filter(k => POOLS[k]) : [];
+  return Array.isArray(player?.fate) ? player.fate.filter(k => FATE_POOLS[k]) : [];
 }
 
 /**
@@ -31,7 +31,7 @@ export function takeFate(player, roll, rng = Math.random) {
   if (rest.length) next.fate = rest;
   else delete next.fate;
   if (kind === "floor7" && roll?.total >= 7) return { roll, player: next, fate: kind };
-  const pool = POOLS[kind];
+  const pool = FATE_POOLS[kind];
   const at = Math.floor(Math.max(0, Math.min(0.999999, Number(rng()) || 0)) * pool.length);
   return { roll: { ...diceResult(...pool[at]), fated: kind }, player: next, fate: kind };
 }

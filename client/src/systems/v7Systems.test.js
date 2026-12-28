@@ -31,7 +31,7 @@ import {
   writeCheckpoint,
 } from "./saveGame.js";
 import { CODEX_CHARACTERS, CHAPTER_CG, endingCg } from "../components/game/assets.ts";
-import { BADGE_CODES, badgeFor } from "../components/game/badges.ts";
+import { BADGE_CODES, EXTRA_BADGES, badgeFor } from "../components/game/badges.ts";
 import { DOUBLE_EDGED } from "../data/merchantItems.js";
 import { ROAD_EVENTS } from "../data/roadEvents.js";
 
@@ -54,13 +54,13 @@ describe("6_戰鬥與數值平衡表：骰子倍率", () => {
 });
 
 describe("戰鬥嘴遁與道具列", () => {
-  it("needs 9 / 10 / 11 for a mob, an elite and a boss; once per fight", () => {
-    expect(persuadeTarget(createCombat(hero(), "goblin"))).toBe(9);
-    expect(persuadeTarget(createCombat(hero(), "gargoyle"))).toBe(10);
+  it("needs 8 / 9 / 10 for a mob, an elite and a boss; once per fight", () => {
+    expect(persuadeTarget(createCombat(hero(), "goblin"))).toBe(8);
+    expect(persuadeTarget(createCombat(hero(), "gargoyle"))).toBe(9);
     const boss = createCombat(hero(), "chickenboss");
-    expect(persuadeTarget(boss)).toBe(11);
-    expect(persuade(boss, diceResult(5, 6)).phase).toBe("won");
-    const failed = persuade(boss, diceResult(4, 6));
+    expect(persuadeTarget(boss)).toBe(10);
+    expect(persuade(boss, diceResult(4, 6)).phase).toBe("won");
+    const failed = persuade(boss, diceResult(4, 5));
     expect(failed.persuadeUsed).toBe(true);
     expect(failed.phase).not.toBe("won");
     expect(persuade(failed, diceResult(6, 6))).toBe(failed);
@@ -211,9 +211,9 @@ describe("美術資源", () => {
       expect(codes).toContain(code);
       expect(onDisk(badgeFor(code)), code).toBe(true);
     }
-    // Every royal medal has its own art; only the souvenirs (no code) keep an emoji.
+    // Every royal medal has its own art; only the souvenirs keep an emoji.
     expect(ROYAL_ACHIEVEMENTS.map(a => a.code).sort()).toEqual([...BADGE_CODES]);
-    expect(readdirSync(join(PUBLIC, "images/icons/badges")).sort()).toEqual(BADGE_CODES.map(c => `${c.toLowerCase()}.webp`));
+    expect(readdirSync(join(PUBLIC, "images/icons/badges")).sort()).toEqual([...BADGE_CODES, ...EXTRA_BADGES].map(c => `${c.toLowerCase()}.webp`).sort());
     expect(badgeFor(undefined)).toBeNull();
     expect(CODEX_CHARACTERS).toBeTruthy();
   });

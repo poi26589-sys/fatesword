@@ -281,21 +281,35 @@ const STAGES = {
   ],
 };
 
-/** 👾 魔物好感度 thresholds, read from the current chapter: 嘴遁 ±1, friendlier or nastier lines, small tips. */
+/**
+ * 戰鬥嘴遁: dice total needed, the same in all three chapters. This chapter's
+ * 魔物好感度 lowers it (MONSTER_RULES.talkSteps), never below `floor`.
+ */
+export const PERSUADE_TARGETS = Object.freeze({ mob: 8, elite: 9, boss: 10, floor: 8 });
+
+/** 👾 魔物好感度 thresholds, read from the current chapter: 嘴遁 targets, friendlier or nastier lines, small tips. */
 export const MONSTER_RULES = Object.freeze({
-  talkAt: 2,
+  /** [好感 at least, points off the 嘴遁 target], best first. */
+  talkSteps: Object.freeze([Object.freeze([3, 2]), Object.freeze([1, 1])]),
   friendlyAt: 3,
   angryAt: -1,
-  talkPoints: 1,
+  /** Added to every 嘴遁 target at `angryAt` or lower. */
+  angryPoints: 1,
   tipChance: 0.3,
   tipGold: MONSTER_TIP_GOLD,
 });
 
-/** What 魔物好感度 adds to a 嘴遁檢定: +1, 0 or -1. */
+/** Points this chapter's 魔物好感度 takes off a 嘴遁 target: 2, 1, 0 or -1 (harder). */
 export function monsterTalkBonus(player, chapter = 1) {
   const v = monsterValue(player?.romance, chapter);
-  if (v >= MONSTER_RULES.talkAt) return MONSTER_RULES.talkPoints;
-  return v <= MONSTER_RULES.angryAt ? -MONSTER_RULES.talkPoints : 0;
+  if (v <= MONSTER_RULES.angryAt) return -MONSTER_RULES.angryPoints;
+  return MONSTER_RULES.talkSteps.find(([at]) => v >= at)?.[1] ?? 0;
+}
+
+/** 嘴遁 target of a rank ("mob" / "elite" / "boss"): { base, target }. */
+export function talkTarget(rank, player, chapter = 1) {
+  const base = PERSUADE_TARGETS[rank];
+  return { base, target: Math.max(PERSUADE_TARGETS.floor, base - monsterTalkBonus(player, chapter)) };
 }
 
 /** Which taunts the monsters use: "friendly", "angry" or null (their usual ones). */
@@ -308,15 +322,19 @@ export function monsterMood(romance, chapter = 1) {
 /** Title and effects of a chapter's 魔物好感度 value; ✅ marks what is active now. */
 export function monsterStage(value, chapter = 1) {
   const v = clamp(value);
-  const { talkAt, friendlyAt, angryAt, talkPoints, tipChance, tipGold } = MONSTER_RULES;
+  const { talkSteps, friendlyAt, angryAt, angryPoints, tipChance, tipGold } = MONSTER_RULES;
+  const [[bestAt], [talkAt]] = talkSteps;
+  const at = (rank, value) => talkTarget(rank, { romance: { monsters: { [chapter]: value } } }, chapter).target;
   const title = v <= -3 ? "魔物公敵" : v <= angryAt ? "有點顧人怨" : v < talkAt ? "路過的冒險者" : v < friendlyAt ? "魔物之友" : "魔物軍團榮譽團員";
   const mark = on => (on ? "✅" : "⬜");
   return {
     title,
     perks: [
-      `${mark(v >= talkAt)} 好感 ≥ ${talkAt}：嘴遁檢定 +${talkPoints}，更容易說服對手`,
+      `${mark(v < talkAt && v > angryAt)} 嘴遁基本門檻：小怪 ≥ ${at("mob", 0)}、精英 ≥ ${at("elite", 0)}、Boss ≥ ${at("boss", 0)}`,
+      `${mark(v >= talkAt && v < bestAt)} 好感 ≥ ${talkAt}：精英降到 ≥ ${at("elite", talkAt)}、Boss 降到 ≥ ${at("boss", talkAt)}`,
+      `${mark(v >= bestAt)} 好感 ≥ ${bestAt}：精英與 Boss 都降到 ≥ ${at("boss", bestAt)}（最低門檻）`,
       `${mark(v >= friendlyAt)} 好感 ≥ ${friendlyAt}：魔物改說友善台詞，打贏時 ${Math.round(tipChance * 100)}% 機率多給 ${tipGold} 金小費`,
-      `${mark(v <= angryAt)} 好感 ≤ ${angryAt}：魔物台詞變兇，嘴遁檢定 -${talkPoints}`,
+      `${mark(v <= angryAt)} 好感 ≤ ${angryAt}：魔物台詞變兇，嘴遁門檻全部 +${angryPoints}`,
       "只在本章有效：三章的魔物各記各的，換章會換成下一組",
       "嘴遁成功 +1（雙六 +2）；在本章奇遇幫助魔物也會提升，欺負或惡整魔物會下降",
     ],

@@ -81,7 +81,7 @@ describe("💬 嘴遁成功加魔物好感度（三章同一套規則）", () =>
   it("剛好達標 +1、11 也是 +1、只有雙六 +2；失敗不加", () => {
     const value = (dice, key = "goblin") => talk(key, 1, dice).player.romance.monsters[1];
     expect([[4, 5], [4, 6], [5, 6], [6, 6]].map(d => value(d))).toEqual([1, 1, 1, 2]);
-    const failed = talk("goblin", 1, [4, 4]);
+    const failed = talk("goblin", 1, [3, 4]);
     expect(failed.player.romance.monsters[1]).toBe(0);
     expect(failed.persuadeNote).toBeUndefined();
     expect(failed.log.join()).not.toMatch(/好感度 \+/);
@@ -94,14 +94,20 @@ describe("💬 嘴遁成功加魔物好感度（三章同一套規則）", () =>
 });
 
 describe("👾 魔物好感度的門檻效果（只看目前章節）", () => {
-  it("≥ 2 嘴遁 +1，≤ -1 嘴遁 -1，中間不變；別章的好感不算", () => {
-    expect([-3, -1, 0, 1, 2, 5].map(n => monsterTalkBonus(liked(n), 1))).toEqual([-1, -1, 0, 0, 1, 1]);
-    expect([-1, 0, 2].map(n => persuadeTarget(fight(liked(n), "goblin")))).toEqual([10, 9, 8]);
-    expect(persuadeTarget(fight(liked(5, 1), "goblin", 2))).toBe(9);
-    expect(persuadeTarget(fight(liked(5, 2), "goblin", 2))).toBe(8);
-    expect(persuade(fight(liked(2), "goblin"), diceResult(4, 4)).phase).toBe("won");
-    expect(persuade(fight(liked(0), "goblin"), diceResult(4, 4)).phase).not.toBe("won");
-    expect(persuade(fight(liked(-1), "goblin"), diceResult(4, 5)).phase).not.toBe("won");
+  it("三章同一張門檻表：好感 ≥ 1 降 1、≥ 3 降 2，最低 ≥ 8；≤ -1 全部 +1；別章的好感不算", () => {
+    const table = { goblin: [9, 8, 8, 8, 8, 8], gargoyle: [10, 9, 8, 8, 8, 8], chickenboss: [11, 10, 9, 9, 8, 8] };
+    for (const ch of [1, 2, 3])
+      for (const [key, row] of Object.entries(table))
+        expect([-1, 0, 1, 2, 3, 12].map(n => persuadeTarget(fight(liked(n, ch), key, ch))), `${ch} ${key}`).toEqual(row);
+    expect(persuadeTarget(fight(liked(5, 1), "foxboss", 2))).toBe(10);
+    expect(persuade(fight(liked(3, 3), "satanboss", 3), diceResult(4, 4)).phase).toBe("won");
+    expect(persuade(fight(liked(2, 3), "satanboss", 3), diceResult(4, 4)).phase).not.toBe("won");
+  });
+  it("紀錄寫出骰子、目標與好感加成前的門檻", () => {
+    const line = (n, key) => persuade(fight(liked(n), key), diceResult(4, 4)).log.find(l => l.includes("發動嘴遁"));
+    expect(line(3, "chickenboss")).toContain("擲出 4+4=8（需要 ≥ 8，好感加成後；原 ≥ 10）");
+    expect(line(-1, "goblin")).toContain("擲出 4+4=8（需要 ≥ 9，好感扣分後；原 ≥ 8）");
+    expect(line(0, "goblin")).toContain("擲出 4+4=8（需要 ≥ 8）");
   });
   it("≥ 3 換友善台詞，≤ -1 變兇；Boss 與尋仇的魔物照舊", () => {
     expect([-1, 0, 2, 3].map(n => monsterMood(liked(n).romance, 1))).toEqual(["angry", null, null, "friendly"]);
@@ -126,7 +132,7 @@ describe("👾 魔物好感度的門檻效果（只看目前章節）", () => {
     expect(name).toBe("魔物(西式)好感度");
     expect(monsterStage(0, 3).name).toBe("魔物(日式)好感度");
     expect(perks.filter(p => p.startsWith("✅"))).toHaveLength(2);
-    expect(perks.join()).toMatch(/≥ 2：嘴遁檢定 \+1.*≥ 3：.*3 金小費.*≤ -1：.*嘴遁檢定 -1/);
-    expect(monsterStage(0).perks.some(p => p.startsWith("✅"))).toBe(false);
+    expect(perks.join()).toMatch(/小怪 ≥ 8、精英 ≥ 9、Boss ≥ 10.*≥ 1：精英降到 ≥ 8、Boss 降到 ≥ 9.*≥ 3：精英與 Boss 都降到 ≥ 8.*3 金小費.*≤ -1：.*門檻全部 \+1/);
+    expect(monsterStage(0).perks.filter(p => p.startsWith("✅"))).toHaveLength(1);
   });
 });

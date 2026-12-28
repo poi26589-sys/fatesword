@@ -113,3 +113,25 @@
   .persuade-scene.is-talking .persuade-bubble { opacity: 1; }
   .persuade-scene.is-win .is-foe { opacity: 0.35; }
 }
+
+/* Battle button: the tag says 魔物好感 moved the target. */
+.persuade-button { white-space: nowrap; }
+.persuade-button small {
+  margin-left: 4px;
+  padding: 0 6px;
+  border: 1.5px solid #1a1a1a;
+  border-radius: 999px;
+  background: #b9f0c4;
+  color: #16351d;
+  font-size: max(11px, var(--fs-min));
+  font-weight: 900;
+}
+.persuade-button small.is-harder { background: #ffc2c2; color: #5a1010; }
+/* Phones: one row with 普通攻擊, or the taller bar pushes the foe's bubble out of view. */
+@media (max-width: 480px) {
+  .single-screen .persuade-button { gap: 2px; padding-inline: 7px; }
+  .persuade-button small { margin-left: 2px; padding: 0 4px; font-size: max(10px, var(--fs-min)); }
+  .persuade-button small span { display: none; }
+  .combat-hint:has(.persuade-button) { column-gap: 6px; }
+  .combat-hint:has(.persuade-button) > span:first-child { flex: 1 1 64px; min-width: 0; }
+}

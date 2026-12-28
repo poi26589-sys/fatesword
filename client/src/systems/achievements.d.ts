@@ -2,8 +2,10 @@ export interface Achievement {
   /** v7 sheet number (ACH-01…ACH-44); souvenirs have none. */
   readonly code?: string;
   readonly id: string;
-  readonly group: "math" | "romance" | "build" | "route" | "dice" | "economy" | "death" | "boss" | "legend" | "souvenir";
+  readonly group: "math" | "romance" | "build" | "route" | "dice" | "economy" | "death" | "boss" | "persuade" | "legend" | "souvenir";
   readonly icon: string;
+  /** Badge art of a medal without a code. */
+  readonly badge?: string;
   readonly title: string;
   readonly formula: string;
   readonly hint: string;

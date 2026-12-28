@@ -43,11 +43,11 @@ import {
   cheerleaderReady,
   enemyDamageMultiplier,
   monsterMood,
-  monsterTalkBonus,
   monsterValue,
   romanceOf,
   satanHoldsBack,
   slipperIncoming,
+  talkTarget,
 } from "./affinity.js";
 
 const BASIC_ATTACK = Object.freeze({
@@ -278,8 +278,6 @@ export const CHEER = Object.freeze({ min: 1, max: 5, points: 2 });
 export const PARITY_BONUS = 0.2;
 /** 咕呱狀態: the frog turn's evasion. */
 export const CROAK_EVASION = 0.5;
-/** 戰鬥嘴遁: total needed on two dice (撒旦 ≥ 11), the same in all three chapters. */
-export const PERSUADE_TARGETS = Object.freeze({ mob: 9, elite: 10, boss: 11 });
 /** 魔物好感度 a won 嘴遁 earns in the chapter it happens in: any success, or a 雙六. */
 export const PERSUADE_AFFINITY = Object.freeze({ success: 1, doubleSix: 2 });
 const NEGATIVE_STATUS_KEYS = ["burn", "poison", "frozen", "freeze"];
@@ -1323,11 +1321,15 @@ function endPlayerTurn(state) {
   return state;
 }
 
-/** Points 嘴遁 needs on the dice against this group, this chapter's 魔物好感度 already counted. */
-export function persuadeTarget(state) {
+/** What 嘴遁 needs against this group (its highest rank): { base, target } before / after 魔物好感度. */
+export function persuadeGoal(state) {
   const living = aliveEnemies(state);
   const rank = ["boss", "elite"].find(r => living.some(enemy => enemy.rank === r)) ?? "mob";
-  return PERSUADE_TARGETS[rank] - monsterTalkBonus(state.player, state.chapter);
+  return talkTarget(rank, state.player, state.chapter);
+}
+
+export function persuadeTarget(state) {
+  return persuadeGoal(state).target;
 }
 
 /** 魔物好感度 ≥ 3: a won fight sometimes adds a small tip to its loot. */
@@ -1351,11 +1353,10 @@ export function persuade(state, roll) {
   if (Number(next.player.statuses?.frozen) > 0) return frozenTurn(next);
   next.persuadeUsed = true;
   const dice = normaliseRoll(roll);
-  const target = persuadeTarget(next);
-  const mood = monsterTalkBonus(next.player, next.chapter);
+  const { base, target } = persuadeGoal(next);
   const satan = aliveEnemies(next).some(enemy => enemy.final);
   noteCastDice(next, { ...dice, id: "persuade" }, { fresh: true });
-  addLog(next, `💬 發動嘴遁：擲出 ${dice.dice.join("+")}=${dice.total}（需要 ≥ ${target}${mood ? `，魔物好感度 ${mood > 0 ? "+" : ""}${mood} 已計入` : ""}）。`);
+  addLog(next, `💬 發動嘴遁：擲出 ${dice.dice.join("+")}=${dice.total}（需要 ≥ ${target}${target !== base ? `，好感${target < base ? "加成" : "扣分"}後；原 ≥ ${base}` : ""}）。`);
   if (dice.total >= target) {
     next.enemies.forEach(enemy => (enemy.hp = 0));
     next.persuaded = true;

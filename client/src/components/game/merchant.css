@@ -420,3 +420,11 @@ img.goblin-portrait,
   .is-three .merchant-gift b { font-size: max(13px, var(--fs-min)); overflow-wrap: anywhere; }
   .is-three .merchant-gift p { font-size: max(12px, var(--fs-min)); }
 }
+/* Phones: 阿財 and the purse share a row, what he says gets the full width. */
+@media (max-width: 620px) {
+  .merchant-head { flex-wrap: wrap; gap: 8px 12px; }
+  .single-screen .merchant-head img.goblin-portrait { width: 72px; }
+  .merchant-head .merchant-gold { margin-left: auto; }
+  .merchant-head .merchant-bubble { order: 1; flex: 1 0 100%; }
+  .merchant-head .merchant-bubble::before { left: 28px; top: -16px; border: 7px solid transparent; border-bottom: 9px solid var(--ink); }
+}

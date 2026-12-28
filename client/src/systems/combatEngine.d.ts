@@ -71,12 +71,12 @@ export function useSkill(
   targetId?: string,
   forced?: DiceRollInput | 0 | 6 | 12 | null
 ): any;
-export const PERSUADE_TARGETS: Readonly<{ mob: number; elite: number; boss: number }>;
 export const PERSUADE_AFFINITY: Readonly<{ success: number; doubleSix: number }>;
 export function enemyIntent(
   enemy: any,
   state: any
 ): { amount: number | null; skip: boolean; label: string; notes: string[] };
+export function persuadeGoal(state: any): { base: number; target: number };
 export function persuadeTarget(state: any): number;
 export function monsterTip(state: any, rng?: () => number): any;
 export function persuade(state: any, roll?: DiceRollInput | 0 | 6 | 12 | null): any;

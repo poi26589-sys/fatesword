@@ -115,6 +115,7 @@ export default function AssassinShrine({ onComplete, perks, onUseItem }: ShrineP
   const keysRef = useRef<Set<string>>(new Set());
   const lastBeat = useRef(-1);
   /** 1 = facing right, -1 = facing left. */
+  const pointerKind = useRef("mouse");
   const facingRef = useRef<1 | -1>(1);
   const trailRef = useRef<Point[]>([]);
   const trailAt = useRef(0);
@@ -195,6 +196,7 @@ export default function AssassinShrine({ onComplete, perks, onUseItem }: ShrineP
 
   const onPointerDown = (event: React.PointerEvent<SVGSVGElement>) => {
     if (roomLocked()) return;
+    pointerKind.current = event.pointerType;
     if (event.button === 2) return; // right-click is handled by contextmenu
     const p = toArena(event.clientX, event.clientY);
     if (!p) return;
@@ -206,7 +208,8 @@ export default function AssassinShrine({ onComplete, perks, onUseItem }: ShrineP
 
   const onContextMenu = (event: React.MouseEvent<SVGSVGElement>) => {
     event.preventDefault();
-    if (roomLocked()) return;
+    // Holding a finger still (to steer) also opens a "context menu": no flyer for that.
+    if (roomLocked() || pointerKind.current === "touch") return;
     const p = toArena(event.clientX, event.clientY);
     if (p) throwAt(p);
   };
@@ -355,7 +358,7 @@ export default function AssassinShrine({ onComplete, perks, onUseItem }: ShrineP
                 </li>
                 <li>
                   <b>傳單誘餌（{settings.flyers} 張，冷卻 {PARTY.flyerCooldown} 秒）：</b>
-                  按 <b>空白鍵</b> 自動丟到最近的大 E 人身後把人引開；用滑鼠時右鍵在游標位置丟出。範圍內的大 E 人會衝過去搶傳單
+                  按 <b>空白鍵</b> 自動丟到最近的大 E 人身後把人引開；用滑鼠時右鍵在游標位置丟出；用手機時按「丟傳單」按鈕再點地板。範圍內的大 E 人會衝過去搶傳單
                   {PARTY.lureSeconds} 秒，視線全部轉向傳單！
                 </li>
               </ol>
@@ -547,7 +550,7 @@ export default function AssassinShrine({ onComplete, perks, onUseItem }: ShrineP
                 </span>
               </button>
               <span className="party-tip">
-                <Heart size={12} aria-hidden="true" /> 滑鼠／觸控備用：點地板走位、右鍵丟傳單
+                <Heart size={12} aria-hidden="true" /> 滑鼠：點地板走位、右鍵丟傳單｜觸控：拖曳走位，按上方按鈕再點地板丟傳單
               </span>
             </div>
           </>
